@@ -93,12 +93,13 @@ export function updateBeliefsOnStatement(state, statement) {
               // Claimed I am a wolf, but I am good -> 100% Fake Seer!
               priv.trustScores[speaker] = 0.0;
               priv.confirmedWolf.add(speaker);
-              // Boost the competing Seer if exactly 2 claimants
+              // Boost the competing Seer if another Seer claimed
               for (const other of priv.knownSeers) {
                 if (other !== speaker && other !== obs.id) {
                   priv.trustScores[other] = clamp(priv.trustScores[other] + 0.35);
                 }
               }
+              auditSheriffVotesForObserver(state, obs.id, speaker, false);
             } else {
               // Gave me Gold Water -> moderate-high trust boost (could still be wolf giving fake gold, so +0.28)
               priv.trustScores[speaker] = clamp(priv.trustScores[speaker] + 0.28, 0.0, 0.88);
@@ -247,6 +248,60 @@ export function updateBeliefsOnVote(state, voteMap, exiledId = null) {
 }
 
 /**
+ * Retroactively audit Day-1 Sheriff Election votes once a Seer claimant is exposed
+ * as fake (isCredible=false) or validated by night death (isCredible=true).
+ * Models real tabletop Werewolf "查警下票型" (reading the Sheriff vote pattern).
+ */
+export function auditSheriffVotesForObserver(state, obsId, seerId, isCredible) {
+  const sVotes = state.sheriffVotes;
+  if (!sVotes || Object.keys(sVotes).length === 0) return;
+  const priv = state.privateInfo[obsId];
+  if (!priv) return;
+
+  for (const [voterStr, votedCand] of Object.entries(sVotes)) {
+    const voterId = Number(voterStr);
+    if (voterId === obsId || priv.confirmedGood.has(voterId) || priv.confirmedWolf.has(voterId)) continue;
+    if (votedCand === seerId) {
+      const delta = isCredible ? 0.12 : -0.22;
+      priv.trustScores[voterId] = clamp((priv.trustScores[voterId] ?? 0.5) + delta);
+    }
+  }
+}
+
+/**
+ * Update beliefs immediately after the Sheriff election vote.
+ * Good voters who already know a candidate is fake (e.g., Real Seer, Witch with Silver Water conflict,
+ * or falsely check-killed Good player) immediately lower trust in voters who backed the fake candidate.
+ */
+export function updateBeliefsOnSheriffVote(state, voteMap, winnerId) {
+  if (!voteMap) return;
+  for (const obs of state.players) {
+    if (!obs.alive || obs.role === Role.WOLF) continue;
+    const priv = state.privateInfo[obs.id];
+
+    for (const [voterStr, candId] of Object.entries(voteMap)) {
+      const voterId = Number(voterStr);
+      if (voterId === obs.id || candId == null) continue;
+      if (priv.confirmedGood.has(voterId) || priv.confirmedWolf.has(voterId)) continue;
+
+      const candTrust = candId === obs.id ? 1.0 : (priv.trustScores[candId] ?? 0.5);
+      if (priv.confirmedWolf.has(candId) || candTrust <= 0.2) {
+        // Voted to give Sheriff badge to a fake Seer -> strong wolf-teammate suspicion (警下冲票)
+        priv.trustScores[voterId] = clamp((priv.trustScores[voterId] ?? 0.5) - 0.20);
+      } else if (candId === obs.id || candTrust >= 0.78) {
+        // Backed my trusted Seer / me -> mild trust boost
+        priv.trustScores[voterId] = clamp((priv.trustScores[voterId] ?? 0.5) + 0.08);
+      }
+    }
+
+    // Small baseline authority boost if a neutral candidate won Sheriff cleanly unopposed
+    if (winnerId != null && winnerId !== obs.id && priv.knownSeers.length <= 1 && !priv.confirmedWolf.has(winnerId)) {
+      priv.trustScores[winnerId] = clamp(Math.max(priv.trustScores[winnerId] ?? 0.5, 0.62));
+    }
+  }
+}
+
+/**
  * Update beliefs when players die at night (wolf kill implies victim is almost certainly good,
  * unless self-kill gambit — good players strongly trust wolf-killed victims' prior statements!).
  */
@@ -259,6 +314,8 @@ export function updateBeliefsOnNightDeaths(state, deadIds) {
       // If a Seer claimant died at night, their credibility jumps sharply (real Seer eaten by wolves!)
       if (priv.knownSeers.includes(did) && !priv.confirmedWolf.has(did)) {
         priv.trustScores[did] = clamp(Math.max(priv.trustScores[did] ?? 0.5, 0.88));
+        // Retroactively reward those who voted for the real Seer on Day 1 Sheriff election
+        auditSheriffVotesForObserver(state, obs.id, did, true);
         // Apply their checks with high confidence
         const checks = priv.seerClaims[did] || {};
         for (const [tidStr, isW] of Object.entries(checks)) {
@@ -268,10 +325,11 @@ export function updateBeliefsOnNightDeaths(state, deadIds) {
             ? clamp(Math.min(priv.trustScores[tid] ?? 0.5, 0.12))
             : clamp(Math.max(priv.trustScores[tid] ?? 0.5, 0.85));
         }
-        // Lower competing alive Seer claimant
+        // Lower competing alive Seer claimant AND audit their Sheriff voters!
         for (const other of priv.knownSeers) {
           if (other !== did && other !== obs.id) {
-            priv.trustScores[other] = clamp(Math.min(priv.trustScores[other] ?? 0.5, 0.18));
+            priv.trustScores[other] = clamp(Math.min(priv.trustScores[other] ?? 0.5, 0.15));
+            auditSheriffVotesForObserver(state, obs.id, other, false);
           }
         }
       }
@@ -289,7 +347,7 @@ export function updateBeliefsOnBadgePass(state, oldSheriffId, newSheriffId) {
     const priv = state.privateInfo[obs.id];
     const oldTrust = priv.trustScores[oldSheriffId] ?? 0.5;
     if (oldTrust >= 0.6 && newSheriffId !== obs.id) {
-      priv.trustScores[newSheriffId] = clamp((priv.trustScores[newSheriffId] ?? 0.5) + 0.18);
+      priv.trustScores[newSheriffId] = clamp((priv.trustScores[newSheriffId] ?? 0.5) + 0.25);
     }
   }
 }

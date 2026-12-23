@@ -47,10 +47,10 @@ const GLOSSARY = {
     bodyEn: "Side Slaughter: Wolves win immediately once either all Gods OR all Villagers are eliminated. City Slaughter: Wolves must eliminate all Good players (or reach voting parity).",
   },
   sheriff: {
-    titleZh: "警长竞选（1.5 票 & 警徽流）",
-    bodyZh: "第 1 天白天由自愿“上警”的玩家竞选警长；警长在白天放逐投票时拥有 1.5 票权重（可打破平票）。警长出局时可将警徽移交给信任的玩家，或直接撕毁警徽。",
-    titleEn: "Sheriff Election (1.5× Vote)",
-    bodyEn: "On Day 1, candidates run for Sheriff. The elected Sheriff casts 1.5 votes during exiles and may pass the badge to a trusted ally—or tear it up—upon death.",
+    titleZh: "警长竞选（警上发言 · 退水 · 1.5 票 & 归票）",
+    bodyZh: "第 1 天白天先由上警玩家发言（真假预言家报验人、非预言家好人自动退水），再由警下玩家投票选出警长。警长拥有 1.5 票和白天归票号召力，好人也会在真假预言家明朗后回溯「警下票型」抓冲票狼；警长出局时可移交或撕毁警徽。",
+    titleEn: "Sheriff Election (Speeches, Dropouts, 1.5× Vote & Call-Out)",
+    bodyEn: "On Day 1, candidates speak on stage (Seers share checks while non-Seer villagers step down) before off-stage players vote. The Sheriff gets 1.5× vote weight and rallies trusted allies' votes, while Village later audits Sheriff vote records to spot wolf blocs.",
   },
   self_save: {
     titleZh: "女巫首夜允许自救",

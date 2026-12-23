@@ -73,6 +73,22 @@ export class StrategyAI {
       };
     }
 
+    // Priority 3: Trusted alive Sheriff (if not a suspected fake Seer)
+    if (
+      state.sheriffId != null &&
+      alive.includes(state.sheriffId) &&
+      (priv.trustScores[state.sheriffId] ?? 0.5) >= 0.62
+    ) {
+      const targetId = state.sheriffId;
+      return {
+        actionType: ActionType.GUARD,
+        actorId,
+        targetId,
+        reasonZh: `守护高可信好人警长 ${pLabel(targetId)}，保住警徽归票权`,
+        reasonEn: `Protecting credible Sheriff ${pLabelEn(targetId)} to preserve badge control`,
+      };
+    }
+
     // On Night 1 with milk-guard conflict ON, Guard often guards self or skips to avoid killing Witch's save!
     if (state.day === 1 && state.config.guardSaveConflictDies && alive.includes(actorId)) {
       return {
@@ -172,8 +188,8 @@ export class StrategyAI {
       return { actionType: ActionType.PASS, actorId, targetId: null, reasonZh: "所有存活玩家均已查验", reasonEn: "All alive players checked" };
     }
 
-    // Priority 1: Sheriff if unchecked
-    if (state.sheriffId != null && unchecked.includes(state.sheriffId)) {
+    // Priority 1: Sheriff if unchecked AND not already known to be a fake Seer / confirmed wolf!
+    if (state.sheriffId != null && unchecked.includes(state.sheriffId) && !priv.confirmedWolf.has(state.sheriffId)) {
       const t = state.sheriffId;
       return {
         actionType: ActionType.CHECK,
@@ -293,16 +309,54 @@ export class StrategyAI {
     };
   }
 
-  // ---------- 5. SHERIFF CAMPAIGN & VOTE ----------
+  // ---------- 5. SHERIFF CAMPAIGN, SPEECH, DROPOUT & VOTE ----------
   shouldRunForSheriff(state, actorId) {
     const p = getPlayer(state, actorId);
     if (p.role === Role.SEER) return true;
     if (p.role === Role.WOLF) {
-      // One wolf runs to compete for Sheriff badge (single jumper)
+      // Primary wolf jumper runs 95% of the time (5% stealth/no-jump gambit)
       const wolves = aliveByRole(state, Role.WOLF).map((w) => w.id);
-      return wolves[0] === actorId;
+      return wolves[0] === actorId && this.rng.next() < 0.95;
     }
-    return this.rng.next() < 0.22; // Some villagers/gods run to test waters
+    return this.rng.next() < 0.18; // Some villagers/gods run to test waters ("诈身份")
+  }
+
+  /**
+   * Sheriff on-stage speech (警上发言) before voting.
+   * Real Seer and Wolf Jumper publish Night 1 checks; non-Seer good players test waters.
+   */
+  chooseSheriffStatement(state, actorId) {
+    const p = getPlayer(state, actorId);
+    if (p.role === Role.SEER || p.role === Role.WOLF) {
+      return this.chooseStatement(state, actorId);
+    }
+    // Non-Seer good player running on stage to test waters ("上警诈身份")
+    return {
+      actionType: ActionType.SPEAK,
+      actorId,
+      targetId: null,
+      statement: {
+        actorId,
+        claimedRole: null,
+        contentZh: "我是好人，上警听一下前置位和后置位预言家发言，如果有真预言家起跳我会退水把票留给警下。",
+        contentEn: "Village here—running on stage to pressure Seer claims; I will step down if a real Seer claims.",
+      },
+      reasonZh: "好人上警诈身份听发言，准备在真假预言家明朗后退水",
+      reasonEn: "Good player testing waters on stage before stepping down",
+    };
+  }
+
+  /**
+   * Realistic tabletop dropout ("退水"): non-Seer good AI candidates step down
+   * before voting whenever at least one Seer claimant is contesting the badge.
+   */
+  shouldDropOutOfSheriff(state, actorId) {
+    const p = getPlayer(state, actorId);
+    if (p.isHuman) return false;
+    if (p.role === Role.SEER || p.role === Role.WOLF) return false;
+    // Drop out if any player on stage claimed Seer
+    const seerOnStage = state.sheriffCandidates.some((id) => state.publicSeerClaimers.includes(id));
+    return seerOnStage;
   }
 
   chooseSheriffVote(state, actorId, candidates) {
@@ -312,15 +366,34 @@ export class StrategyAI {
 
     if (p.role === Role.WOLF) {
       const wolfCands = candidates.filter((id) => getPlayer(state, id).role === Role.WOLF);
-      if (wolfCands.length > 0) return wolfCands[0];
+      const goodCands = candidates.filter((id) => getPlayer(state, id).role !== Role.WOLF);
+      if (wolfCands.length > 0) {
+        // Realistic wolf split: 70% push wolf jumper ("冲票"), 30% deep-water hook ("倒钩")
+        if (goodCands.length > 0 && this.rng.next() < 0.30) {
+          return this.rng.choice(goodCands);
+        }
+        return wolfCands[0];
+      }
       return this.rng.choice(candidates);
     }
 
-    // Good players vote for highest-trust candidate
-    const sorted = candidates.slice().sort((a, b) => (priv.trustScores[b] ?? 0.5) - (priv.trustScores[a] ?? 0.5));
-    const bestScore = priv.trustScores[sorted[0]] ?? 0.5;
-    const ties = sorted.filter((id) => Math.abs((priv.trustScores[id] ?? 0.5) - bestScore) < 0.05);
-    return this.rng.choice(ties);
+    // Good players vote using updated post-speech beliefs + realistic noisy speech-read perception
+    const scored = candidates.map((id) => {
+      let score = priv.trustScores[id] ?? 0.5;
+      if (priv.confirmedWolf.has(id)) {
+        score = -1.0; // Never vote for someone proven fake (e.g., falsely check-killed me)
+      } else {
+        // Subtle psychological speech-read signal: real Seer's genuine delivery has a modest
+        // natural credibility edge (+0.06), while human noise (±0.15) still causes ~35% mis-siding
+        const isRealSeer = getPlayer(state, id).role === Role.SEER && state.publicSeerClaimers.includes(id);
+        const speechRead = (isRealSeer ? 0.06 : 0.0) + (this.rng.next() * 0.30 - 0.15);
+        score += speechRead;
+      }
+      return { id, score };
+    });
+
+    scored.sort((a, b) => b.score - a.score);
+    return scored[0].id;
   }
 
   chooseBadgePass(state, actorId) {
@@ -416,18 +489,18 @@ export class StrategyAI {
       const shouldJump = wolfJumperAlready === actorId || (wolfJumperAlready == null && wolves[0] === actorId);
 
       if (shouldJump) {
-        // Fabricate a believable check: either give fake Gold Water to a good player or fake Check-Kill to real Seer / good player
+        // Fabricate 1 believable check per day (never double-fabricate on Day 1 after Sheriff speech!)
         const existingChecks = { ...(priv.seerClaims[actorId] || {}) };
         const aliveOther = alivePlayers(state).map((x) => x.id).filter((id) => id !== actorId && !(id in existingChecks));
-        if (aliveOther.length > 0) {
+        if (aliveOther.length > 0 && Object.keys(existingChecks).length < state.day) {
           const goodOther = aliveOther.filter((id) => getPlayer(state, id).role !== Role.WOLF);
           const pick = goodOther.length > 0 ? this.rng.choice(goodOther) : this.rng.choice(aliveOther);
           const realSeerAlive = state.publicSeerClaimers.find((id) => id !== actorId && getPlayer(state, id).role === Role.SEER && getPlayer(state, id).alive);
           if (realSeerAlive != null && aliveOther.includes(realSeerAlive)) {
             existingChecks[realSeerAlive] = true; // Fake check-kill the real Seer!
           } else {
-            // 55% fake check-kill a good player, 45% fake gold water
-            existingChecks[pick] = this.rng.next() < 0.55;
+            // 50% fake check-kill a good player, 50% fake gold water
+            existingChecks[pick] = this.rng.next() < 0.50;
           }
         }
         const partsZh = Object.entries(existingChecks).map(([tid, isW]) => `${pLabel(Number(tid))}是${isW ? "查杀(狼)" : "金水(好人)"}`);
@@ -550,6 +623,31 @@ export class StrategyAI {
         reasonZh: `确认 ${pLabel(t)} 为铁狼，坚定出局`,
         reasonEn: `Confirmed wolf ${pLabelEn(t)} — locking vote`,
       };
+    }
+
+    // 1.5 Follow trusted Sheriff's daily call-out ("跟警长归票") — core strategic value of Sheriff!
+    if (
+      state.sheriffId != null &&
+      state.sheriffId !== actorId &&
+      state.dailySheriffCall != null &&
+      state.dailySheriffCall !== actorId &&
+      aliveOther.includes(state.dailySheriffCall)
+    ) {
+      const shTrust = priv.trustScores[state.sheriffId] ?? 0.5;
+      const callTarget = state.dailySheriffCall;
+      const targetProtectedByMe =
+        (p.role === Role.WITCH && priv.witchSavedId === callTarget) ||
+        priv.confirmedGood.has(callTarget);
+      if (!targetProtectedByMe && shTrust >= 0.56 && !priv.confirmedWolf.has(state.sheriffId)) {
+        // High-trust Sheriff rallies ~80% of believing good players to unify votes
+        if (this.rng.next() < 0.80) {
+          return {
+            targetId: callTarget,
+            reasonZh: `信任警长 ${pLabel(state.sheriffId)}（可信度 ${(shTrust * 100).toFixed(0)}%），跟警长归票出 ${pLabel(callTarget)}`,
+            reasonEn: `Trusting Sheriff ${pLabelEn(state.sheriffId)} (${(shTrust * 100).toFixed(0)}%) — following call-out on ${pLabelEn(callTarget)}`,
+          };
+        }
+      }
     }
 
     // 2. Lowest trust player (excluding Witch's Silver Water if possible)

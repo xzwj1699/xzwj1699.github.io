@@ -21,6 +21,7 @@ import {
 import {
   updateBeliefsOnStatement,
   updateBeliefsOnVote,
+  updateBeliefsOnSheriffVote,
   updateBeliefsOnBadgePass,
 } from "./beliefs.js";
 import { StrategyAI, estimateVillageWinRate } from "./ai.js";
@@ -41,6 +42,7 @@ export class GameRunner {
     // Interactive Play Mode state
     this.pendingHumanPrompt = null;
     this.discussQueue = [];
+    this.sheriffSpeechQueue = [];
     this.voteBuffer = {};
     this.voteReasonBuffer = {};
     this.sheriffVoteBuffer = {};
@@ -483,11 +485,11 @@ export class GameRunner {
         continue;
       }
 
-      // === PHASE 5: DAY 1 SHERIFF ELECTION ===
+      // === PHASE 5: DAY 1 SHERIFF ELECTION (上警 → 警上发言 → 退水 → 警下投票) ===
       if (s.phase === Phase.DAY_SHERIFF) {
         const alive = alivePlayers(s);
-        // Decide candidates
-        if (s.sheriffCandidates.length === 0) {
+        // Step 5a: Decide initial candidates
+        if (s.sheriffInitialCandidates.length === 0) {
           for (const p of alive) {
             if (p.isHuman) {
               if (humanDecision == null) {
@@ -495,44 +497,129 @@ export class GameRunner {
                 this.pendingHumanPrompt = {
                   kind: "SHERIFF_RUN",
                   actorId: p.id,
-                  titleZh: "🏅 警长竞选：是否上警竞选警徽（警长拥有 1.5 票）？",
-                  titleEn: "🏅 Sheriff Election: Run for the Sheriff badge (1.5× vote weight)?",
+                  titleZh: "🏅 警长竞选：是否上警竞选警徽（警长拥有 1.5 票与归票权）？",
+                  titleEn: "🏅 Sheriff Election: Run for the Sheriff badge (1.5× vote & vote-call)?",
                   recommendation: {
                     run: recRun,
-                    reasonZh: recRun ? "你的身份适合上警带队争取警徽" : "建议警下投票，观察上警玩家发言",
-                    reasonEn: recRun ? "Your role benefits from running for Sheriff" : "Stay off-stage and vote based on speeches",
+                    reasonZh: recRun ? "你的身份适合上警发言带队争取警徽" : "建议警下听发言投票，观察真假预言家对跳",
+                    reasonEn: recRun ? "Your role benefits from speaking on stage for the badge" : "Stay off-stage to read Seer claims before voting",
                   },
                   defaultDecision: { run: recRun },
                 };
                 return { waiting: true, prompt: this.pendingHumanPrompt };
               }
-              if (humanDecision.run) s.sheriffCandidates.push(p.id);
+              if (humanDecision.run) s.sheriffInitialCandidates.push(p.id);
               this.pendingHumanPrompt = null;
               humanDecision = null;
             } else if (this.ai.shouldRunForSheriff(s, p.id)) {
-              s.sheriffCandidates.push(p.id);
+              s.sheriffInitialCandidates.push(p.id);
             }
           }
           // Guarantee at least 1 candidate if enabled
-          if (s.sheriffCandidates.length === 0 && alive.length > 0) {
-            s.sheriffCandidates.push(alive[0].id);
+          if (s.sheriffInitialCandidates.length === 0 && alive.length > 0) {
+            s.sheriffInitialCandidates.push(alive[0].id);
           }
+          s.sheriffCandidates = s.sheriffInitialCandidates.slice();
+          this.sheriffSpeechQueue = s.rng.shuffle(s.sheriffCandidates.slice());
         }
 
+        // Step 5b: On-stage speeches (警上发言) before voting!
+        if (!s.sheriffSpeechesDone) {
+          if (this.sheriffSpeechQueue.length > 0) {
+            const speakerId = this.sheriffSpeechQueue[0];
+            const sp = getPlayer(s, speakerId);
+            if (!sp.alive) {
+              this.sheriffSpeechQueue.shift();
+              continue;
+            }
+            if (sp.isHuman && humanDecision == null) {
+              const rec = this.ai.chooseSheriffStatement(s, speakerId);
+              this.pendingHumanPrompt = {
+                kind: "SPEAK",
+                actorId: speakerId,
+                titleZh: `🏅 警上竞选发言 · 轮到你（${pZh(speakerId)}）发言`,
+                titleEn: `🏅 Sheriff Campaign Speech · Your turn (${pEn(speakerId)})`,
+                aliveOthers: alivePlayers(s).map((p) => p.id).filter((id) => id !== speakerId),
+                recommendation: rec,
+                defaultDecision: { statement: rec.statement },
+              };
+              return { waiting: true, prompt: this.pendingHumanPrompt };
+            }
+
+            this.sheriffSpeechQueue.shift();
+            const rec = this.ai.chooseSheriffStatement(s, speakerId);
+            const stmt = (sp.isHuman && humanDecision && humanDecision.statement) ? humanDecision.statement : rec.statement;
+            this.pendingHumanPrompt = null;
+            humanDecision = null;
+            s.sheriffSpokeIds.push(speakerId);
+
+            if (stmt.claimedRole === Role.SEER) {
+              if (!s.publicSeerClaimers.includes(speakerId)) s.publicSeerClaimers.push(speakerId);
+              for (const [tidStr, isW] of Object.entries(stmt.claimedChecks || {})) {
+                const tid = Number(tidStr);
+                addPublicTag(s, tid, isW ? `查杀(${speakerId + 1})` : `金水(${speakerId + 1})`);
+              }
+            }
+            updateBeliefsOnStatement(s, stmt);
+
+            if (!this.fastMode) {
+              recordEvent(s, {
+                type: "SPEAK",
+                phase: Phase.DAY_SHERIFF,
+                actorId: speakerId,
+                targetId: stmt.suspectId ?? null,
+                descZh: `🏅 警上发言：${pZh(speakerId)}${stmt.claimedRole ? `（跳${stmt.claimedRole}）` : "（表水诈身份）"}`,
+                descEn: `🏅 Campaign Speech: ${pEn(speakerId)}${stmt.claimedRole ? ` (claimed ${stmt.claimedRole})` : ""}`,
+                statement: stmt,
+                visibility: "PUBLIC",
+                recommendation: { actionType: ActionType.SPEAK, targetId: null, reasonZh: rec.reasonZh, reasonEn: rec.reasonEn },
+                winRateVillage: this._estimateWR(),
+              });
+            }
+            continue;
+          }
+
+          // Step 5c: Non-Seer good candidates drop out ("退水") once Seer(s) have claimed
+          const dropped = [];
+          const remaining = [];
+          for (const cid of s.sheriffCandidates) {
+            if (this.ai.shouldDropOutOfSheriff(s, cid)) {
+              dropped.push(cid);
+            } else {
+              remaining.push(cid);
+            }
+          }
+          if (remaining.length > 0) {
+            s.sheriffCandidates = remaining;
+            if (!this.fastMode && dropped.length > 0) {
+              recordEvent(s, {
+                type: "INFO",
+                phase: Phase.DAY_SHERIFF,
+                descZh: `警上退水：${dropped.map(pZh).join("、")} 退水，最终警上候选人：${remaining.map(pZh).join("、")}`,
+                descEn: `Stepped down: ${dropped.map(pEn).join(", ")}. Final candidates: ${remaining.map(pEn).join(", ")}`,
+                visibility: "PUBLIC",
+              });
+            }
+          }
+          s.sheriffSpeechesDone = true;
+        }
+
+        // Step 5d: Off-stage voting (警下投票 — dropped-out players cannot vote!)
         const cands = s.sheriffCandidates;
-        const voters = alive.filter((p) => !cands.includes(p.id));
+        const voters = alive.filter((p) => !s.sheriffInitialCandidates.includes(p.id));
         const humanVoter = voters.find((p) => p.isHuman);
 
         if (cands.length === 1) {
           s.sheriffId = cands[0];
           s.sheriffDone = true;
+          updateBeliefsOnSheriffVote(s, {}, s.sheriffId);
           if (!this.fastMode) {
             recordEvent(s, {
               type: "SHERIFF_ELECTED",
               phase: Phase.DAY_SHERIFF,
               targetId: s.sheriffId,
-              descZh: `仅 ${pZh(s.sheriffId)} 单人上警，自动当选警长（1.5 票）`,
-              descEn: `${pEn(s.sheriffId)} ran unopposed and became Sheriff (1.5× vote)`,
+              descZh: `${pZh(s.sheriffId)} 成为唯一警上候选人，直接当选警长（1.5 票）`,
+              descEn: `${pEn(s.sheriffId)} stood unopposed and became Sheriff (1.5× vote)`,
               visibility: "PUBLIC",
             });
           }
@@ -542,13 +629,13 @@ export class GameRunner {
             this.pendingHumanPrompt = {
               kind: "SHERIFF_VOTE",
               actorId: humanVoter.id,
-              titleZh: `🏅 警长投票：在警上候选人中选择一名当选警长`,
-              titleEn: `🏅 Sheriff Vote: Elect one candidate as Sheriff`,
+              titleZh: `🏅 警长投票：结合警上发言，在候选人中选出警长`,
+              titleEn: `🏅 Sheriff Vote: Based on campaign speeches, elect a Sheriff`,
               options: cands,
               allowPass: false,
               recommendation: {
                 targetId: recTgt,
-                reasonZh: `推荐投给当前信赖度较高的候选人 ${pZh(recTgt)}`,
+                reasonZh: `推荐投给发言可信度较高的候选人 ${pZh(recTgt)}`,
                 reasonEn: `Recommended candidate: ${pEn(recTgt)}`,
               },
               defaultDecision: { targetId: recTgt },
@@ -569,10 +656,18 @@ export class GameRunner {
           this.pendingHumanPrompt = null;
           humanDecision = null;
 
-          const sorted = Object.entries(tally).sort((a, b) => b[1] - a[1]);
-          const winnerId = sorted.length > 0 ? Number(sorted[0][0]) : cands[0];
+          // Random tie-break instead of biasing toward lowest seat ID!
+          const entries = Object.entries(tally);
+          let winnerId = cands[0];
+          if (entries.length > 0) {
+            const maxV = Math.max(...entries.map((e) => e[1]));
+            const topCands = entries.filter((e) => e[1] === maxV).map((e) => Number(e[0]));
+            winnerId = topCands.length === 1 ? topCands[0] : s.rng.choice(topCands);
+          }
           s.sheriffId = winnerId;
+          s.sheriffVotes = voteMap;
           s.sheriffDone = true;
+          updateBeliefsOnSheriffVote(s, voteMap, winnerId);
           if (!this.fastMode) {
             recordEvent(s, {
               type: "SHERIFF_ELECTED",
@@ -580,14 +675,15 @@ export class GameRunner {
               targetId: winnerId,
               votes: voteMap,
               voteTally: tally,
-              descZh: `警长竞选（上警：${cands.map(pZh).join("、")}）：${pZh(winnerId)} 当选警长！`,
-              descEn: `Sheriff Election (${cands.map(pEn).join(", ")}): ${pEn(winnerId)} elected Sheriff!`,
+              descZh: `警长竞选（最终候选：${cands.map(pZh).join("、")}）：${pZh(winnerId)} 当选警长！`,
+              descEn: `Sheriff Election (finalists: ${cands.map(pEn).join(", ")}): ${pEn(winnerId)} elected Sheriff!`,
               visibility: "PUBLIC",
             });
           }
         }
 
         s.phase = Phase.DAY_DISCUSS;
+        s.dailySheriffCall = null;
         this.discussQueue = alivePlayers(s).map((p) => p.id);
         continue;
       }
@@ -595,6 +691,13 @@ export class GameRunner {
       // === PHASE 6: DAY DISCUSSION ===
       if (s.phase === Phase.DAY_DISCUSS) {
         if (this.discussQueue.length === 0) {
+          // Sheriff sets final daily call-out ("归票位") after hearing all speeches!
+          if (s.sheriffId != null && getPlayer(s, s.sheriffId)?.alive) {
+            const callChoice = this.ai.chooseVoteTarget(s, s.sheriffId);
+            s.dailySheriffCall = callChoice.targetId;
+          } else {
+            s.dailySheriffCall = null;
+          }
           s.phase = Phase.DAY_VOTE;
           continue;
         }
