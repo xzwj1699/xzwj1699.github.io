@@ -1,834 +1,245 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>狼人杀模拟器 (PyScript)</title>
-    <!-- PyScript -->
-    <link rel="stylesheet" href="https://pyscript.net/releases/2024.1.1/core.css" />
-    <script type="module" src="https://pyscript.net/releases/2024.1.1/core.js"></script>
-    <style>
-        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 1200px; margin: 0 auto; padding: 20px; background-color: #f5f5f5; }
-        .container { display: grid; grid-template-columns: 250px 1fr 300px; gap: 20px; height: 90vh; }
-        .panel { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); overflow-y: auto; }
-        
-        /* Timeline */
-        .timeline-item { padding: 10px; border-left: 3px solid #ddd; margin-bottom: 5px; cursor: pointer; transition: background 0.2s; }
-        .timeline-item:hover { background-color: #f0f0f0; }
-        .timeline-item.active { border-left-color: #2196F3; background-color: #e3f2fd; }
-        .phase-tag { font-size: 0.8em; padding: 2px 5px; border-radius: 4px; background: #eee; color: #555; }
-        
-        /* Main View */
-        .game-board { display: grid; grid-template-columns: repeat(auto-fill, minmax(90px, 1fr)); gap: 10px; margin-top: 20px; }
-        .player-card { border: 2px solid #ddd; padding: 5px; border-radius: 8px; text-align: center; position: relative; height: 160px; display: flex; flex-direction: column; justify-content: space-between; }
-        .player-card.dead { opacity: 0.6; background-color: #f8d7da; border-color: #f5c6cb; }
-        .player-card.exiled { opacity: 0.6; background-color: #e2e3e5; border-color: #d6d8db; position: relative; }
-        .player-card.wolf { border-color: #dc3545; } /* Only visible if known */
-        .player-card.seer { border-color: #17a2b8; }
-        .player-card.witch { border-color: #6f42c1; }
-        .player-card.hunter { border-color: #fd7e14; }
-        .player-card.villager { border-color: #28a745; }
-        
-        .role-badge { display: inline-block; padding: 2px 5px; border-radius: 12px; color: white; font-weight: bold; font-size: 0.75em; margin-bottom: 5px; width: 90%; margin-left: auto; margin-right: auto; line-height: 1.2; }
-        .badge-wolf { background-color: #dc3545; }
-        .badge-seer { background-color: #17a2b8; }
-        .badge-witch { background-color: #6f42c1; }
-        .badge-hunter { background-color: #fd7e14; }
-        .badge-villager { background-color: #28a745; }
-        .badge-unknown { background-color: #6c757d; }
-        
-        /* Status Badges */
-        .status-badge { display: inline-block; padding: 1px 4px; border-radius: 4px; font-size: 0.7em; margin-right: 2px; margin-top: 2px; color: #fff; }
-        .badge-gold { background-color: #ffc107; color: #212529; }
-        .badge-silver { background-color: #adb5bd; }
-        .badge-kill { background-color: #343a40; }
-        
-        /* Seer Claim Badge */
-        .badge-claim-seer { 
-            background-color: #17a2b8; 
-            color: white; 
-            border: 1px solid white; 
-            box-shadow: 0 0 3px rgba(23, 162, 184, 0.5);
-            font-weight: bold;
-            padding: 2px 4px;
-            border-radius: 8px;
-            margin-top: 2px;
-            display: inline-block;
-            font-size: 0.75em;
-        }
-        
-        /* Controls */
-        .controls { display: flex; gap: 10px; margin-bottom: 20px; align-items: center; }
-        button { padding: 8px 16px; border: none; border-radius: 4px; background-color: #2196F3; color: white; cursor: pointer; }
-        button:hover { background-color: #0b7dda; }
-        button:disabled { background-color: #ccc; cursor: not-allowed; }
-        select { padding: 8px; border-radius: 4px; border: 1px solid #ddd; }
-        
-        /* Event Detail */
-        .event-detail { margin-top: 20px; padding: 15px; background: #fff3cd; border-radius: 4px; border: 1px solid #ffeeba; }
-
-        /* Mobile Responsive */
-        @media (max-width: 768px) {
-            body { padding: 10px; }
-            .container { 
-                display: flex; 
-                flex-direction: column; 
-                height: auto; 
-                gap: 15px;
-            }
-            .panel { 
-                max-height: none; /* Let content expand */
-                height: auto;
-                overflow: visible; /* Use body scroll */
-                padding: 15px;
-            }
-            
-            /* Reorder for mobile: Board first, then Info, then Timeline */
-            .container > div:nth-child(1) { order: 3; } /* Timeline */
-            .container > div:nth-child(2) { order: 1; } /* Board */
-            .container > div:nth-child(3) { order: 2; } /* Info */
-
-            #timeline-panel {
-                max-height: 300px;
-                overflow-y: auto;
-                border: 1px solid #ddd;
-            }
-
-            .controls { 
-                flex-direction: column; 
-                align-items: stretch; 
-                gap: 10px;
-            }
-            .controls > * {
-                margin-bottom: 0;
-                width: 100%;
-                display: flex;
-                align-items: center;
-                justify-content: space-between;
-            }
-            .controls span, .controls label {
-                display: flex;
-                width: 100%;
-                align-items: center;
-                justify-content: space-between;
-            }
-            .controls input, .controls select {
-                flex-grow: 1;
-                margin-left: 10px;
-                max-width: 70%;
-            }
-            /* Hide the spacer div on mobile */
-            .controls div[style*="flex-grow"] {
-                display: none;
-            }
-            
-            button {
-                width: 100%;
-                padding: 12px;
-                font-size: 1.1em;
-            }
-            
-            /* Adjust game board grid for small screens */
-            .game-board {
-                grid-template-columns: repeat(2, 1fr); /* 2 columns on mobile */
-            }
-        }
-    </style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title data-zh="狼人杀策略模拟器与实验台 · xzwj1699" data-en="Werewolf Simulator &amp; Strategy Lab · xzwj1699">狼人杀策略模拟器与实验台 · xzwj1699</title>
+  <meta name="description" content="Pure-JS interactive Werewolf game, AI belief-inference replay viewer, and Monte Carlo win-rate simulation lab." />
+  <link rel="stylesheet" href="../../assets/site.css" />
+  <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-    <div class="controls">
-        <button onclick="newGame()">新对局</button>
-        <button onclick="downloadLog()" id="btn-download-log" disabled>下载日志</button>
-        <span>种子: <input type="number" id="seed-input" value="1" style="width: 60px;"></span>
-        <span>人数: 
-            <select id="player-count-select">
-                <option value="6">6人局 (2狼 2民 预女)</option>
-                <option value="9">9人局 (3狼 3民 预女猎)</option>
-                <option value="12">12人局 (4狼 5民 预女猎)</option>
-                <option value="15">15人局 (5狼 5民 预女猎民)</option>
-            </select>
-        </span>
-        <div style="flex-grow: 1;"></div>
-        <label>当前视角: 
-            <select id="view-select" onchange="changeView()">
 
-                <option value="-1">上帝视角 (全知)</option>
-                <!-- Players will be added here -->
-            </select>
+  <!-- Top Navigation -->
+  <header class="game-topbar">
+    <div class="game-topbar-inner">
+      <div class="breadcrumb">
+        <a href="../../" data-zh="← 首页" data-en="← Home">← 首页</a>
+        <span class="breadcrumb-sep">/</span>
+        <span data-zh="🐺 狼人杀模拟器" data-en="🐺 Werewolf Lab">🐺 狼人杀模拟器</span>
+      </div>
+
+      <div class="mode-tabs" role="tablist" aria-label="Simulator Modes">
+        <button type="button" data-mode="watch" class="active" data-zh="🎬 AI 观战复盘" data-en="🎬 Watch &amp; Replay">🎬 AI 观战复盘</button>
+        <button type="button" data-mode="play" data-zh="🎮 亲自游玩" data-en="🎮 Play Mode">🎮 亲自游玩</button>
+        <button type="button" data-mode="lab" data-zh="📊 蒙特卡洛实验台" data-en="📊 Batch Lab">📊 蒙特卡洛实验台</button>
+      </div>
+
+      <div class="lang-toggle" role="group" aria-label="Language Switch">
+        <button type="button" data-set-lang="zh" class="active">中</button>
+        <button type="button" data-set-lang="en">EN</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="app-wrap">
+    <!-- Unified Board & Rules Control Bar -->
+    <div class="control-bar">
+      <div class="ctrl-row">
+        <label class="ctrl-group">
+          <span data-zh="板子:" data-en="Board:">板子:</span>
+          <select id="cfg-players">
+            <option value="6" data-zh="6人局 · 2狼 2民 预女" data-en="6P · 2W 2V Seer Witch">6人局 · 2狼 2民 预女</option>
+            <option value="9" selected data-zh="9人局 · 3狼 3民 预女猎" data-en="9P · 3W 3V Seer Witch Hunter">9人局 · 3狼 3民 预女猎</option>
+            <option value="12" data-zh="12人局 · 4狼 4民 预女猎守" data-en="12P · 4W 4V Seer Witch Hunter Guard">12人局 · 4狼 4民 预女猎守</option>
+          </select>
         </label>
+
+        <label class="ctrl-group">
+          <span data-zh="胜负:" data-en="Win Rule:">胜负:</span>
+          <select id="cfg-victory">
+            <option value="side_slaughter" data-zh="屠边（屠神或屠民）" data-en="Side Slaughter (Gods or Villagers)">屠边（屠神或屠民）</option>
+            <option value="city_slaughter" data-zh="屠城（杀光好人/控场）" data-en="City Slaughter (All Good)">屠城（杀光好人/控场）</option>
+          </select>
+        </label>
+
+        <label class="rule-chip">
+          <input type="checkbox" id="cfg-sheriff" checked />
+          <span data-zh="🏅 警长竞选 (1.5票)" data-en="🏅 Sheriff (1.5×)">🏅 警长竞选 (1.5票)</span>
+        </label>
+        <label class="rule-chip">
+          <input type="checkbox" id="cfg-selfsave" checked />
+          <span data-zh="🧪 首夜允许自救" data-en="🧪 N1 Witch Self-Save">🧪 首夜允许自救</span>
+        </label>
+        <label class="rule-chip">
+          <input type="checkbox" id="cfg-conflict" checked />
+          <span data-zh="🛡️ 同守同救奶穿" data-en="🛡️ Guard+Save Conflict Dies">🛡️ 同守同救奶穿</span>
+        </label>
+      </div>
+
+      <!-- Watch Mode Specific Row -->
+      <div class="ctrl-row" id="ctrl-watch">
+        <label class="ctrl-group">
+          <span data-zh="种子:" data-en="Seed:">种子:</span>
+          <input type="number" id="cfg-seed" value="42" style="width:76px;" />
+        </label>
+        <button class="btn btn-primary" id="btn-watch-new" type="button" data-zh="生成对局" data-en="Run Seed">生成对局</button>
+        <button class="btn" id="btn-watch-rand" type="button" data-zh="🎲 随机新局" data-en="🎲 Random Game">🎲 随机新局</button>
+        <div class="spacer"></div>
+        <label class="ctrl-group">
+          <span data-zh="观察视角:" data-en="Perspective:">观察视角:</span>
+          <select id="cfg-view"></select>
+        </label>
+        <button class="btn" id="btn-download-log" type="button" data-zh="⬇ 下载日志" data-en="⬇ Export Log">⬇ 下载日志</button>
+      </div>
+
+      <!-- Play Mode Specific Row -->
+      <div class="ctrl-row" id="ctrl-play" style="display:none;">
+        <label class="ctrl-group">
+          <span data-zh="我的身份:" data-en="My Role:">我的身份:</span>
+          <select id="cfg-human-role"></select>
+        </label>
+        <button class="btn btn-accent" id="btn-play-start" type="button" data-zh="🎮 开新局亲自下场" data-en="🎮 Start New Match">🎮 开新局亲自下场</button>
+        <label class="rule-chip">
+          <input type="checkbox" id="cfg-advisor" checked />
+          <span data-zh="🧠 开启 AI 军师辅助（胜率 &amp; 建议）" data-en="🧠 AI Tactical Advisor (Win Rate &amp; Hints)">🧠 开启 AI 军师辅助（胜率 &amp; 建议）</span>
+        </label>
+      </div>
+
+      <!-- Batch Lab Specific Row -->
+      <div class="ctrl-row" id="ctrl-lab" style="display:none;">
+        <label class="ctrl-group">
+          <span data-zh="模拟局数:" data-en="Simulations:">模拟局数:</span>
+          <select id="cfg-batch-n">
+            <option value="100">100</option>
+            <option value="300" selected>300</option>
+            <option value="500">500</option>
+            <option value="1000">1,000</option>
+          </select>
+        </label>
+        <button class="btn btn-accent" id="btn-lab-run" type="button" data-zh="🚀 运行批量蒙特卡洛实验" data-en="🚀 Run Monte Carlo Batch">🚀 运行批量蒙特卡洛实验</button>
+        <span class="muted" style="font-size:12.6px;" data-zh="提示：修改上方板子或规则开关后再次运行，自动与上一组实验对比胜率变化" data-en="Tip: Toggle rules above and re-run to compare win-rate deltas side-by-side">提示：修改上方板子或规则开关后再次运行，自动与上一组实验对比胜率变化</span>
+      </div>
     </div>
 
-    <div class="container">
-        <!-- Left: Timeline -->
-        <div class="panel" id="timeline-panel">
-            <h3>时间线</h3>
-            <div id="timeline-list"></div>
+    <!-- Arena View (Watch & Play) -->
+    <div id="arena-view" class="arena-view">
+      <div class="arena-grid">
+        <!-- Left/Main: Circular Tabletop + Event Feed + Human Action Deck -->
+        <div class="panel">
+          <div class="panel-head">
+            <h2 data-zh="圆桌牌局" data-en="Round Table">圆桌牌局</h2>
+            <span class="phase-pill" id="phase-pill">Day 1</span>
+          </div>
+
+          <div class="table-stage" id="table-stage">
+            <svg class="action-svg" id="action-svg"></svg>
+            <div class="table-felt">
+              <div class="felt-day" id="felt-day">🌙 第 1 夜</div>
+              <div class="felt-sub" id="felt-sub">准备开始...</div>
+            </div>
+            <div id="seats-layer"></div>
+          </div>
+
+          <!-- Play Mode Interactive Action Deck -->
+          <div class="action-deck" id="action-deck" style="display:none;"></div>
+
+          <!-- Event Details / Speech / Votes -->
+          <div class="event-banner" id="event-banner"></div>
         </div>
 
-        <!-- Center: Game Board -->
-        <div class="panel">
-            <h2 id="phase-display">等待开始...</h2>
-            <div id="current-event-display" class="event-detail" style="display:none;"></div>
-            
-            <div class="game-board" id="game-board">
-                <!-- Player cards -->
+        <!-- Right Sidebar: Playback + Win-Rate Curve + Trust Matrix + Timeline -->
+        <div class="side-stack">
+          <!-- Playback Controls (Watch Mode) -->
+          <div class="panel" id="playback-card">
+            <div class="panel-head">
+              <h3 data-zh="复盘播放控制" data-en="Playback Controls">复盘播放控制</h3>
+              <span class="mono muted" id="step-counter">1 / 1</span>
             </div>
-        </div>
+            <div class="playback-bar">
+              <div class="playback-btns">
+                <button class="btn" id="btn-first" title="First">⏮</button>
+                <button class="btn" id="btn-prev" title="Previous (←)">◀</button>
+                <button class="btn btn-primary" id="btn-play-pause" data-zh="▶ 播放" data-en="▶ Play">▶ 播放</button>
+                <button class="btn" id="btn-next" title="Next (→)">▶</button>
+                <button class="btn" id="btn-last" title="Last">⏭</button>
+                <select id="cfg-speed" style="margin-left:auto;padding:4px 6px;border:1px solid var(--border-strong);border-radius:6px;font-size:12px;">
+                  <option value="1600">0.5×</option>
+                  <option value="950" selected>1×</option>
+                  <option value="450">2×</option>
+                </select>
+              </div>
+              <input type="range" class="step-slider" id="step-slider" min="0" max="0" value="0" />
+            </div>
+          </div>
 
-        <!-- Right: Info/Analysis -->
-        <div class="panel">
-            <h3>分析/信息</h3>
-            <div id="analysis-content">
-                <p>点击时间线查看详情。</p>
+          <!-- Strategy Rationale & Win-Rate Curve -->
+          <div class="panel">
+            <div class="panel-head">
+              <h3 data-zh="胜率走势 &amp; 策略推演" data-en="Win-Rate Curve &amp; Strategy">胜率走势 &amp; 策略推演</h3>
             </div>
+            <div class="side-body">
+              <div id="rec-box"></div>
+              <div class="chart-box" id="wr-chart-box"></div>
+            </div>
+          </div>
+
+          <!-- Dynamic Trust Matrix -->
+          <div class="panel">
+            <div class="panel-head">
+              <h3 data-zh="动态信赖度矩阵（行→列 %）" data-en="Dynamic Trust Matrix (Row→Col %)">动态信赖度矩阵（行→列 %）</h3>
+            </div>
+            <div class="side-body">
+              <div class="trust-matrix-wrap" id="trust-matrix-wrap"></div>
+            </div>
+          </div>
+
+          <!-- Timeline -->
+          <div class="panel">
+            <div class="panel-head">
+              <h3 data-zh="事件时间线" data-en="Event Timeline">事件时间线</h3>
+            </div>
+            <div class="timeline-list" id="timeline-list"></div>
+          </div>
         </div>
+      </div>
     </div>
 
-    <!-- PyScript Config -->
-    <py-config>
-        packages = []
-        [[fetch]]
-        from = "."
-        files = ["web_bridge.py"]
-        [[fetch]]
-        from = "./werewolf"
-        to_folder = "werewolf"
-        files = ["__init__.py", "engine.py", "models.py", "simulator.py", "strategy.py", "logger.py", "estimation.py"]
-    </py-config>
+    <!-- Batch Monte Carlo Lab View -->
+    <div id="lab-view" class="lab-view">
+      <div class="compare-banner" id="compare-banner" style="display:none;"></div>
 
-    <!-- PyScript Code -->
-    <py-script>
-        import js
-        import json
-        import web_bridge
-        from pyodide.ffi import create_proxy
+      <div class="lab-kpi-grid">
+        <div class="lab-kpi">
+          <div class="lab-kpi-lbl" data-zh="好人阵营胜率" data-en="Village Win Rate">好人阵营胜率</div>
+          <div class="lab-kpi-val village" id="lab-v-pct">—</div>
+          <div class="lab-kpi-sub" id="lab-v-ci">—</div>
+        </div>
+        <div class="lab-kpi">
+          <div class="lab-kpi-lbl" data-zh="狼人阵营胜率" data-en="Werewolf Win Rate">狼人阵营胜率</div>
+          <div class="lab-kpi-val wolf" id="lab-w-pct">—</div>
+          <div class="lab-kpi-sub" id="lab-w-ci">—</div>
+        </div>
+        <div class="lab-kpi">
+          <div class="lab-kpi-lbl" data-zh="平均对局天数" data-en="Avg Game Length">平均对局天数</div>
+          <div class="lab-kpi-val" id="lab-days">—</div>
+          <div class="lab-kpi-sub" data-zh="从第 1 夜到分出胜负" data-en="Night 1 to conclusion">从第 1 夜到分出胜负</div>
+        </div>
+        <div class="lab-kpi">
+          <div class="lab-kpi-lbl" data-zh="纯 JS 引擎耗时" data-en="Pure-JS Compute Time">纯 JS 引擎耗时</div>
+          <div class="lab-kpi-val" id="lab-ms">—</div>
+          <div class="lab-kpi-sub" data-zh="零 PyScript 依赖，本地即时计算" data-en="Zero PyScript overhead, instant">零 PyScript 依赖，本地即时计算</div>
+        </div>
+      </div>
 
-        def new_game_py(seed, player_count):
-            try:
-                data = web_bridge.new_game(seed, player_count)
-                # Convert Python dict to JS object
-                return json.dumps(data)
-            except Exception as e:
-                print(f"Error in new_game: {e}")
-                return json.dumps({"error": str(e)})
+      <div class="lab-charts-grid">
+        <div class="panel">
+          <div class="panel-head">
+            <h3 data-zh="获胜方式分布" data-en="Victory Condition Breakdown">获胜方式分布</h3>
+          </div>
+          <div class="side-body" id="lab-reasons-box"></div>
+        </div>
+        <div class="panel">
+          <div class="panel-head">
+            <h3 data-zh="各角色终局存活率 &amp; 平均存活天数" data-en="Role Survival Rate &amp; Avg Days Alive">各角色终局存活率 &amp; 平均存活天数</h3>
+          </div>
+          <div class="side-body" id="lab-roles-box"></div>
+        </div>
+      </div>
+    </div>
+  </main>
 
-        def get_step_py(step_index, view_player_id):
-            try:
-                data = web_bridge.get_game_step(step_index, view_player_id)
-                return json.dumps(data)
-            except Exception as e:
-                print(f"Error in get_step: {e}")
-                return json.dumps({"error": str(e)})
-
-        def get_log_py():
-            try:
-                data = web_bridge.get_game_log()
-                return json.dumps(data)
-            except Exception as e:
-                print(f"Error in get_log: {e}")
-                return json.dumps({"error": str(e)})
-
-        # Expose to JS
-        js.new_game_py = new_game_py
-        js.get_step_py = get_step_py
-        js.get_log_py = get_log_py
-        
-        print("PyScript initialized. Ready to play.")
-    </py-script>
-
-    <script>
-        let gameState = {
-            totalSteps: 0,
-            roles: {}, // Known roles in current view
-            allRoles: {}, // All roles for God view dropdown
-            currentStep: 0,
-            viewPlayerId: -1
-        };
-
-        const ROLE_NAMES = {
-            'WOLF': '狼人',
-            'SEER': '预言家',
-            'WITCH': '女巫',
-            'HUNTER': '猎人',
-            'VILLAGER': '村民'
-        };
-        
-        const ROLE_CLASSES = {
-            'WOLF': 'badge-wolf',
-            'SEER': 'badge-seer',
-            'WITCH': 'badge-witch',
-            'HUNTER': 'badge-hunter',
-            'VILLAGER': 'badge-villager'
-        };
-
-        async function newGame() {
-            const seedInput = document.getElementById('seed-input');
-            const seed = seedInput ? seedInput.value : 1;
-            const playerCountSelect = document.getElementById('player-count-select');
-            const playerCount = playerCountSelect ? parseInt(playerCountSelect.value) : 6;
-            
-            try {
-                if (!window.new_game_py) {
-                    alert("PyScript 正在加载中，请稍候...");
-                    return;
-                }
-
-                console.log("Calling PyScript new_game_py...");
-                const resultJson = window.new_game_py(parseInt(seed), playerCount);
-                const data = JSON.parse(resultJson);
-                
-                if (data.error) throw new Error(data.error);
-                
-                gameState.totalSteps = data.total_steps;
-                gameState.allRoles = data.roles; // Store full role list for dropdown
-                gameState.roles = data.roles;    // Current view roles (initially God view)
-                
-                renderViewSelector(data.roles);
-                await renderTimeline(data.total_steps);
-                
-                // Select first step
-                if (data.total_steps > 0) {
-                    await loadStep(0);
-                }
-                
-                // Enable download log button
-                const dlBtn = document.getElementById('btn-download-log');
-                if (dlBtn) dlBtn.disabled = false;
-            } catch (e) {
-                console.error("New Game Failed", e);
-                alert("启动新对局失败: " + e.message);
-            }
-        }
-
-        async function downloadLog() {
-            try {
-                if (!window.get_log_py) {
-                    alert("PyScript 尚未就绪");
-                    return;
-                }
-                
-                const resultJson = window.get_log_py();
-                const data = JSON.parse(resultJson);
-                
-                if (data.error) throw new Error(data.error);
-                
-                const content = data.log;
-                const seed = document.getElementById('seed-input').value;
-                const date = new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-");
-                const filename = `werewolf_log_${seed}_${date}.txt`;
-
-                // Try server save first (Debug Mode)
-                try {
-                    // Try to save to server root (where debug_server.py is running)
-                    const resp = await fetch('/api/save_log', {
-                        method: 'POST',
-                        headers: {'Content-Type': 'application/json'},
-                        body: JSON.stringify({filename: filename, content: content})
-                    });
-                    if (resp.ok) {
-                        const resData = await resp.json();
-                        alert(`日志已保存到服务器文件夹: ${resData.file}`);
-                        return; // Stop if saved to server
-                    }
-                } catch (e) {
-                    // Ignore error, proceed to download
-                }
-
-                // Fallback to browser download
-                const blob = new Blob([content], { type: 'text/plain' });
-                const url = window.URL.createObjectURL(blob);
-                
-                const a = document.createElement('a');
-                a.href = url;
-                a.download = filename;
-                document.body.appendChild(a);
-                a.click();
-                document.body.removeChild(a);
-                window.URL.revokeObjectURL(url);
-                
-            } catch (e) {
-                console.error("Download Log Failed", e);
-                alert("下载日志失败: " + e.message);
-            }
-        }
-
-        function loadFromStaticData(data) {
-            console.log("Loading from static data...");
-            gameState.totalSteps = data.total_steps;
-            gameState.allRoles = data.roles;
-            gameState.roles = data.roles;
-            
-            // Hide controls that don't make sense in static mode
-            const seedCtrl = document.getElementById('seed-input');
-            if (seedCtrl) seedCtrl.parentElement.style.display = 'none';
-            const newGameBtn = document.querySelector('button[onclick="newGame()"]');
-            if (newGameBtn) newGameBtn.style.display = 'none';
-            
-            renderViewSelector(data.roles);
-            renderTimeline(data.total_steps); // No await needed
-            
-            if (data.total_steps > 0) {
-                loadStep(0);
-            }
-        }
-
-        function renderViewSelector(roles) {
-            const select = document.getElementById('view-select');
-            select.innerHTML = '<option value="-1">上帝视角 (全知)</option>';
-            Object.keys(roles).forEach(pid => {
-                const opt = document.createElement('option');
-                opt.value = pid;
-                // Show role name in dropdown for debugging/God view convenience
-                // In a real game, maybe hide it? But this is a simulator.
-                const roleName = ROLE_NAMES[roles[pid]] || '未知';
-                opt.text = `玩家 ${pid} (${roleName})`;
-                select.appendChild(opt);
-            });
-        }
-
-        async function renderTimeline(count) {
-            const list = document.getElementById('timeline-list');
-            list.innerHTML = '';
-            
-            for (let i = 0; i < count; i++) {
-                const item = document.createElement('div');
-                item.className = 'timeline-item';
-                item.innerText = `Step ${i + 1}`; // Placeholder
-                item.id = `timeline-step-${i}`;
-                item.onclick = () => loadStep(i);
-                list.appendChild(item);
-            }
-            
-            // Pre-fetch descriptions? Or just show step numbers for now.
-            // Let's keep it simple: load descriptions on demand or batch later.
-        }
-
-        async function loadStep(index) {
-            gameState.currentStep = index;
-            
-            // Highlight timeline
-            document.querySelectorAll('.timeline-item').forEach(el => el.classList.remove('active'));
-            const activeItem = document.getElementById(`timeline-step-${index}`);
-            if(activeItem) activeItem.classList.add('active');
-
-            // Fetch step data with current view filter
-            const select = document.getElementById('view-select');
-            const viewId = select ? select.value : -1;
-            
-            // Check for static data
-            if (window.GAME_DATA && window.GAME_STEPS) {
-                // Emulate backend filtering logic in frontend
-                const stepData = getStaticStepData(index, viewId);
-                renderBoard(stepData, viewId);
-                updateTimelineItem(index, stepData.event);
-                return;
-            }
-
-            try {
-                if (!window.get_step_py) {
-                     // Fallback to fetch if PyScript not ready or not used?
-                     console.warn("PyScript get_step_py not found, trying fetch fallback...");
-                     const query = viewId == -1 ? '' : `?view_player_id=${viewId}`;
-                     const res = await fetch(`/api/game/step/${index}${query}`);
-                     if (!res.ok) throw new Error('Step API Error');
-                     const data = await res.json();
-                     renderBoard(data, viewId);
-                     updateTimelineItem(index, data.event);
-                     return;
-                }
-
-                // console.log(`Calling PyScript get_step_py(${index}, ${viewId})...`);
-                const resultJson = window.get_step_py(parseInt(index), parseInt(viewId));
-                const data = JSON.parse(resultJson);
-                
-                if (data.error) throw new Error(data.error);
-                
-                renderBoard(data, viewId);
-                updateTimelineItem(index, data.event);
-            } catch (e) {
-                console.error("Load Step Failed", e);
-            }
-        }
-
-        function getStaticStepData(index, viewId) {
-            // This function mimics the backend 'get_game_step' logic
-            const allEvents = window.GAME_STEPS;
-            const allRoles = window.GAME_DATA.roles;
-            const event = allEvents[index];
-            
-            // Filter event visibility
-            let visibleEvent = {...event}; // Shallow copy
-            let isVisible = false;
-            
-            // Visibility Logic
-            // God view
-            if (viewId == -1) {
-                isVisible = true;
-            } else {
-                const pid = parseInt(viewId);
-                const phase = event.phase;
-                const actor = event.actor_id;
-                
-                if (['DAY_VOTE', 'GAME_OVER'].includes(phase)) {
-                    isVisible = true;
-                } else if (actor === pid) {
-                    isVisible = true;
-                } else {
-                    const myRole = allRoles[pid];
-                    const actorRole = allRoles[actor] || null; // actor might be null
-                    if (myRole === 'WOLF' && actorRole === 'WOLF') {
-                        isVisible = true;
-                    }
-                }
-            }
-            
-            if (!isVisible) {
-                visibleEvent = {
-                    day: event.day,
-                    phase: event.phase,
-                    description: "夜晚发生了某些事情...",
-                    actor_id: null,
-                    target_id: null,
-                    is_hidden: true,
-                    recommendation: null
-                };
-            } else {
-                visibleEvent.is_hidden = false;
-                // Recommendation filtering
-                if (event.recommendation) {
-                    const pid = parseInt(viewId);
-                    // Only show rec if God or Actor
-                    // actor might be null (e.g. night kill resolve), in that case no one owns it?
-                    // if actor_id is null, it's a system event, usually public or hidden result.
-                    
-                    if (viewId == -1 || (event.actor_id !== null && event.actor_id === pid)) {
-                        visibleEvent.recommendation = event.recommendation;
-                    } else {
-                        visibleEvent.recommendation = null;
-                    }
-                }
-            }
-            
-            // Role filtering
-            let visibleRoles = {};
-            if (viewId == -1) {
-                visibleRoles = allRoles;
-            } else {
-                const pid = parseInt(viewId);
-                visibleRoles[pid] = allRoles[pid];
-                // Wolf sees Wolf
-                if (allRoles[pid] === 'WOLF') {
-                    Object.keys(allRoles).forEach(k => {
-                        if (allRoles[k] === 'WOLF') visibleRoles[k] = 'WOLF';
-                    });
-                }
-            }
-            
-            return {
-                step_index: index,
-                event: visibleEvent,
-                total_steps: allEvents.length,
-                roles: visibleRoles
-            };
-        }
-
-        function updateTimelineItem(index, event) {
-            const item = document.getElementById(`timeline-step-${index}`);
-            if (item) {
-                const desc = event.is_hidden ? "???" : event.description;
-                const phase = event.phase;
-                item.innerHTML = `
-                    <div style="font-weight: bold;">Step ${index+1}</div>
-                    <div style="font-size: 0.9em;">${desc}</div>
-                    <span class="phase-tag">${phase}</span>
-                `;
-            }
-        }
-
-        function renderBoard(data, viewId) {
-            const event = data.event;
-            const roles = data.roles; // Roles visible to current view
-            
-            // Update Header
-            const phaseText = document.getElementById('phase-display');
-            phaseText.innerText = `Day ${event.day} - ${event.phase}`;
-            
-            // Update Event Detail Panel
-            const eventDiv = document.getElementById('current-event-display');
-            eventDiv.style.display = 'block';
-            
-            let detailHtml = `<strong>${event.description}</strong>`;
-            if (event.is_hidden) {
-                detailHtml += `<br><span style="color:gray;">(详细信息对当前视角不可见)</span>`;
-            } else {
-                if (event.actor_id !== null) detailHtml += `<br>发起者: 玩家 ${event.actor_id}`;
-                if (event.target_id !== null) detailHtml += `<br>目标: 玩家 ${event.target_id}`;
-            }
-            
-            // Add Recommendation / Analysis Info
-            const analysisDiv = document.getElementById('analysis-content');
-            
-            // Build trust score table if available
-            let trustHtml = '';
-            if (event.trust_scores) {
-                const viewer = viewId == -1 ? null : parseInt(viewId);
-                
-                // If viewer is a specific player, show their trust scores towards others
-                if (viewer !== null && event.trust_scores[viewer]) {
-                    const scores = event.trust_scores[viewer];
-                    trustHtml += `<h5>玩家 ${viewer} 的信赖度:</h5><ul style="font-size:0.9em; padding-left:20px;">`;
-                    Object.keys(scores).forEach(target => {
-                        const score = scores[target];
-                        let color = 'black';
-                        if (score >= 0.8) color = 'green';
-                        if (score <= 0.2) color = 'red';
-                        trustHtml += `<li style="color:${color}">对 玩家 ${target}: ${(score*100).toFixed(0)}%</li>`;
-                    });
-                    trustHtml += '</ul>';
-                }
-                // If God view, show everyone's trust matrix? Too big.
-                // Just show nothing or a summary.
-            }
-
-            if (event.recommendation) {
-                const rec = event.recommendation;
-                let winRateHtml = '';
-                if (rec.win_rate !== null && rec.win_rate !== undefined) {
-                    const pct = (rec.win_rate * 100).toFixed(1);
-                    winRateHtml = `<p><strong>当前阵营预估胜率:</strong> ${pct}%</p>`;
-                }
-                
-                analysisDiv.innerHTML = `
-                    <div style="background:#e3f2fd; padding:10px; border-radius:4px; border-left:4px solid #2196F3;">
-                        <h4>策略引擎建议</h4>
-                        <p><strong>行动:</strong> ${rec.action_type} -> 玩家 ${rec.target_id !== null ? rec.target_id : '无'}</p>
-                        <p><strong>决策理由:</strong> ${rec.reason}</p>
-                        ${winRateHtml}
-                    </div>
-                    ${trustHtml}
-                `;
-            } else {
-                if (event.is_hidden) {
-                    analysisDiv.innerHTML = `<p style="color:gray;">事件信息隐藏，无法显示分析。</p>`;
-                } else {
-                    analysisDiv.innerHTML = `<p>暂无针对此事件的策略分析数据。</p>${trustHtml}`;
-                }
-            }
-            
-            // Vote Display in Event Detail
-            if (event.votes) {
-                const votes = event.votes;
-                const voteReasons = event.vote_reasons || {};
-                let voteHtml = '<div style="margin-top:10px; padding:10px; background:white; border-radius:4px; border:1px solid #ddd;"><h5>投票详情:</h5><ul style="padding-left:20px;">';
-                
-                // Group by target
-                const voteCounts = {};
-                Object.keys(votes).forEach(voter => {
-                    const target = votes[voter];
-                    if (!voteCounts[target]) voteCounts[target] = [];
-                    voteCounts[target].push(voter);
-                });
-                
-                Object.keys(voteCounts).forEach(target => {
-                    const voters = voteCounts[target];
-                    voteHtml += `<li><strong>投给 玩家 ${target} (${voters.length}票):</strong>`;
-                    voteHtml += '<ul>';
-                    voters.forEach(voter => {
-                        const reason = voteReasons[voter] ? ` - <span style="color:#666; font-style:italic;">${voteReasons[voter]}</span>` : '';
-                        voteHtml += `<li>玩家 ${voter}${reason}</li>`;
-                    });
-                    voteHtml += '</ul></li>';
-                });
-                
-                voteHtml += '</ul></div>';
-                detailHtml += voteHtml;
-                eventDiv.innerHTML = detailHtml;
-            } else if (event.statement) {
-
-
-                const stmt = event.statement;
-                // If statement is hidden (should already be handled by backend/frontend filtering)
-                // But double check visibility
-                if (!event.is_hidden) {
-                    detailHtml += `<div style="margin-top:10px; padding:10px; background:white; border-radius:4px; border:1px solid #ddd;">
-                        <strong>发言内容:</strong> "${stmt.content}"
-                    </div>`;
-                    eventDiv.innerHTML = detailHtml;
-                }
-            } else {
-                eventDiv.innerHTML = detailHtml;
-            }
-
-
-            // Render Players Grid
-            const board = document.getElementById('game-board');
-            board.innerHTML = '';
-            
-            // Determine player count
-            // In God view (viewId == -1), roles has all players.
-            // In Player view, we need to know total players.
-            // data.player_states should have all players.
-            
-            let playerIds = [];
-            if (data.player_states) {
-                playerIds = Object.keys(data.player_states).map(Number).sort((a, b) => a - b);
-            } else {
-                // Fallback to 6 if not available (should not happen with updated backend)
-                playerIds = [0, 1, 2, 3, 4, 5];
-            }
-            
-            playerIds.forEach(i => {
-                const card = document.createElement('div');
-                card.className = 'player-card';
-                
-                // Determine Role Display
-                // If role is in data.roles, show it. Otherwise "未知".
-                // If viewId is this player, they always know themselves (handled by backend returning role)
-                
-                const roleKey = roles[i];
-                let roleName = '未知';
-                let badgeClass = 'badge-unknown';
-                
-                if (roleKey) {
-                    roleName = ROLE_NAMES[roleKey] || roleKey;
-                    badgeClass = ROLE_CLASSES[roleKey] || 'badge-unknown';
-                }
-                
-                // Highlight active actors
-                if (!event.is_hidden) {
-                    if (event.actor_id === i) {
-                        card.style.borderColor = '#2196F3'; 
-                        card.style.boxShadow = '0 0 10px #2196F3';
-                    }
-                    if (event.target_id === i) {
-                        card.style.borderColor = '#ff9800';
-                        card.style.boxShadow = '0 0 10px #ff9800';
-                    }
-                }
-                
-                // Player card content
-                // Check if dead
-                // We need to know who is alive. 
-                // In God view, 'roles' has everyone. But we need 'alive' status.
-                // The 'data' object has 'event' which doesn't list all alive players directly in a clean way unless we parse previous events?
-                // Wait, backend 'get_game_step' usually returns full state or we need to deduce it?
-                // The current backend implementation returns 'roles' but not full player state list.
-                // Actually, 'renderBoard' assumes 0-5 players.
-                // We need to know if they are dead.
-                // Let's add 'alive_players' to the step response or deduce it.
-                // For now, let's look at the 'roles' object. If a player is not in 'roles' (in player view), we don't know their role.
-                // But we should know if they are alive or dead (public info).
-                
-                // Hack: We need 'alive_players' list from backend.
-                // Let's check if backend sends it.
-                // In simulator.py get_player_view returns "alive_players".
-                // In simple_server.py get_game_step returns "roles" but not "alive_status".
-                // We should update backend to return alive status for all players.
-                
-                // For now, let's assume if we can't get it, we default to alive?
-                // Or better, let's fix backend to return 'player_states': {0: {alive: true, role: ...}, ...}
-                
-                // Let's rely on 'data.player_states' if available.
-                let isDead = false;
-                let deathReason = null;
-                if (data.player_states && data.player_states[i]) {
-                    isDead = !data.player_states[i].alive;
-                    deathReason = data.player_states[i].death_reason;
-                }
-                
-                if (isDead) {
-                    if (deathReason === 'VOTE') {
-                        card.classList.add('exiled');
-                        roleName += " (放逐)";
-                    } else if (deathReason === 'HUNTER') {
-                        card.classList.add('dead');
-                        roleName += " (枪杀)";
-                    } else if (deathReason === 'WITCH') {
-                        card.classList.add('dead');
-                        roleName += " (毒杀)";
-                    } else if (deathReason === 'WOLF') {
-                        card.classList.add('dead');
-                        roleName += " (刀杀)";
-                    } else {
-                        // Fallback logic for backward compatibility or immediate event check
-                        // Check if current event is VOTE and target is me
-                        if (event.phase === 'DAY_VOTE' && event.target_id === i) {
-                             card.classList.add('exiled');
-                             roleName += " (放逐)";
-                        } else {
-                             card.classList.add('dead');
-                             roleName += " (死亡)";
-                        }
-                    }
-                }
-                
-                // Tags separation
-                let statusTagsHtml = '';
-                if (data.player_states && data.player_states[i] && data.player_states[i].tags) {
-                    data.player_states[i].tags.forEach(tag => {
-                        let badgeClass = 'badge-secondary'; // default
-                        if (tag.includes('金水')) badgeClass = 'badge-gold';
-                        else if (tag.includes('银水')) badgeClass = 'badge-silver';
-                        else if (tag.includes('查杀')) badgeClass = 'badge-kill';
-                        
-                        statusTagsHtml += `<div class="status-badge ${badgeClass}">${tag}</div>`;
-                    });
-                }
-
-                // Check for Seer Claim (Client-side inference)
-                let isSeerClaimer = false;
-                
-                // 1. Check existing tags for Seer actions
-                if (data.player_states) {
-                    Object.values(data.player_states).forEach(pState => {
-                        if (pState.tags) {
-                            pState.tags.forEach(t => {
-                                if (t.includes(`(${i})`)) { // Found action by player i
-                                    if (t.includes('查杀') || t.includes('金水')) {
-                                        isSeerClaimer = true;
-                                    }
-                                }
-                            });
-                        }
-                    });
-                }
-                
-                // 2. Check current event statement
-                if (!event.is_hidden && event.statement && event.actor_id === i) {
-                    if (event.statement.claimed_role === 'SEER') {
-                        isSeerClaimer = true;
-                    }
-                }
-
-                let seerTagHtml = '';
-                if (isSeerClaimer) {
-                    seerTagHtml = `<div class="badge-claim-seer">跳预言家</div>`;
-                }
-
-                card.innerHTML = `
-                    <div style="flex-grow: 0;">
-                        <div class="role-badge ${badgeClass}">${roleName}</div>
-                        <h3 style="margin: 5px 0;">玩家 ${i}</h3>
-                    </div>
-                    <div class="player-tags" style="flex-grow: 1; display: flex; flex-direction: column; justify-content: space-between; align-items: center; width: 100%; padding-bottom: 5px;">
-                        <div style="display: flex; flex-wrap: wrap; justify-content: center; gap: 2px; width: 100%;">
-                            ${statusTagsHtml}
-                        </div>
-                        <div style="min-height: 28px; display: flex; align-items: flex-end; justify-content: center; width: 100%;">
-                            ${seerTagHtml}
-                        </div>
-                    </div>
-                `;
-
-                board.appendChild(card);
-            });
-
-        }
-
-        function changeView() {
-            // Reload current step with new view
-            loadStep(gameState.currentStep);
-        }
-    </script>
+  <script src="../../assets/site.js"></script>
+  <script type="module" src="js/ui.js"></script>
 </body>
 </html>
