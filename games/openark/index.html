@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title data-zh="OpenArk · 塔防战斗与二维关卡工坊 · xzwj1699" data-en="OpenArk · Tower Defense &amp; 2D Level Workshop · xzwj1699">OpenArk · 塔防战斗与二维关卡工坊 · xzwj1699</title>
+  <meta name="description" content="Arknights-inspired deterministic tower defense combat and 2D level creation workshop running directly in WebGL2." />
+  <link rel="icon" type="image/png" href="index.icon.png" />
+  <link rel="stylesheet" href="../../assets/site.css" />
+  <style>
+    html, body {
+      height: 100%;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      background: #0e141c;
+    }
+
+    .openark-shell {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      height: 100dvh;
+      width: 100%;
+    }
+
+    .openark-bar {
+      flex: 0 0 44px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 16px;
+      background: #101822;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      color: #d6e1ec;
+      font-size: 13px;
+      z-index: 10;
+    }
+
+    .openark-crumb {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .openark-crumb a {
+      color: #9bb4cc;
+      text-decoration: none;
+      font-weight: 500;
+      white-space: nowrap;
+    }
+
+    .openark-crumb a:hover {
+      color: #f0f6fc;
+    }
+
+    .openark-sep {
+      color: #4d6073;
+    }
+
+    .openark-name {
+      color: #f0f6fc;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .openark-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .openark-btn {
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: #d6e1ec;
+      border-radius: 6px;
+      padding: 4px 10px;
+      font-size: 12px;
+      cursor: pointer;
+      line-height: 1.4;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .openark-btn:hover {
+      background: rgba(255, 255, 255, 0.15);
+      color: #ffffff;
+    }
+
+    .openark-bar .lang-toggle {
+      background: rgba(255, 255, 255, 0.06);
+      border-color: rgba(255, 255, 255, 0.14);
+    }
+
+    .openark-bar .lang-toggle button {
+      color: #9bb4cc;
+    }
+
+    .openark-bar .lang-toggle button.active {
+      background: rgba(227, 165, 54, 0.22);
+      color: #ffd57e;
+    }
+
+    .openark-stage {
+      flex: 1 1 auto;
+      position: relative;
+      background: #0e141c;
+      min-height: 0;
+    }
+
+    #openark-frame {
+      display: block;
+      width: 100%;
+      height: 100%;
+      border: 0;
+      background: #0e141c;
+    }
+  </style>
+</head>
+<body>
+  <div class="openark-shell">
+    <header class="openark-bar">
+      <div class="openark-crumb">
+        <a href="../../" data-zh="← 首页" data-en="← Home">← 首页</a>
+        <span class="openark-sep">/</span>
+        <span class="openark-name" data-zh="OpenArk · 塔防关卡工坊" data-en="OpenArk · Tower Defense Workshop">OpenArk · 塔防关卡工坊</span>
+      </div>
+
+      <div class="openark-actions">
+        <button type="button" id="btn-fullscreen" class="openark-btn" data-zh="全屏" data-en="Fullscreen">全屏</button>
+        <div class="lang-toggle" role="group" aria-label="Language Switch">
+          <button type="button" data-set-lang="zh" class="active">中</button>
+          <button type="button" data-set-lang="en">EN</button>
+        </div>
+      </div>
+    </header>
+
+    <div class="openark-stage">
+      <iframe
+        id="openark-frame"
+        src="player.html"
+        title="OpenArk WebGL2 Player"
+        allow="fullscreen; autoplay"
+        allowfullscreen
+      ></iframe>
+    </div>
+  </div>
+
+  <script src="../../assets/site.js"></script>
+  <script>
+    (function () {
+      const btn = document.getElementById('btn-fullscreen');
+      const frame = document.getElementById('openark-frame');
+      if (!btn || !frame) return;
+      btn.addEventListener('click', function () {
+        const target = frame.requestFullscreen ? frame : document.documentElement;
+        if (!document.fullscreenElement) {
+          target.requestFullscreen().catch(function () {});
+        } else {
+          document.exitFullscreen().catch(function () {});
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
