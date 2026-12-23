@@ -1,0 +1,51 @@
+rank,repo,domain,stars,commits_3m_total,ai_credit_share_pct,gen_credit_share_pct,cust_credit_share_pct,trad_credit_share_pct,ai_adds_share_pct,best_ai_rank,best_ai_login,best_ai_agent,best_ai_c13w,best_ai_vs_repo_pct,top_human_rank,top_human_login,top_human_c13w,top3_preview
+1,ClickHouse/ClickHouse,"Systems, Cloud & DB",51708,56602,46.2,31.4,14.8,1.0,0.0,1,claude,Claude Code (Anthropic),23100,40.8,2,alexey-milovidov,14526,#1 claude(23100)* / #2 alexey-milovidov(14526) / #3 groeneai(9413)*
+2,vllm-project/vllm,AI/ML Infra,99368,6513,46.1,27.5,18.6,3.0,0.0,1,claude,Claude Code (Anthropic),2828,43.4,4,BugenZhao,413,#1 claude(2828)* / #2 vllm-agent(2471)* / #3 codex(574)*
+3,microsoft/vscode,DevTools & Runtimes,194678,8341,44.4,44.4,0.0,0.9,0.0,1,Copilot,GitHub Copilot,5952,71.4,2,meganrogge,531,#1 Copilot(5952)* / #2 meganrogge(531) / #3 benibenj(500)
+4,Significant-Gravitas/AutoGPT,AI Agents & Coding,188682,2157,43.2,43.2,0.0,2.9,0.0,1,claude,Claude Code (Anthropic),1666,77.2,2,ntindle,854,#1 claude(1666)* / #2 ntindle(854) / #3 Pwuts(559)
+5,mlflow/mlflow,AI/ML Infra,29374,1896,42.4,22.6,19.8,0.9,0.0,2,mlflow-app[bot],MLflow App Agent (MLflow),491,25.9,1,harupy,548,#1 harupy(548) / #2 mlflow-app[bot](491)* / #3 Copilot(306)*
+6,withastro/astro,Web & Full-Stack,64824,551,39.5,1.6,38.0,15.2,0.0,1,astro-factory[bot],Astro Factory Agent (Astro),148,26.9,4,matthewp,69,#1 astro-factory[bot](148)* / #2 factory[bot](125)* / #3 renovate[bot](85)
+7,n8n-io/n8n,Web & Full-Stack,215010,5651,38.1,28.3,9.9,3.7,0.0,1,claude,Claude Code (Anthropic),1874,33.2,3,Cadiac,251,#1 claude(1874)* / #2 n8n-cat-bot[bot](789)* / #3 Cadiac(251)
+8,ray-project/ray,AI/ML Infra,44618,1265,34.2,34.2,0.0,0.0,0.0,1,claude,Claude Code (Anthropic),569,45.0,2,dstrodtman,168,#1 claude(569)* / #2 dstrodtman(168) / #3 elliot-barn(93)
+9,astral-sh/uv,DevTools & Runtimes,93658,1269,32.5,0.1,32.4,7.8,0.0,1,astral-automations-bot[bot],Astral / Zaniebot (uv),286,22.5,2,charliermarsh,228,#1 astral-automations-bot[bot](286)* / #2 charliermarsh(228) / #3 zaniebot(206)*
+10,vercel/next.js,Web & Full-Stack,144142,1803,28.6,3.1,25.5,6.2,0.0,1,vercel-fleet-prod[bot],Vercel Fleet Agent (Next.js),508,28.2,2,sokra,303,#1 vercel-fleet-prod[bot](508)* / #2 sokra(303) / #3 lukesandberg(241)
+11,oven-sh/bun,DevTools & Runtimes,97585,1230,28.1,28.1,0.0,3.5,0.0,2,claude,Claude Code (Anthropic),487,39.6,1,dylan-conway,513,#1 dylan-conway(513) / #2 claude(487)* / #3 alii(237)
+12,home-assistant/core,"Systems, Cloud & DB",93127,11778,25.9,25.9,0.0,2.2,0.0,1,claude,Claude Code (Anthropic),2985,25.3,2,epenet,1873,#1 claude(2985)* / #2 epenet(1873) / #3 joostlek(838)
+13,OpenHands/OpenHands,AI Agents & Coding,96152,1316,24.8,24.8,0.0,21.7,36.3,3,openhands-agent,OpenHands,245,18.6,1,enyst,438,#1 enyst(438) / #2 dependabot[bot](260) / #3 openhands-agent(245)*
+14,sveltejs/svelte,Web & Full-Stack,90341,395,24.2,3.3,20.9,8.7,0.0,2,sveltebot-app[bot],Svelte AI Bot (Svelte),94,23.8,1,Rich-Harris,189,#1 Rich-Harris(189) / #2 sveltebot-app[bot](94)* / #3 dummdidumm(48)
+15,supabase/supabase,Web & Full-Stack,116332,2311,21.0,14.4,6.6,1.4,0.0,1,claude,Claude Code (Anthropic),269,11.6,2,joshenlim,187,#1 claude(269)* / #2 joshenlim(187) / #3 dnywh(179)
+16,langchain-ai/langchain,AI Agents & Coding,151111,612,20.0,0.0,20.0,26.0,0.0,2,open-swe,LangChain Robin / Open-SWE,152,24.8,1,mdrxy,171,#1 mdrxy(171) / #2 open-swe(152)* / #3 dependabot[bot](110)
+17,sgl-project/sglang,AI/ML Infra,40119,7047,18.6,18.4,0.2,4.4,0.0,1,claude,Claude Code (Anthropic),1684,23.9,2,mickqian,653,#1 claude(1684)* / #2 mickqian(653) / #3 hnyls2002(582)
+18,microsoft/TypeScript,DevTools & Runtimes,112177,478,18.6,18.6,0.0,2.9,0.0,2,Copilot,GitHub Copilot,97,20.3,1,jakebailey,163,#1 jakebailey(163) / #2 Copilot(97)* / #3 andrewbranch(64)
+19,react/react,Web & Full-Stack,251598,175,18.4,18.4,0.0,0.0,0.0,1,claude,Claude Code (Anthropic),38,21.7,2,acdlite,36,#1 claude(38)* / #2 acdlite(36) / #3 gaearon(33)
+20,grafana/grafana,"Systems, Cloud & DB",78696,4387,18.1,17.4,0.7,7.9,0.0,1,claude,Claude Code (Anthropic),506,11.5,4,ryantxu,196,#1 claude(506)* / #2 renovate-sh-app[bot](253) / #3 cursoragent(197)*
+21,huggingface/transformers,AI/ML Infra,170173,1421,14.1,12.1,2.1,0.3,0.0,1,claude,Claude Code (Anthropic),189,13.3,2,ydshieh,158,#1 claude(189)* / #2 ydshieh(158) / #3 Cyrilvallez(118)
+22,openclaw/openclaw,AI Agents & Coding,396638,49249,12.0,0.3,11.6,4.5,0.0,3,roboclaw-bot,RoboClaw Agent (OpenClaw),6449,13.1,1,steipete,15267,#1 steipete(15267) / #2 vincentkoc(9029) / #3 roboclaw-bot(6449)*
+23,pytorch/pytorch,AI/ML Infra,106270,5424,10.1,10.1,0.0,7.8,0.0,1,claude,Claude Code (Anthropic),370,6.8,2,bobrenjc93,289,#1 claude(370)* / #2 bobrenjc93(289) / #3 pytorchmergebot(215)
+24,ollama/ollama,AI/ML Infra,191103,410,7.3,7.3,0.0,0.0,2.4,6,claude,Claude Code (Anthropic),26,6.3,1,dhiltgen,123,#1 dhiltgen(123) / #2 jaingaurav(34) / #3 hoyyeva(34)
+25,anomalyco/opencode,AI Agents & Coding,235403,12711,6.9,0.1,6.8,0.5,0.0,4,opencode-agent[bot],OpenCode Agent (OpenCode),503,4.0,1,Hona,3261,#1 Hona(3261) / #2 rekram1-node(1561) / #3 kitlangton(657)
+26,langgenius/dify,AI Agents & Coding,163564,3011,5.8,5.8,0.0,6.9,0.0,8,claude,Claude Code (Anthropic),90,3.0,1,lyzno1,608,#1 lyzno1(608) / #2 hyoban(591) / #3 asukaminato0721(207)
+27,calcom/cal.diy,Web & Full-Stack,51048,18,5.6,5.6,0.0,0.0,0.0,6,claude,Claude Code (Anthropic),1,5.6,1,kart1ka,6,#1 kart1ka(6) / #2 anshikasharmaa1517(4) / #3 sahitya-chandra(3)
+28,zed-industries/zed,DevTools & Runtimes,97426,1249,5.5,5.5,0.0,2.5,0.0,7,claude,Claude Code (Anthropic),55,4.4,1,benbrandt,145,#1 benbrandt(145) / #2 SomeoneToIgnore(135) / #3 ptweezy(97)
+29,tailwindlabs/tailwindcss,Web & Full-Stack,99284,155,4.0,4.0,0.0,31.4,9.9,4,claude,Claude Code (Anthropic),7,4.5,1,RobinMalfait,87,#1 RobinMalfait(87) / #2 github-actions[bot](55) / #3 lazerg(7)
+30,cline/cline,AI Agents & Coding,72307,423,2.9,2.9,0.0,0.4,4.9,7,cursoragent,Cursor Agent,9,2.1,1,saoudrizwan,214,#1 saoudrizwan(214) / #2 abeatrix(60) / #3 mkondratek(55)
+31,astral-sh/ruff,DevTools & Runtimes,52144,1908,2.7,0.3,2.5,6.8,0.0,10,zaniebot,Astral / Zaniebot (uv),33,1.7,1,charliermarsh,494,#1 charliermarsh(494) / #2 MichaReiser(341) / #3 AlexWaygood(168)
+32,anthropics/claude-code,AI Agents & Coding,160162,456,2.7,2.7,0.0,92.3,0.7,2,claude,Claude Code (Anthropic),12,2.6,3,poteat,12,#1 actions-user(407) / #2 claude(12)* / #3 poteat(12)
+33,prometheus/prometheus,"Systems, Cloud & DB",68534,928,2.2,2.2,0.0,5.6,0.0,9,claude,Claude Code (Anthropic),17,1.8,1,bwplotka,226,#1 bwplotka(226) / #2 roidelapluie(139) / #3 aknuds1(51)
+34,shadcn-ui/ui,Web & Full-Stack,131362,276,0.6,0.6,0.0,54.1,0.0,4,claude,Claude Code (Anthropic),2,0.7,2,shadcn,138,#1 dependabot[bot](158) / #2 shadcn(138) / #3 github-actions[bot](12)
+35,duckdb/duckdb,"Systems, Cloud & DB",44304,13660,0.5,0.5,0.0,0.4,0.0,28,claude,Claude Code (Anthropic),59,0.4,1,Robinho-MR,2780,#1 Robinho-MR(2780) / #2 lnkuiper(2199) / #3 h4nsmuller(1070)
+36,ggml-org/llama.cpp,AI/ML Infra,140291,2524,0.4,0.4,0.0,0.0,0.0,41,claude,Claude Code (Anthropic),9,0.4,1,ggerganov,211,#1 ggerganov(211) / #2 ngxson(183) / #3 allozaur(179)
+37,nodejs/node,DevTools & Runtimes,122685,1756,0.4,0.4,0.0,10.7,0.0,40,claude,Claude Code (Anthropic),5,0.3,1,jasnell,239,#1 jasnell(239) / #2 nodejs-github-bot(102) / #3 aduh95(100)
+38,Comfy-Org/ComfyUI,AI/ML Infra,152576,616,0.2,0.2,0.0,2.8,0.0,22,ampagent,Amp Agent,1,0.2,1,bigcat88,165,#1 bigcat88(165) / #2 comfyanonymous(133) / #3 kijai(72)
+39,golang/go,DevTools & Runtimes,138447,1943,0.1,0.1,0.0,0.0,0.0,77,claude,Claude Code (Anthropic),1,0.1,1,aclements,293,#1 aclements(293) / #2 matloob(136) / #3 neild(90)
+40,openai/codex,AI Agents & Coding,139706,4455,0.0,0.0,0.0,0.0,0.0,217,chatgpt-codex-connector[bot],OpenAI Codex,1,0.0,1,jif-oai,544,#1 jif-oai(544) / #2 etraut-openai(442) / #3 bc-openai(328)
+41,Aider-AI/aider,AI Agents & Coding,50567,0,0.0,0.0,0.0,0.0,0.0,,,,0,0.0,,,0,
+42,jax-ml/jax,AI/ML Infra,36822,2272,0.0,0.0,0.0,31.8,0.0,,,,0,0.0,2,hawkinsp,175,#1 Google-ML-Automation(607) / #2 hawkinsp(175) / #3 yashk2810(147)
+43,vuejs/core,Web & Full-Stack,55369,178,0.0,0.0,0.0,23.1,0.0,,,,0,0.0,1,edison1105,63,#1 edison1105(63) / #2 renovate[bot](24) / #3 ondrhn(13)
+44,denoland/deno,DevTools & Runtimes,109171,75,0.0,0.0,0.0,6.1,0.0,,,,0,0.0,1,bartlomieju,47,#1 bartlomieju(47) / #2 denobot(3) / #3 piscisaureus(3)
+45,fastapi/fastapi,DevTools & Runtimes,105659,526,0.0,0.0,0.0,71.6,0.0,,,,0,0.0,3,tiangolo,120,#1 latest-changes[bot](230) / #2 pr-submit[bot](144) / #3 tiangolo(120)
+46,kubernetes/kubernetes,"Systems, Cloud & DB",127895,2983,0.0,0.0,0.0,47.6,0.0,,,,0,0.0,2,serathius,141,#1 kubernetes-prow[bot](956) / #2 serathius(141) / #3 dims(79)
+47,rust-lang/rust,"Systems, Cloud & DB",122043,9655,0.0,0.0,0.0,6.1,0.0,,,,0,0.0,1,JonathanBrouwer,1639,#1 JonathanBrouwer(1639) / #2 RalfJung(653) / #3 bors(404)
+48,traefik/traefik,"Systems, Cloud & DB",66128,290,0.0,0.0,0.0,0.0,0.0,,,,0,0.0,1,rtribotte,42,#1 rtribotte(42) / #2 kevinpollet(37) / #3 Neffi42(19)
+49,cockroachdb/cockroach,"Systems, Cloud & DB",32740,3,0.0,0.0,0.0,0.0,0.0,,,,0,0.0,,,0,
+50,neovim/neovim,"Systems, Cloud & DB",104543,937,0.0,0.0,0.0,2.0,0.0,,,,0,0.0,1,justinmk,307,#1 justinmk(307) / #2 zeertzjq(241) / #3 chrisbra(33)
