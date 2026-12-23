@@ -3,376 +3,121 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>GitHub 开源项目 AI Agent 贡献占比与排名实证调研（2026）</title>
-  <meta name="description" content="基于 GitHub API 对 5 大领域 50 个头部开源项目（580 万 Stars、近 3 个月及全年 52 周提交）的实证统计：32% 项目第一贡献者已是 AI Agent，Claude Code 在 12 个顶级项目登顶 #1。" />
-  <!-- OpenGraph / Social Share Cards -->
-  <meta property="og:type" content="article" />
-  <meta property="og:title" content="GitHub 开源项目 AI Agent 贡献占比与排名实证调研（2026）" />
-  <meta property="og:description" content="50 个头部开源项目实测：32%（16/50）近 3 个月“第一贡献者”已是 AI Agent；2026 全年 AI 贡献占比从 3.9% 飙升至峰值 31.7%。" />
-  <meta property="og:url" content="https://xzwj1699.github.io/" />
-  <meta property="og:image" content="https://xzwj1699.github.io/assets/ai-agents-2026/fig6_3m_rank1_ai_vs_top_human.png" />
-  <meta name="twitter:card" content="summary_large_image" />
-  <link rel="stylesheet" href="assets/ai-agents-2026/style.css" />
+  <title data-zh="xzwj1699 · Articles &amp; Games" data-en="xzwj1699 · Articles &amp; Games">xzwj1699 · Articles &amp; Games</title>
+  <meta name="description" content="Articles, empirical data reports, and interactive web games." />
+  <link rel="stylesheet" href="assets/site.css" />
 </head>
 <body>
 
-  <!-- Top Navigation -->
-  <header class="topbar">
-    <div class="topbar-inner">
-      <a href="#" class="brand" style="text-decoration:none;">
-        <span class="brand-dot"></span>
-        <span>OSS × AI Agents Research</span>
+  <header class="site-header">
+    <div class="site-header-inner">
+      <a href="./" class="site-brand">
+        <span class="brand-mark"></span>
+        <span>xzwj1699</span>
       </a>
-      <nav class="nav-links" aria-label="页面导航">
-        <a href="#rank1">AI 登顶 #1</a>
-        <a href="#leaderboard">3 个月榜单</a>
-        <a href="#trend">全年 52 周趋势</a>
-        <a href="#explorer">50 项目交互表</a>
-        <a href="#deepdive">深度专题图</a>
-        <a href="#methodology">方法与口径</a>
-      </nav>
-      <div class="nav-actions">
-        <a class="btn" href="assets/ai-agents-2026/repo_ai_stats_3m.csv" download>⬇ CSV 数据</a>
-        <button class="btn btn-primary" id="share-btn" type="button">🔗 复制分享链接</button>
+      <div class="header-right">
+        <nav class="site-nav" aria-label="Main Navigation">
+          <a href="articles/" data-zh="Articles" data-en="Articles">Articles</a>
+          <a href="#games" data-zh="Games" data-en="Games">Games</a>
+          <a href="https://github.com/xzwj1699" target="_blank" rel="noopener noreferrer" class="hide-sm">GitHub ↗</a>
+        </nav>
+        <div class="lang-toggle" role="group" aria-label="Language Switch">
+          <button type="button" data-set-lang="zh" class="active">中</button>
+          <button type="button" data-set-lang="en">EN</button>
+        </div>
       </div>
     </div>
   </header>
 
-  <!-- Hero Section -->
-  <section class="hero">
-    <div class="container">
-      <div class="eyebrow">实证数据报告 · 2026-12-23 GitHub API 实时采集</div>
-      <h1>GitHub 头部开源项目 Contributors 中<br />AI Agent 占比与排名统计分析</h1>
-      <p class="hero-sub">
-        覆盖 <strong>5 大领域共 50 个标志性开源项目</strong>（累计 <strong>580 万 Stars</strong>），同步打通 GitHub Insights 默认 <strong>近 3 个月（13 周）</strong>、<strong>2026 全年 52 周时间序列</strong> 与 <strong>最近 10,000 条 Commit 联署明细</strong>，严格剥离 Dependabot / CI 等传统自动化脚本，还原 AI 编程 Agent 在开源生态中的真实权重。
+  <main class="hub-main">
+    <!-- Reserved space: future personal bio / links can be placed cleanly here -->
+    <div class="hub-intro">
+      <h1 data-zh="索引" data-en="Index">索引</h1>
+      <p data-zh="调研报告、数据分析与互动小实验的目录页。"
+         data-en="A lightweight directory of empirical reports, data analyses, and interactive web toys.">
+        调研报告、数据分析与互动小实验的目录页。
       </p>
-      <div class="meta-strip">
-        <span>📊 样本规模：50 头部仓库 · 5,797,664 Stars</span>
-        <span>🗓 3 个月窗口：2026-09-23 至 2026-12-23（272,258 条贡献记录）</span>
-        <span>🔬 微观校验：10,000 条近期 Commit + 14,629 条历史 Contributors</span>
-      </div>
-
-      <div class="kpi-grid">
-        <div class="kpi-card">
-          <div class="kpi-label">AI 登顶近 3 个月“第一贡献者”</div>
-          <div class="kpi-value">32%<small>(16 / 50)</small></div>
-          <p class="kpi-desc">近三分之一头部开源项目 #1 贡献者已是 AI Agent，超越所有人类核心维护者</p>
-        </div>
-        <div class="kpi-card teal">
-          <div class="kpi-label">近 3 个月加权 AI 贡献占比</div>
-          <div class="kpi-value">25.9%<small>vs 3.9% Bot</small></div>
-          <p class="kpi-desc">通用 AI 占 17.2%，项目自研 AI 占 8.7%；远超传统 CI/依赖 Bot 占比</p>
-        </div>
-        <div class="kpi-card purple">
-          <div class="kpi-label">头号霸主：Claude Code</div>
-          <div class="kpi-value">53.3%<small>12 库登顶 #1</small></div>
-          <p class="kpi-desc">横跨 36/50 项目，在 vLLM、PyTorch、ClickHouse、React、Transformers 均居 #1</p>
-        </div>
-        <div class="kpi-card amber">
-          <div class="kpi-label">2026 全年周提交量爆发</div>
-          <div class="kpi-value">24×<small>3.9% → 31.7%</small></div>
-          <p class="kpi-desc">50 仓库每周 AI 提交从年初约 350 次飙升至 11 月底峰值 8,424 次/周</p>
-        </div>
-      </div>
     </div>
-  </section>
 
-  <main class="container">
-
-    <!-- Section 1: AI is literal #1 contributor -->
-    <section id="rank1" class="report-section">
-      <div class="section-header">
-        <div class="section-kicker">Finding 01 · The #1 Contributor Shift</div>
-        <h2>32%（16/50）头部开源项目近 3 个月“第一贡献者”已被 AI Agent 占领</h2>
-        <p class="section-lead">
-          基于与 GitHub 网页端 <em>Insights → Contributors</em> 一致的 <code>/stats/contributors</code>（含 <code>Co-Authored-By</code> 联署）统计，过去 13 周内共有 16 个顶级开源项目由 AI Agent 登顶总榜 #1，其中 <strong>Claude Code 独占 12 席</strong>、<strong>项目自研 AI Agent 占 3 席</strong>、<strong>GitHub Copilot 占 1 席</strong>。
-        </p>
+    <!-- Section 1: Articles -->
+    <section id="articles" class="hub-section">
+      <div class="hub-section-head">
+        <div class="hub-section-title">
+          <h2 data-zh="Articles · 调研与文章" data-en="Articles">Articles · 调研与文章</h2>
+          <span class="section-count">1</span>
+        </div>
+        <a class="section-more" href="articles/" data-zh="全部目录 →" data-en="All articles →">全部目录 →</a>
       </div>
 
-      <div class="figure-card">
-        <div class="figure-img-wrap">
-          <img src="assets/ai-agents-2026/fig6_3m_rank1_ai_vs_top_human.png" alt="16 个开源项目近 3 个月 AI #1 与最高人类开发者提交量对比" loading="eager" />
-          <span class="zoom-hint">点击放大查看高清原图</span>
-        </div>
-        <div class="figure-caption">
-          <span><strong>Figure 1.</strong> 16 个由 AI Agent 登顶近 3 个月 Contributors #1 的开源项目：左图为 AI #1 领先该仓库最高人类开发者的提交倍数，右图为对数坐标下的绝对提交量对比。</span>
-          <span class="muted">口径：GitHub /stats/contributors 近 13 周</span>
-        </div>
-      </div>
-
-      <div class="insight-grid">
-        <div class="insight-box">
-          <h3>⚡ vLLM 前三名全被 AI 包揽</h3>
-          <p>近 3 个月 <code>vllm-project/vllm</code> 共 6,513 次提交，榜单前三为 <strong>#1 claude (2,828)</strong>、<strong>#2 vllm-agent (2,471)</strong>、<strong>#3 codex (574)</strong>；最高人类开发者 <code>#4 BugenZhao</code> 为 413 次，Claude 领先 <strong>6.85 倍</strong>。</p>
-        </div>
-        <div class="insight-box">
-          <h3>🚀 VS Code 与 ClickHouse 断层领先</h3>
-          <p><code>microsoft/vscode</code> 中 <strong>#1 Copilot (5,952)</strong> 达到最高人类维护者的 <strong>11.21 倍</strong>（占全仓库 71.4%）；<code>ClickHouse</code> 中 <strong>#1 claude (23,100)</strong> 力压创始人 Alexey Milovidov (14,526)。</p>
-        </div>
-        <div class="insight-box">
-          <h3>🏛 传统顶流框架全面转向</h3>
-          <p>不仅是 AI 原生仓库，<code>pytorch/pytorch</code>（370 vs 289）、<code>huggingface/transformers</code>（189 vs 158）与 <code>react/react</code>（38 vs 36，超越核心作者 acdlite 与 gaearon）近 3 个月第一贡献者均已是 Claude。</p>
-        </div>
+      <div class="card-stack">
+        <a class="entry-card" href="articles/github-ai-agents-2026/">
+          <div class="entry-top">
+            <span class="entry-badge" data-zh="实证数据调研" data-en="Empirical Report">实证数据调研</span>
+            <span class="entry-meta">2026-12-23 · /articles/github-ai-agents-2026/</span>
+          </div>
+          <h3 data-zh="GitHub 头部开源项目 Contributors 中 AI Agent 占比与排名统计分析"
+              data-en="AI Agents in Open-Source GitHub Contributors: Share, Rankings &amp; 2026 Growth">
+            GitHub 头部开源项目 Contributors 中 AI Agent 占比与排名统计分析
+          </h3>
+          <p class="entry-desc"
+             data-zh="基于 GitHub API 对 5 大领域 50 个头部开源项目（580 万 Stars、近 3 个月与 2026 全年 52 周提交）的实证统计：32%（16/50）项目近 3 个月“第一贡献者”已是 AI Agent，Claude Code 在 12 个顶级项目登顶 #1。含 8 张高清中英双语图表与 50 项目交互式筛选表。"
+             data-en="An empirical study of 50 flagship open-source repositories (5.80M combined stars, 3-month GitHub Insights contributors &amp; 52-week 2026 trend): 32% (16/50) now have an AI agent as their #1 contributor, led by Claude Code in 12 repos. Includes 8 publication-grade figures and an interactive 50-repo explorer.">
+            基于 GitHub API 对 5 大领域 50 个头部开源项目（580 万 Stars、近 3 个月与 2026 全年 52 周提交）的实证统计：32%（16/50）项目近 3 个月“第一贡献者”已是 AI Agent，Claude Code 在 12 个顶级项目登顶 #1。含 8 张高清中英双语图表与 50 项目交互式筛选表。
+          </p>
+          <div class="entry-tags">
+            <span class="tag" data-zh="50 开源项目" data-en="50 OSS Repos">50 开源项目</span>
+            <span class="tag" data-zh="32% AI 登顶 #1" data-en="32% AI at #1">32% AI 登顶 #1</span>
+            <span class="tag" data-zh="8 张双语图表" data-en="8 Figures">8 张双语图表</span>
+            <span class="tag" data-zh="交互榜单 &amp; CSV" data-en="Interactive Table &amp; CSV">交互榜单 &amp; CSV</span>
+            <span class="entry-arrow" data-zh="阅读报告 →" data-en="Read report →">阅读报告 →</span>
+          </div>
+        </a>
       </div>
     </section>
 
-    <!-- Section 2: 3-Month Leaderboard & Global Agent Ranking -->
-    <section id="leaderboard" class="report-section">
-      <div class="section-header">
-        <div class="section-kicker">Finding 02 · Ecosystem Competition</div>
-        <h2>GitHub 默认 3 个月口径：Top 25 项目与全球 AI Agent 竞争格局</h2>
-        <p class="section-lead">
-          在 50 个仓库近 3 个月榜单中，<strong>48%（24/50）</strong> 项目有 AI 进入 Top-3，<strong>68%（34/50）</strong> 进入 Top-10，<strong>80%（40/50）</strong> 出现 AI 足迹。竞争格局已分化为“跨库通用霸主（Claude Code / Copilot / Cursor / Codex）”与“仓库级自研专属 Agent”两大阵营。
-        </p>
-      </div>
-
-      <div class="figure-card">
-        <div class="figure-img-wrap">
-          <img src="assets/ai-agents-2026/fig7_3m_top25_contributors_ranking.png" alt="近 3 个月 Top 25 项目 AI 占比与全球 Top 14 AI Agent 排名" loading="lazy" />
-          <span class="zoom-hint">点击放大查看高清原图</span>
-        </div>
-        <div class="figure-caption">
-          <span><strong>Figure 2.</strong> 左：近 3 个月 AI Contributor 贡献度占比最高的 Top 25 开源项目（<code>[★#1]</code> 标示 AI 登顶总榜第一）；右：50 仓库汇总的全球 AI Agent 提交总量 Top 14。</span>
-          <span class="muted">严格区分通用 AI / 项目自研 AI / 传统 Bot</span>
+    <!-- Section 2: Games -->
+    <section id="games" class="hub-section">
+      <div class="hub-section-head">
+        <div class="hub-section-title">
+          <h2 data-zh="Games · 互动小游戏" data-en="Games">Games · 互动小游戏</h2>
+          <span class="section-count">1</span>
         </div>
       </div>
 
-      <div class="callout teal">
-        <strong>技术细节（还原 GitHub API 中“隐身”的 Copilot）：</strong>
-        GitHub <code>/stats/contributors</code> 接口会将 Copilot 使用的 3 个内部 Bot 账号（<code>223556219+Copilot</code>、<code>198982749+Copilot</code>、<code>175728472+Copilot</code>）序列化为 <code>author: null</code>。经与 <code>/contributors</code> 及 GraphQL 逐项交叉核验，本研究已完整归并还原 Copilot 的真实排名与贡献量（在 16 个仓库活跃、总计 6,795 次提交）。
-      </div>
-
-      <div class="agent-table-card">
-        <div class="table-wrap">
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th>排名</th>
-                <th>AI Coding Agent</th>
-                <th>类型</th>
-                <th>近 3 个月归因提交</th>
-                <th>占全部 AI 份额</th>
-                <th>活跃项目数</th>
-                <th>登顶 #1</th>
-                <th>进 Top-3</th>
-                <th>进 Top-10</th>
-              </tr>
-            </thead>
-            <tbody id="agent-lb-body">
-              <tr><td colspan="9" style="text-align:center;padding:24px;color:#64748b;">正在加载 AI Agent 榜单数据...</td></tr>
-            </tbody>
-          </table>
-        </div>
+      <div class="card-stack">
+        <a class="entry-card" href="games/werewolf_simulator/">
+          <div class="entry-top">
+            <span class="entry-badge game" data-zh="网页小游戏" data-en="Web Game">网页小游戏</span>
+            <span class="entry-meta">/games/werewolf_simulator/</span>
+          </div>
+          <h3 data-zh="狼人杀模拟器 (Werewolf Simulator)" data-en="Werewolf Simulator">
+            狼人杀模拟器 (Werewolf Simulator)
+          </h3>
+          <p class="entry-desc"
+             data-zh="基于浏览器的狼人杀对局模拟器与角色推演实验。"
+             data-en="Browser-based Werewolf social deduction simulator and interactive game experiment.">
+            基于浏览器的狼人杀对局模拟器与角色推演实验。
+          </p>
+          <div class="entry-tags">
+            <span class="tag" data-zh="交互模拟" data-en="Simulation">交互模拟</span>
+            <span class="entry-arrow" data-zh="进入游戏 →" data-en="Play →">进入游戏 →</span>
+          </div>
+        </a>
       </div>
     </section>
-
-    <!-- Section 3: 52-Week Explosive Growth Curve -->
-    <section id="trend" class="report-section">
-      <div class="section-header">
-        <div class="section-kicker">Finding 03 · 52-Week Longitudinal Trajectory</div>
-        <h2>2026 全年爆发曲线：从 3.9% 到峰值 31.7% 的两段式跃迁</h2>
-        <p class="section-lead">
-          利用 <code>/stats/contributors</code> 的按周历史序列，完整追踪 50 个头部项目 2026 年 1 月至 12 月的逐周演进：上半年由 Claude Code 与 Copilot 拉动普及，Q3–Q4 随着大厂与核心开源社区自研专属 Agent 集中上线，迎来第二波井喷。
-        </p>
-      </div>
-
-      <div class="figure-card">
-        <div class="figure-img-wrap">
-          <img src="assets/ai-agents-2026/fig8_52week_ai_growth_trajectory.png" alt="2026 全年 52 周 AI Agent 提交量与占比爆发曲线" loading="lazy" />
-          <span class="zoom-hint">点击放大查看高清原图</span>
-        </div>
-        <div class="figure-caption">
-          <span><strong>Figure 3.</strong> 50 个头部开源项目 2026 全年按自然周统计的 AI 提交总量（左）与占 Top-100 贡献度比例演进（右），对比传统 CI/依赖 Bot 占比（长期平稳在 ~3–5%）。</span>
-          <span class="muted">2026-01 至 2026-12（完整自然周）</span>
-        </div>
-      </div>
-    </section>
-
-    <!-- Section 4: Interactive 50-Repo Data Explorer -->
-    <section id="explorer" class="report-section">
-      <div class="section-header">
-        <div class="section-kicker">Interactive Explorer · Full 50-Repository Dataset</div>
-        <h2>全量 50 个开源项目交互式数据榜单</h2>
-        <p class="section-lead">
-          支持关键词搜索、按五大领域或“仅看 AI 登顶 #1”筛选、点击表头排序，并可一键切换 <strong>近 3 个月 GitHub Insights 口径</strong> 与 <strong>最近 200 Commit 瞬时前沿口径</strong>。点击任意仓库名称可直接跳转至该项目的 GitHub 实时 Contributors 页面核验。
-        </p>
-      </div>
-
-      <div class="explorer-card">
-        <div class="explorer-toolbar">
-          <div class="toolbar-row">
-            <div class="search-box">
-              <span class="search-icon">🔍</span>
-              <input id="repo-search" type="search" placeholder="搜索仓库名、领域或 Agent（如 vllm / claude）..." />
-            </div>
-            <div class="segmented" role="group" aria-label="时间口径切换">
-              <button type="button" class="mode-btn active" data-mode="3m">近 3 个月 Insights 口径（推荐）</button>
-              <button type="button" class="mode-btn" data-mode="200">最近 200 Commits 瞬时口径</button>
-            </div>
-          </div>
-          <div class="toolbar-row">
-            <div class="filter-pills">
-              <button type="button" class="pill active" data-domain="ALL">全部 (50)</button>
-              <button type="button" class="pill pill-gold" data-domain="RANK1">★ 仅看 AI 登顶 #1 (16)</button>
-              <button type="button" class="pill" data-domain="AI Agents & Coding">AI Agent & 编程 (10)</button>
-              <button type="button" class="pill" data-domain="AI/ML Infra">AI/ML 基础设施 (10)</button>
-              <button type="button" class="pill" data-domain="Web & Full-Stack">Web & 全栈 (10)</button>
-              <button type="button" class="pill" data-domain="DevTools & Runtimes">开发工具 & 运行时 (10)</button>
-              <button type="button" class="pill" data-domain="Systems, Cloud & DB">系统 / 云 / 数据库 (10)</button>
-            </div>
-            <span class="result-count" id="result-count">显示 50 / 50 个项目</span>
-          </div>
-        </div>
-
-        <div class="table-wrap">
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th style="width:46px;">#</th>
-                <th>开源项目（点击直达 GitHub Contributors）</th>
-                <th class="sortable" data-sort="stars">Stars</th>
-                <th class="sortable" data-sort="commits_3m">近 3 月提交</th>
-                <th class="sortable sorted-desc" data-sort="ai_pct" id="th-ai-pct">近 3 个月 AI 占比</th>
-                <th class="sortable" data-sort="best_ai_rank" id="th-lead-agent">近 3 个月最高排名 AI</th>
-                <th id="th-human-or-span">近 3 个月最高排名人类</th>
-              </tr>
-            </thead>
-            <tbody id="repo-table-body">
-              <tr><td colspan="7" style="text-align:center;padding:30px;color:#64748b;">正在加载 50 个项目实测数据...</td></tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </section>
-
-    <!-- Section 5: Deep-Dive Visualization Gallery -->
-    <section id="deepdive" class="report-section">
-      <div class="section-header">
-        <div class="section-kicker">Deep-Dive Analysis · 10,000 Recent Commits</div>
-        <h2>微观专题透视：领域分化、归因冰山与 Claude 型号分布</h2>
-        <p class="section-lead">
-          除 3 个月周级汇总外，我们还逐条解析了 50 个仓库默认分支最近 200 次 Commit（共 10,000 条）的作者与 <code>Co-Authored-By</code> 尾标，揭示多 Agent 协同模式、官方接口的“归因冰山”盲区以及大模型具体版本占比。
-        </p>
-      </div>
-
-      <div class="sub-gallery-grid">
-        <div class="figure-card">
-          <div class="figure-img-wrap">
-            <img src="assets/ai-agents-2026/fig4_domain_distribution_and_heatmap.png" alt="五大开源领域渗透率分布与多 Agent 协作热力图" loading="lazy" />
-            <span class="zoom-hint">点击放大查看高清原图</span>
-          </div>
-          <div class="figure-caption">
-            <span><strong>Figure 4（领域分布与协作指纹）.</strong> 左：五大领域箱线图与离散分布（Web 与 AI 领域均值最高，系统底层两极分化最剧烈）；右：高活跃项目 × AI Agent 家族占比热力图，直观区分单一主导型（VS Code=Copilot、Ray=Claude）与多 Agent 协同型（vLLM、AutoGPT、n8n、Grafana）。</span>
-          </div>
-        </div>
-
-        <div class="figure-card">
-          <div class="figure-img-wrap">
-            <img src="assets/ai-agents-2026/fig3_contributors_leaderboard_and_iceberg.png" alt="历史 /contributors 榜单与归因冰山效应" loading="lazy" />
-            <span class="zoom-hint">点击放大查看高清原图</span>
-          </div>
-          <div class="figure-caption">
-            <span><strong>Figure 5（“归因冰山”效应）.</strong> GitHub REST <code>/contributors</code> 接口仅计入 Primary Author，遗漏了高达 <strong>81.0%</strong>（1,666 / 2,057）以 <code>Co-Authored-By</code> 联署的 AI 贡献；而 GitHub 网页端 <code>/stats/contributors</code> 完整计入联署作者，二者差异巨大。</span>
-          </div>
-        </div>
-
-        <div class="figure-card">
-          <div class="figure-img-wrap">
-            <img src="assets/ai-agents-2026/fig1_repo_ai_share_ranking.png" alt="最近 200 Commit 瞬时 AI Agent 提交占比 Top 25" loading="lazy" />
-            <span class="zoom-hint">点击放大查看高清原图</span>
-          </div>
-          <div class="figure-caption">
-            <span><strong>Figure 6（最近 200 Commit 瞬时前沿视角）.</strong> 捕捉 2026 年 12 月下旬最新瞬时占比：<code>vscode</code> 达 91.0%，<code>AutoGPT</code> 达 90.5%，<code>vllm</code> 达 79.5%（且 <code>vllm-agent</code> 在近几日瞬时反超 <code>claude</code>，斜线区域代表通用与自研 AI 在同一 Commit 协同）。</span>
-          </div>
-        </div>
-
-        <div class="figure-card">
-          <div class="figure-img-wrap">
-            <img src="assets/ai-agents-2026/fig2_agent_ecosystem_leaderboard.png" alt="通用 AI Agent 广度-深度矩阵" loading="lazy" />
-            <span class="zoom-hint">点击放大查看高清原图</span>
-          </div>
-          <div class="figure-caption">
-            <span><strong>Figure 7（跨项目广度 vs. 单库深度矩阵）.</strong> 基于 10,000 条近期 Commit 对比通用 AI Agent 的渗透广度与单库采用深度：Claude Code 独居右上“生态统治区”，Copilot 与 Cursor 并列广度第二但深度路径截然不同。</span>
-          </div>
-        </div>
-
-        <div class="figure-card">
-          <div class="figure-img-wrap">
-            <img src="assets/ai-agents-2026/fig5_claude_models_and_full50_landscape.png" alt="Stars 规模相关性与 Claude 署名型号分布" loading="lazy" />
-            <span class="zoom-hint">点击放大查看高清原图</span>
-          </div>
-          <div class="figure-caption">
-            <span><strong>Figure 8（体量相关性与 Claude 型号透视）.</strong> 左：全量 50 项目 Stars 规模与 AI 占比无显著相关（Spearman ρ = +0.03, p = 0.84）；右：各领域 AI vs. 传统 Bot 构成，以及 <code>Co-Authored-By</code> 中去重后的 Claude 型号分布（<strong>Claude Opus 5.5 占 56.1%</strong>）。</span>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- Section 6: Methodology & Caveats -->
-    <section id="methodology" class="report-section">
-      <div class="section-header">
-        <div class="section-kicker">Methodology & Validity</div>
-        <h2>统计口径、四层身份分类与局限性说明</h2>
-      </div>
-
-      <div class="method-grid">
-        <div class="method-card">
-          <h3>四层严格身份归类（零模糊子串误判）</h3>
-          <ul>
-            <li><strong>通用 AI 编程 Agent</strong>：<code>Claude Code</code>、<code>GitHub Copilot</code>、<code>Cursor Agent</code>、<code>OpenAI Codex</code>、<code>Devin</code>、<code>OpenHands</code>、<code>Aider</code>、<code>Linear Code</code>、<code>CodeRabbit</code>、<code>Gemini Code Assist</code> 等。</li>
-            <li><strong>项目自研/专属 AI Agent</strong>：逐项核验真实 Commit 内容确认承担代码/测试/文档修复的仓库级 Agent（如 <code>vllm-agent</code>、<code>groeneai</code>、<code>roboclaw-bot</code>、<code>vercel-fleet-prod[bot]</code>、<code>open-swe</code>、<code>astro-factory[bot]</code>、<code>sveltebot-app[bot]</code> 等）。</li>
-            <li><strong>传统自动化 Bot（严格剥离）</strong>：<code>dependabot</code>、<code>renovate</code>、<code>github-actions</code>、<code>kubernetes-prow</code>、<code>mergify</code>、<code>Google-ML-Automation</code> 及各类发布/翻译脚本，不计入 AI 占比。</li>
-            <li><strong>人类开发者</strong>：显式剔除姓名含关键词的人类账号（如 <code>adamdotdevin</code>、<code>Jules-Bertholet</code>、<code>devinhuang2001</code>）。</li>
-          </ul>
-        </div>
-
-        <div class="method-card">
-          <h3>局限性与“保守下界”声明</h3>
-          <ul>
-            <li><strong>显式署名下界</strong>：许多开发者使用 IDE 内联补全（如 Cursor Tab / Copilot 补全）或在 CLI 中关闭了 <code>Co-Authored-By</code> 尾标（例如 <code>openai/codex</code> 与 <code>anthropics/claude-code</code> 近期几乎不带尾标），因此实测占比是<strong>严格可验证下界</strong>。</li>
-            <li><strong>Commit 合并策略差异</strong>：采用非 Squash Merge 的仓库（如 <code>ClickHouse</code>、<code>openclaw</code>）单 PR 会保留多条 Commit，故加权总提交量受高频仓库影响较大；分析中同步提供单库百分比、中位数及排名指标以避免偏差。</li>
-            <li><strong>数据复现</strong>：本页所有表格与图表均可下载下方 CSV / JSON 原始统计文件复核。</li>
-          </ul>
-        </div>
-      </div>
-
-      <div class="callout" style="margin-top:20px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;">
-        <div>
-          <strong>开放数据下载：</strong>获取全量 50 个开源项目的结构化统计结果（UTF-8 CSV & JSON），可直接用于二次分析或引用。
-        </div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;">
-          <a class="btn" href="assets/ai-agents-2026/repo_ai_stats_3m.csv" download>⬇ 近 3 个月榜单 CSV</a>
-          <a class="btn" href="assets/ai-agents-2026/repo_ai_stats.csv" download>⬇ 近 200 Commit CSV</a>
-          <a class="btn" href="assets/ai-agents-2026/report_data.json" target="_blank">{} 原始 JSON</a>
-        </div>
-      </div>
-    </section>
-
   </main>
 
-  <!-- Minimal Footer (No Personal Bio, Keeps Existing Games Link Intact) -->
-  <footer>
-    <div class="footer-inner">
-      <div>数据采集日期：2026-12-23 · 数据源：GitHub REST &amp; GraphQL API（公开开源仓库）</div>
+  <footer class="site-footer">
+    <div class="site-footer-inner">
+      <span>xzwj1699.github.io</span>
       <div class="footer-links">
-        <a href="https://github.com/xzwj1699/xzwj1699.github.io" target="_blank" rel="noopener noreferrer">GitHub 仓库</a>
-        <a href="games/werewolf_simulator/">🎮 狼人杀模拟器</a>
+        <a href="articles/">Articles</a>
+        <a href="games/werewolf_simulator/">Games</a>
+        <a href="https://github.com/xzwj1699/xzwj1699.github.io" target="_blank" rel="noopener noreferrer">Source ↗</a>
       </div>
     </div>
   </footer>
 
-  <!-- Lightbox Modal -->
-  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="高清图表预览">
-    <button class="lightbox-close" id="lightbox-close" type="button" aria-label="关闭预览">×</button>
-    <div class="lightbox-content">
-      <img id="lightbox-img" src="" alt="" />
-      <div class="lightbox-caption" id="lightbox-caption"></div>
-    </div>
-  </div>
-
-  <!-- Toast Notification -->
-  <div class="toast" id="toast" role="status" aria-live="polite"></div>
-
-  <script src="assets/ai-agents-2026/app.js"></script>
+  <script src="assets/site.js"></script>
 </body>
 </html>
