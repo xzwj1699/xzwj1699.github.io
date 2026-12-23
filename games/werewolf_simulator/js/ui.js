@@ -26,12 +26,156 @@ import { estimateVillageWinRate } from "./ai.js";
 const NIGHT_PHASES = new Set([Phase.NIGHT_GUARD, Phase.NIGHT_WOLF, Phase.NIGHT_SEER, Phase.NIGHT_WITCH]);
 
 const DEATH_LABELS = {
-  WOLF: { zh: "刀杀", en: "Killed" },
-  WITCH: { zh: "毒杀", en: "Poisoned" },
-  VOTE: { zh: "放逐", en: "Exiled" },
-  HUNTER: { zh: "枪杀", en: "Shot" },
-  GUARD_SAVE_CONFLICT: { zh: "奶穿", en: "Conflict" },
+  WOLF: { zh: "刀杀", en: "Killed", tip: "death_wolf" },
+  WITCH: { zh: "毒杀", en: "Poisoned", tip: "death_witch" },
+  VOTE: { zh: "放逐", en: "Exiled", tip: "death_vote" },
+  HUNTER: { zh: "枪杀", en: "Shot", tip: "death_hunter" },
+  GUARD_SAVE_CONFLICT: { zh: "奶穿", en: "Conflict", tip: "milk_conflict" },
 };
+
+const GLOSSARY = {
+  board_roles: {
+    titleZh: "板子角色说明（预女猎守）",
+    bodyZh: "🔮 预言家：每晚查验 1 人好坏；🧪 女巫：1 瓶解药 + 1 瓶毒药（同晚不能双用）；🔫 猎人：出局可开枪带走 1 人（吃毒不能开枪）；🛡️ 守卫：每晚守护 1 人防狼刀，不可连续两晚守同一人。",
+    titleEn: "Board Roles",
+    bodyEn: "🔮 Seer: inspects 1 player/night; 🧪 Witch: 1 antidote + 1 poison (max 1/night); 🔫 Hunter: shoots 1 player on death (blocked if poisoned); 🛡️ Guard: protects 1 player/night (cannot repeat target).",
+  },
+  win_rule: {
+    titleZh: "屠边 vs. 屠城",
+    bodyZh: "【屠边】狼人只需杀光全部神职（预/女/猎/守）或全部村民即立刻获胜；【屠城】狼人必须杀光所有好人（或存活狼人数 ≥ 好人数控场）才获胜。",
+    titleEn: "Side Slaughter vs. City Slaughter",
+    bodyEn: "Side Slaughter: Wolves win immediately once either all Gods OR all Villagers are eliminated. City Slaughter: Wolves must eliminate all Good players (or reach voting parity).",
+  },
+  sheriff: {
+    titleZh: "警长竞选（1.5 票 & 警徽流）",
+    bodyZh: "第 1 天白天由自愿“上警”的玩家竞选警长；警长在白天放逐投票时拥有 1.5 票权重（可打破平票）。警长出局时可将警徽移交给信任的玩家，或直接撕毁警徽。",
+    titleEn: "Sheriff Election (1.5× Vote)",
+    bodyEn: "On Day 1, candidates run for Sheriff. The elected Sheriff casts 1.5 votes during exiles and may pass the badge to a trusted ally—or tear it up—upon death.",
+  },
+  self_save: {
+    titleZh: "女巫首夜允许自救",
+    bodyZh: "开启后，如果女巫在第 1 晚自己中了狼刀，可以用解药救活自己；第 2 晚起按标准规则女巫一律不可自救。",
+    titleEn: "Night 1 Witch Self-Save",
+    bodyEn: "When enabled, the Witch may use the antidote on herself if attacked on Night 1. From Night 2 onward, self-saving is disallowed.",
+  },
+  milk_conflict: {
+    titleZh: "同守同救（奶穿）",
+    bodyZh: "狼人杀标准规则：同一晚守卫守护了某玩家，且女巫恰好也对该玩家使用解药，两股保护效果发生冲突互相抵消，该玩家依然死亡（俗称“奶穿”）。关闭此选项则目标存活。",
+    titleEn: "Guard + Antidote Conflict",
+    bodyEn: "Classic rule: if both the Guard protects and the Witch saves the same wolf target on the same night, the protections cancel out and the target still dies. Disable to let them survive.",
+  },
+  trust_matrix: {
+    titleZh: "动态信赖度矩阵（行 → 列）",
+    bodyZh: "第 i 行第 j 列的数值代表「i 号玩家内心对 j 号是好人的信任度」：0% = 认定是狼（红），50% = 中立未知（白），100% = 认定是好人（绿）。会随着发言、验人、银水与投票实时演化。",
+    titleEn: "Dynamic Trust Matrix (Row → Col)",
+    bodyEn: "Cell (i, j) shows how much Player i believes Player j is Good: 0% = confirmed wolf (red), 50% = neutral, 100% = confirmed good (green). Updates live after speeches, claims, and votes.",
+  },
+  day1_acc: {
+    titleZh: "首日放逐命中狼人率",
+    bodyZh: "在所有第 1 天产生放逐结果的对局中，白天投票成功把狼人放逐出局的比例，直观反映好人阵营在首日信息有限时的推理准度。",
+    titleEn: "Day 1 Wolf Exile Accuracy",
+    bodyEn: "Share of Day 1 exiles that successfully eliminated a Werewolf—a direct measure of Village's early deduction accuracy.",
+  },
+  tag_gold: {
+    titleZh: "金水（验出好人）",
+    bodyZh: "括号内号码的玩家起跳预言家，并宣称昨晚查验该玩家为「好人」。若该预言家为真，则此人必为好人。",
+    titleEn: "Gold Water (Checked Good)",
+    bodyEn: "A Seer claimant reported inspecting this player as Good. Reliable if that Seer is genuine.",
+  },
+  tag_silver: {
+    titleZh: "银水（女巫解药救起）",
+    bodyZh: "女巫公开宣称昨晚使用解药救活了该玩家。由于狼人一般优先刀好人，银水通常被视为高可信好人（少数情况下也可能是狼人自刀骗药）。",
+    titleEn: "Silver Water (Saved by Witch)",
+    bodyEn: "The Witch revealed saving this player with the antidote—usually a strong indicator of a Good player.",
+  },
+  tag_kill: {
+    titleZh: "查杀（验出狼人）",
+    bodyZh: "括号内号码的预言家宣称昨晚查验该玩家为「狼人」。若双方对立，说明二人中至少有一人是狼。",
+    titleEn: "Checked Wolf (Accusation)",
+    bodyEn: "A Seer claimant accused this player of being a Werewolf based on a night inspection.",
+  },
+  wolf_jump: {
+    titleZh: "悍跳预言家",
+    bodyZh: "狼人主动假冒预言家起跳并编造假查验信息，与真预言家对立，以此混淆好人视线、争夺警徽与投票主导权。",
+    titleEn: "Fake-Seer Gambit (Counter-Claim)",
+    bodyEn: "A Werewolf impersonates the Seer with fabricated check results to split Village votes and contest leadership.",
+  },
+  death_wolf: {
+    titleZh: "刀杀",
+    bodyZh: "夜晚被狼人阵营击杀出局。",
+    titleEn: "Wolf Kill",
+    bodyEn: "Eliminated by Werewolves during the night.",
+  },
+  death_witch: {
+    titleZh: "毒杀（猎人吃毒不能开枪）",
+    bodyZh: "夜晚被女巫使用毒药毒杀出局；若猎人被毒杀，则无法发动开枪技能。",
+    titleEn: "Witch Poison",
+    bodyEn: "Eliminated by the Witch's poison. A poisoned Hunter cannot shoot.",
+  },
+  death_vote: {
+    titleZh: "白天放逐",
+    bodyZh: "白天公投得票最高被放逐出局。",
+    titleEn: "Day Exile",
+    bodyEn: "Voted out by the majority during Day Vote.",
+  },
+  death_hunter: {
+    titleZh: "猎人枪杀",
+    bodyZh: "猎人出局时发动技能开枪带走的目标。",
+    titleEn: "Hunter Shot",
+    bodyEn: "Eliminated by the Hunter's dying shot.",
+  },
+};
+
+function setupTooltips() {
+  const tipEl = document.getElementById("gloss-tooltip");
+  if (!tipEl) return;
+  let activeEl = null;
+
+  function show(target) {
+    const key = target.dataset.tip;
+    const item = GLOSSARY[key];
+    if (!item) return;
+    activeEl = target;
+    tipEl.innerHTML = `<div class="gloss-tooltip-title">${isEn() ? item.titleEn : item.titleZh}</div><div>${isEn() ? item.bodyEn : item.bodyZh}</div>`;
+    tipEl.classList.add("visible");
+    position(target);
+  }
+
+  function position(target) {
+    const r = target.getBoundingClientRect();
+    const tw = tipEl.offsetWidth || 280;
+    const th = tipEl.offsetHeight || 80;
+    let left = r.left + r.width / 2 - tw / 2;
+    left = Math.max(10, Math.min(window.innerWidth - tw - 10, left));
+    let top = r.bottom + 8;
+    if (top + th > window.innerHeight - 10) {
+      top = Math.max(10, r.top - th - 8);
+    }
+    tipEl.style.left = `${left}px`;
+    tipEl.style.top = `${top}px`;
+  }
+
+  function hide() {
+    activeEl = null;
+    tipEl.classList.remove("visible");
+  }
+
+  document.addEventListener("pointerover", (e) => {
+    const el = e.target.closest("[data-tip]");
+    if (el) show(el);
+  });
+  document.addEventListener("pointerout", (e) => {
+    if (!activeEl) return;
+    const related = e.relatedTarget?.closest?.("[data-tip]");
+    if (related !== activeEl) hide();
+  });
+  document.addEventListener("focusin", (e) => {
+    const el = e.target.closest?.("[data-tip]");
+    if (el) show(el);
+  });
+  document.addEventListener("focusout", hide);
+  window.addEventListener("scroll", hide, { passive: true });
+}
 
 const WIN_REASON_LABELS = {
   ALL_WOLVES_DEAD: { zh: "全狼出局（好人胜）", en: "All Wolves Eliminated (Village)" },
@@ -326,11 +470,13 @@ function renderCurrentFrame() {
     let tagsHtml = "";
     if (!snap.alive && snap.deathReason) {
       const dl = DEATH_LABELS[snap.deathReason] || { zh: "出局", en: "Dead" };
-      tagsHtml += `<span class="mini-tag death">${isEn() ? dl.en : dl.zh}</span>`;
+      const tipAttr = dl.tip ? ` data-tip="${dl.tip}"` : "";
+      tagsHtml += `<span class="mini-tag death"${tipAttr}>${isEn() ? dl.en : dl.zh}</span>`;
     }
     for (const t of (snap.tags || []).slice(0, 2)) {
       const cls = t.includes("金水") ? "gold" : t.includes("银水") ? "silver" : "kill";
-      tagsHtml += `<span class="mini-tag ${cls}">${t}</span>`;
+      const tKey = cls === "gold" ? "tag_gold" : cls === "silver" ? "tag_silver" : "tag_kill";
+      tagsHtml += `<span class="mini-tag ${cls}" data-tip="${tKey}">${t}</span>`;
     }
 
     div.innerHTML = `
@@ -490,7 +636,7 @@ function renderActionDeck(prompt) {
       html += `<button class="btn" data-speak="GUARD_CLAIM">${isEn() ? "🛡️ Claim Guard" : "🛡️ 跳守卫排坑"}</button>`;
     }
     if (me.role === Role.WOLF) {
-      html += `<button class="btn btn-accent" data-speak="WOLF_JUMP">${isEn() ? "🐺 Fake-Claim Seer (Gambit)" : "🐺 悍跳预言家"}</button>`;
+      html += `<button class="btn btn-accent" data-speak="WOLF_JUMP" data-tip="wolf_jump">${isEn() ? "🐺 Fake-Claim Seer (Gambit)" : "🐺 悍跳预言家"}</button>`;
     }
     html += `<button class="btn" data-speak="ACCUSE_AI">${isEn() ? "👆 Suspect Lowest-Trust Player" : "👆 表水并点出最可疑目标"}</button>`;
     html += `<button class="btn" data-speak="PASS">${isEn() ? "🌾 Play Low-Key & Pass" : "🌾 表明好人划水过麦"}</button>`;
@@ -752,7 +898,10 @@ function renderLabResults() {
   document.getElementById("lab-w-pct").textContent = `${res.wolfWinPct}%`;
   document.getElementById("lab-w-ci").textContent = `${res.wolfWins} / ${res.numGames} ${isEn() ? "wins" : "胜"}`;
   document.getElementById("lab-days").textContent = `${res.avgDays} ${isEn() ? "days" : "天"}`;
-  document.getElementById("lab-ms").textContent = `${res.elapsedMs} ms`;
+  document.getElementById("lab-d1-acc").textContent = `${res.day1AccuracyPct}%`;
+  document.getElementById("lab-d1-sub").textContent = isEn()
+    ? `${res.day1WolfExiles} / ${res.day1Exiles} Day-1 exiles hit a Wolf`
+    : `首日有放逐的 ${res.day1Exiles} 局中命中 ${res.day1WolfExiles} 次`;
 
   // Comparison banner if a previous run exists
   const cmp = document.getElementById("compare-banner");
@@ -819,6 +968,7 @@ function downloadLogFile() {
 // Initialization & Event Wiring
 // ============================================================================
 function init() {
+  setupTooltips();
   syncDefaultsForPlayerCount(9);
 
   document.querySelectorAll(".mode-tabs button").forEach((btn) => {

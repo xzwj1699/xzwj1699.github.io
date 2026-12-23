@@ -43,6 +43,7 @@
             <option value="9" selected data-zh="9人局 · 3狼 3民 预女猎" data-en="9P · 3W 3V Seer Witch Hunter">9人局 · 3狼 3民 预女猎</option>
             <option value="12" data-zh="12人局 · 4狼 4民 预女猎守" data-en="12P · 4W 4V Seer Witch Hunter Guard">12人局 · 4狼 4民 预女猎守</option>
           </select>
+          <span class="tip-badge" data-tip="board_roles" tabindex="0">?</span>
         </label>
 
         <label class="ctrl-group">
@@ -51,19 +52,23 @@
             <option value="side_slaughter" data-zh="屠边（屠神或屠民）" data-en="Side Slaughter (Gods or Villagers)">屠边（屠神或屠民）</option>
             <option value="city_slaughter" data-zh="屠城（杀光好人/控场）" data-en="City Slaughter (All Good)">屠城（杀光好人/控场）</option>
           </select>
+          <span class="tip-badge" data-tip="win_rule" tabindex="0">?</span>
         </label>
 
-        <label class="rule-chip">
+        <label class="rule-chip" data-tip="sheriff">
           <input type="checkbox" id="cfg-sheriff" checked />
           <span data-zh="🏅 警长竞选 (1.5票)" data-en="🏅 Sheriff (1.5×)">🏅 警长竞选 (1.5票)</span>
+          <span class="tip-badge">?</span>
         </label>
-        <label class="rule-chip">
+        <label class="rule-chip" data-tip="self_save">
           <input type="checkbox" id="cfg-selfsave" checked />
           <span data-zh="🧪 首夜允许自救" data-en="🧪 N1 Witch Self-Save">🧪 首夜允许自救</span>
+          <span class="tip-badge">?</span>
         </label>
-        <label class="rule-chip">
+        <label class="rule-chip" data-tip="milk_conflict">
           <input type="checkbox" id="cfg-conflict" checked />
-          <span data-zh="🛡️ 同守同救奶穿" data-en="🛡️ Guard+Save Conflict Dies">🛡️ 同守同救奶穿</span>
+          <span data-zh="🛡️ 同守同救奶穿" data-en="🛡️ Guard+Save Conflict">🛡️ 同守同救奶穿</span>
+          <span class="tip-badge">?</span>
         </label>
       </div>
 
@@ -177,7 +182,10 @@
           <!-- Dynamic Trust Matrix -->
           <div class="panel">
             <div class="panel-head">
-              <h3 data-zh="动态信赖度矩阵（行→列 %）" data-en="Dynamic Trust Matrix (Row→Col %)">动态信赖度矩阵（行→列 %）</h3>
+              <h3>
+                <span data-zh="动态信赖度矩阵（行→列 %）" data-en="Dynamic Trust Matrix (Row→Col %)">动态信赖度矩阵（行→列 %）</span>
+                <span class="tip-badge" data-tip="trust_matrix" tabindex="0">?</span>
+              </h3>
             </div>
             <div class="side-body">
               <div class="trust-matrix-wrap" id="trust-matrix-wrap"></div>
@@ -216,9 +224,12 @@
           <div class="lab-kpi-sub" data-zh="从第 1 夜到分出胜负" data-en="Night 1 to conclusion">从第 1 夜到分出胜负</div>
         </div>
         <div class="lab-kpi">
-          <div class="lab-kpi-lbl" data-zh="纯 JS 引擎耗时" data-en="Pure-JS Compute Time">纯 JS 引擎耗时</div>
-          <div class="lab-kpi-val" id="lab-ms">—</div>
-          <div class="lab-kpi-sub" data-zh="零 PyScript 依赖，本地即时计算" data-en="Zero PyScript overhead, instant">零 PyScript 依赖，本地即时计算</div>
+          <div class="lab-kpi-lbl">
+            <span data-zh="首日放逐命中狼人率" data-en="Day 1 Wolf Exile Accuracy">首日放逐命中狼人率</span>
+            <span class="tip-badge" data-tip="day1_acc" tabindex="0">?</span>
+          </div>
+          <div class="lab-kpi-val" id="lab-d1-acc">—</div>
+          <div class="lab-kpi-sub" id="lab-d1-sub">—</div>
         </div>
       </div>
 
@@ -238,6 +249,9 @@
       </div>
     </div>
   </main>
+
+  <!-- Floating Glossary Tooltip -->
+  <div class="gloss-tooltip" id="gloss-tooltip" role="tooltip"></div>
 
   <script src="../../assets/site.js"></script>
   <script type="module" src="js/ui.js"></script>

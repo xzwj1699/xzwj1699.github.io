@@ -741,6 +741,65 @@ table.trust-matrix th {
   color: var(--ink-secondary);
 }
 
+/* --- Hover Glossary Tooltip --- */
+.has-tip {
+  border-bottom: 1px dashed #94a3b8;
+  cursor: help;
+}
+
+.tip-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: #e2e8f0;
+  color: #475569;
+  font-size: 10px;
+  font-weight: 700;
+  margin-left: 3px;
+  cursor: help;
+  vertical-align: middle;
+  transition: background 0.15s, color 0.15s;
+}
+
+.tip-badge:hover,
+.has-tip:hover .tip-badge {
+  background: var(--blue);
+  color: #ffffff;
+}
+
+.gloss-tooltip {
+  position: fixed;
+  z-index: 200;
+  max-width: 300px;
+  background: #0f172a;
+  color: #f8fafc;
+  border: 1px solid #334155;
+  border-radius: 10px;
+  padding: 10px 13px;
+  font-size: 12.6px;
+  line-height: 1.55;
+  box-shadow: 0 12px 30px rgba(15, 23, 42, 0.28);
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(4px);
+  transition: opacity 0.14s ease, transform 0.14s ease;
+}
+
+.gloss-tooltip.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.gloss-tooltip-title {
+  font-weight: 700;
+  color: #93c5fd;
+  font-size: 12.8px;
+  margin-bottom: 4px;
+}
+
 @media (max-width: 1024px) {
   .arena-grid {
     grid-template-columns: 1fr;

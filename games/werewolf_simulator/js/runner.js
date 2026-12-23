@@ -729,6 +729,10 @@ export class GameRunner {
         // CRITICAL FIX: Wire post-vote trust updates!
         updateBeliefsOnVote(s, voteMap, exiledId);
 
+        // Track Day 1 exile accuracy for Batch Lab stats
+        if (s.day === 1 && s.day1ExiledRole == null && exiledId != null) {
+          s.day1ExiledRole = getPlayer(s, exiledId).role;
+        }
         if (exiledId != null) {
           killPlayer(s, exiledId, "VOTE");
         }
@@ -773,6 +777,8 @@ export function runBatchSimulation(numGames = 300, playerCount = 9, configOverri
   const t0 = performance.now();
   let villageWins = 0;
   let wolfWins = 0;
+  let day1Exiles = 0;
+  let day1WolfExiles = 0;
   const winReasons = {};
   const daysHist = {};
   const roleSurvivalDays = {};
@@ -787,6 +793,11 @@ export function runBatchSimulation(numGames = 300, playerCount = 9, configOverri
 
     if (state.winner === Faction.VILLAGE) villageWins++;
     else wolfWins++;
+
+    if (state.day1ExiledRole) {
+      day1Exiles++;
+      if (state.day1ExiledRole === Role.WOLF) day1WolfExiles++;
+    }
 
     const rKey = state.winReason || "OTHER";
     winReasons[rKey] = (winReasons[rKey] || 0) + 1;
@@ -816,13 +827,15 @@ export function runBatchSimulation(numGames = 300, playerCount = 9, configOverri
 
   return {
     numGames,
-    elapsedMs: Math.round(performance.now() - t0),
     villageWins,
     wolfWins,
     villageWinPct: +(100 * pV).toFixed(1),
     wolfWinPct: +(100 * (1 - pV)).toFixed(1),
     ci95Pct: +(100 * ci95).toFixed(1),
     avgDays: +(totalDays / numGames).toFixed(2),
+    day1Exiles,
+    day1WolfExiles,
+    day1AccuracyPct: day1Exiles > 0 ? +((100 * day1WolfExiles) / day1Exiles).toFixed(1) : 0.0,
     winReasons,
     daysHist,
     roleStats,
