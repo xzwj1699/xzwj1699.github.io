@@ -12,7 +12,6 @@
 
   let state = {
     data: null,
-    mode: "3m",
     domain: "ALL",
     query: "",
     sortKey: "ai_pct",
@@ -74,7 +73,7 @@
       if (state.domain === "RANK1" && r.best_ai_rank !== 1) return false;
       if (state.domain !== "ALL" && state.domain !== "RANK1" && r.domain !== state.domain) return false;
       if (q) {
-        const hay = `${r.repo} ${r.domain} ${r.best_ai_login} ${r.best_ai_agent} ${r.top_agent_200}`.toLowerCase();
+        const hay = `${r.repo} ${r.domain} ${r.best_ai_login} ${r.best_ai_agent}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
@@ -84,8 +83,8 @@
     list.sort((a, b) => {
       let va, vb;
       if (state.sortKey === "ai_pct") {
-        va = state.mode === "3m" ? a.ai_3m_pct : a.ai_200_pct;
-        vb = state.mode === "3m" ? b.ai_3m_pct : b.ai_200_pct;
+        va = a.ai_3m_pct;
+        vb = b.ai_3m_pct;
       } else if (state.sortKey === "stars") {
         va = a.stars;
         vb = b.stars;
@@ -112,15 +111,9 @@
 
     const isEn = getLang() === "en";
 
-    if (state.mode === "3m") {
-      colHeadAi.textContent = isEn ? "3-Month AI Share" : "近 3 个月 AI 占比";
-      colHeadLead.textContent = isEn ? "Top-Ranked AI (3m)" : "近 3 个月最高排名 AI";
-      colHeadHuman.textContent = isEn ? "Top-Ranked Human (3m)" : "近 3 个月最高排名人类";
-    } else {
-      colHeadAi.textContent = isEn ? "Latest-200 AI Share" : "近 200 Commit AI 占比";
-      colHeadLead.textContent = isEn ? "Dominant Agent (200c)" : "近 200 Commit 主导 Agent";
-      colHeadHuman.textContent = isEn ? "Date Span (200c)" : "200 条提交覆盖日期";
-    }
+    colHeadAi.textContent = isEn ? "3-Month AI Share" : "近 3 个月 AI 占比";
+    colHeadLead.textContent = isEn ? "Top-Ranked AI (3m)" : "近 3 个月最高排名 AI";
+    colHeadHuman.textContent = isEn ? "Top-Ranked Human (3m)" : "近 3 个月最高排名人类";
 
     document.querySelectorAll("th.sortable").forEach((th) => {
       th.classList.remove("sorted-asc", "sorted-desc");
@@ -143,30 +136,21 @@
 
     tbody.innerHTML = rows
       .map((r, i) => {
-        const aiPct = state.mode === "3m" ? r.ai_3m_pct : r.ai_200_pct;
-        const genPct = state.mode === "3m" ? r.gen_3m_pct : r.gen_200_pct;
-        const custPct = state.mode === "3m" ? r.cust_3m_pct : Math.max(0, r.ai_200_pct - r.gen_200_pct);
-        const botPct = state.mode === "3m" ? r.bot_3m_pct : r.bot_200_pct;
+        const aiPct = r.ai_3m_pct;
+        const genPct = r.gen_3m_pct;
+        const custPct = r.cust_3m_pct;
+        const botPct = r.bot_3m_pct;
 
         let leadHtml = `<span class="muted">—</span>`;
-        if (state.mode === "3m") {
-          if (r.best_ai_rank) {
-            const cls = r.best_ai_rank === 1 ? "rank-1" : r.best_ai_rank <= 3 ? "rank-top3" : "rank-other";
-            const star = r.best_ai_rank === 1 ? "★ " : "";
-            leadHtml = `<span class="rank-badge ${cls}">${star}#${r.best_ai_rank} ${r.best_ai_login}</span> <span class="mono muted">(${fmtNum(r.best_ai_c13w)})</span>`;
-          }
-        } else if (r.top_agent_200 && r.top_agent_200 !== "None") {
-          const shortName = r.top_agent_200.replace(" (Anthropic)", "").replace(" (Cognition)", "");
-          leadHtml = `<strong>${shortName}</strong> <span class="mono muted">(${r.top_agent_200_pct.toFixed(1)}%)</span>`;
+        if (r.best_ai_rank) {
+          const cls = r.best_ai_rank === 1 ? "rank-1" : r.best_ai_rank <= 3 ? "rank-top3" : "rank-other";
+          const star = r.best_ai_rank === 1 ? "★ " : "";
+          leadHtml = `<span class="rank-badge ${cls}">${star}#${r.best_ai_rank} ${r.best_ai_login}</span> <span class="mono muted">(${fmtNum(r.best_ai_c13w)})</span>`;
         }
 
         let rightColHtml = `<span class="muted">—</span>`;
-        if (state.mode === "3m") {
-          if (r.top_human_login) {
-            rightColHtml = `<span class="mono">#${r.top_human_rank} ${r.top_human_login} (${fmtNum(r.top_human_c13w)})</span>`;
-          }
-        } else {
-          rightColHtml = `<span class="mono muted" style="white-space:nowrap;">${r.date_span_200}</span>`;
+        if (r.top_human_login) {
+          rightColHtml = `<span class="mono">#${r.top_human_rank} ${r.top_human_login} (${fmtNum(r.top_human_c13w)})</span>`;
         }
 
         const ghUrl = `https://github.com/${r.repo}/graphs/contributors`;
@@ -211,17 +195,6 @@
     document.getElementById("repo-search")?.addEventListener("input", (e) => {
       state.query = e.target.value;
       renderRepoTable();
-    });
-
-    document.querySelectorAll(".mode-btn").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        document.querySelectorAll(".mode-btn").forEach((b) => b.classList.remove("active"));
-        btn.classList.add("active");
-        state.mode = btn.dataset.mode;
-        state.sortKey = "ai_pct";
-        state.sortDir = "desc";
-        renderRepoTable();
-      });
     });
 
     document.querySelectorAll(".filter-pills .pill").forEach((pill) => {
