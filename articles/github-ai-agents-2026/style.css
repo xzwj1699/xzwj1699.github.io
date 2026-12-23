@@ -153,28 +153,27 @@
 
 .hero h1 {
   margin: 0 0 14px;
-  font-size: clamp(25px, 3.4vw, 38px);
-  line-height: 1.22;
+  font-size: clamp(24px, 2.9vw, 33px);
+  line-height: 1.25;
   letter-spacing: -0.02em;
   color: var(--ink);
-  max-width: 920px;
+  text-wrap: balance;
 }
 
 .hero-sub {
-  margin: 0 0 24px;
+  margin: 0 0 20px;
   font-size: 16px;
   color: var(--ink-secondary);
-  max-width: 860px;
   line-height: 1.7;
 }
 
 .meta-strip {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px 22px;
+  gap: 8px 20px;
   font-size: 13px;
   color: var(--muted);
-  margin-bottom: 30px;
+  margin-bottom: 28px;
 }
 
 /* --- KPI Grid --- */
@@ -266,7 +265,6 @@ section.report-section {
   margin: 0;
   color: var(--ink-secondary);
   font-size: 15px;
-  max-width: 880px;
 }
 
 /* --- Figure Card --- */
