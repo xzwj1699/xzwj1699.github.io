@@ -38,6 +38,29 @@
     </div>
 
     <div class="card-stack">
+      <a class="entry-card" href="visual-rag-token-budget-autopsy/">
+        <div class="entry-top">
+          <span class="entry-badge" data-zh="实证复盘" data-en="Empirical Post-Mortem">实证复盘</span>
+          <span class="entry-meta">2026-12-30</span>
+        </div>
+        <h3 data-zh="别再卷视觉 RAG 的复杂 Token 分配了：上万条轨迹加 Oracle 上界，我们把 5 类主流做法（包括自己的）全测了一遍"
+            data-en="Stop Over-Engineering Visual RAG Token Budgets: Testing 5 Paradigms (Including Ours) Across 10,000+ Trajectories and Oracles">
+          别再卷视觉 RAG 的复杂 Token 分配了：上万条轨迹加 Oracle 上界，我们把 5 类主流做法（包括自己的）全测了一遍
+        </h3>
+        <p class="entry-desc"
+           data-zh="在 50,885 页企业文档语料与 6 个主流 VLM 上跑了超过 10,000 条轨迹，补齐 C=32 稳态 vLLM 并发压测与 Ground-Truth Oracle 上界：一行 resize(576–768) 加只追加历史即可获得 15.8×–21.1× 并发吞吐提升（比 Zoom-in 快 4.1×–5.5×），且连 Oracle 也只比最优静态截断高出不显著的 2.4–4.4 pp。"
+           data-en="Across 10,000+ trajectories on 50,885 PDF pages, live C=32 vLLM concurrency sweeps, and Ground-Truth Oracles: a one-line resize(576–768) with append-only history achieves 15.8×–21.1× higher throughput (4.1×–5.5× faster than zoom-in), while even an Oracle beats optimal static truncation by only a non-significant 2.4–4.4 pp.">
+          在 50,885 页企业文档语料与 6 个主流 VLM 上跑了超过 10,000 条轨迹，补齐 C=32 稳态 vLLM 并发压测与 Ground-Truth Oracle 上界：一行 resize(576–768) 加只追加历史即可获得 15.8×–21.1× 并发吞吐提升（比 Zoom-in 快 4.1×–5.5×），且连 Oracle 也只比最优静态截断高出不显著的 2.4–4.4 pp。
+        </p>
+        <div class="entry-tags">
+          <span class="tag" data-zh="10,000+ 轨迹" data-en="10,000+ Trajectories">10,000+ 轨迹</span>
+          <span class="tag" data-zh="vLLM C=32 并发" data-en="vLLM C=32 Serving">vLLM C=32 并发</span>
+          <span class="tag" data-zh="Oracle 上界" data-en="Oracle Ceiling">Oracle 上界</span>
+          <span class="tag" data-zh="中英双语 + SVG 图表" data-en="Bilingual + SVG Charts">中英双语 + SVG 图表</span>
+          <span class="entry-arrow" data-zh="阅读文章 →" data-en="Read article →">阅读文章 →</span>
+        </div>
+      </a>
+
       <a class="entry-card" href="github-ai-agents-2026/">
         <div class="entry-top">
           <span class="entry-badge" data-zh="实证数据调研" data-en="Empirical Report">实证数据调研</span>
