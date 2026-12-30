@@ -7,7 +7,7 @@
          data-en="Stop Over-Engineering Visual RAG Token Budgets: How a +17.5 pp Gain Shrinks to +1.7 pp">
     视觉 RAG 别再卷 Token 分配了：+17.5 个百分点的提升，换个对照组只剩 +1.7
   </title>
-  <meta name="description" content="Across 10,000+ trajectories on 50,885 enterprise PDF pages, 4 benchmarks, 6 VLMs, 30 live vLLM concurrency runs, and resolution-allocation Oracles, uniformly resizing pages to 576–768 tokens with append-only history beats complex token-allocation schemes on the throughput-cost-accuracy tradeoff." />
+  <meta name="description" content="Across 10,000+ trajectories on 50,885 enterprise PDF pages, 6 VLMs, 30 live vLLM concurrency runs, resolution-allocation Oracles, and 3 top-venue official codebases (VRAG-RL, RegionRAG, DocPrune), uniformly resizing pages to ~450K-600K pixels with append-only history offers the best throughput-cost-accuracy tradeoff." />
   <meta property="og:type" content="article" />
   <meta property="og:title" content="Stop Over-Engineering Visual RAG Token Budgets: How a +17.5 pp Gain Shrinks to +1.7 pp" />
   <meta property="og:description" content="We built an adaptive resolution allocator for Visual RAG, then killed it ourselves after testing a stronger baseline and an open-book ceiling." />
@@ -29,7 +29,7 @@
       <nav class="nav-links" aria-label="Section Navigation">
         <a href="#story" data-zh="1. 起因" data-en="1. Hook">1. 起因</a>
         <a href="#reversal" data-zh="2. 反转" data-en="2. Reversal">2. 反转</a>
-        <a href="#tradeoff" data-zh="3. 算总账" data-en="3. Tradeoffs">3. 算总账</a>
+        <a href="#tradeoff" data-zh="3. 拆官方代码" data-en="3. Official Code">3. 拆官方代码</a>
         <a href="#ceiling" data-zh="4. 天花板" data-en="4. Ceiling">4. 天花板</a>
         <a href="#recipe" data-zh="5. 怎么配" data-en="5. Setup">5. 怎么配</a>
         <a href="#bottleneck" data-zh="6. 真瓶颈" data-en="6. Real Wall">6. 真瓶颈</a>
@@ -49,18 +49,18 @@
   <section class="hero">
     <div class="container">
       <div class="eyebrow"
-           data-zh="实证复盘 · 2026-12-30 · Visual RAG"
-           data-en="Empirical Post-Mortem · 2026-12-30 · Visual RAG">
-        实证复盘 · 2026-12-30 · Visual RAG
+           data-zh="实证复盘 · 2026-12-31 · Visual RAG"
+           data-en="Empirical Post-Mortem · 2026-12-31 · Visual RAG">
+        实证复盘 · 2026-12-31 · Visual RAG
       </div>
       <h1 data-zh="视觉 RAG 别再卷 Token 分配了：+17.5 个百分点的提升，换个对照组只剩 +1.7"
           data-en="Stop Over-Engineering Visual RAG Token Budgets: How a +17.5 pp Gain Shrinks to +1.7 pp">
         视觉 RAG 别再卷 Token 分配了：+17.5 个百分点的提升，换个对照组只剩 +1.7
       </h1>
       <p class="hero-sub"
-         data-zh="在 5 万页文档、6 个主流模型上跑了上万条真实轨迹后，我们亲手毙掉了自己折腾了好几周的自适应分辨率方案。在吞吐、成本与精度的综合权衡上，每页统一缩到约 45 万到 60 万像素（按 28×28 网格计即 576–768 token，在 Qwen3-VL 上约 441–588 个真实 token），加上只追加不修改的对话历史，就已经够了。"
-         data-en="After running 10,000+ real trajectories across 50,885 PDF pages and 6 VLMs, we killed our own adaptive-resolution prototype. On the throughput-cost-accuracy tradeoff, resizing every page to ~450K–600K pixels (576–768 tokens on a 28×28 grid, or ~441–588 tokens on Qwen3-VL) with strictly append-only history is already enough.">
-        在 5 万页文档、6 个主流模型上跑了上万条真实轨迹后，我们亲手毙掉了自己折腾了好几周的自适应分辨率方案。在吞吐、成本与精度的综合权衡上，每页统一缩到约 45 万到 60 万像素（按 28×28 网格计即 576–768 token，在 Qwen3-VL 上约 441–588 个真实 token），加上只追加不修改的对话历史，就已经够了。
+         data-zh="在 5 万页文档、6 个主流模型上跑了上万条真实轨迹，并实测了三篇顶会方法（VRAG-RL、RegionRAG、DocPrune）的官方代码后，我们亲手毙掉了自己折腾了好几周的自适应分辨率方案。在吞吐、成本与精度的权衡上，每页统一缩到约 45 万到 60 万像素，加上只追加不修改的对话历史，性价比最高。"
+         data-en="After running 10,000+ real trajectories across 50,885 PDF pages and 6 VLMs, plus dissecting the official codebases of three top-venue papers (VRAG-RL, RegionRAG, DocPrune), we killed our own adaptive-resolution prototype. On the throughput-cost-accuracy tradeoff, resizing every page once to ~450K-600K pixels with strictly append-only history offers the best return.">
+        在 5 万页文档、6 个主流模型上跑了上万条真实轨迹，并实测了三篇顶会方法（VRAG-RL、RegionRAG、DocPrune）的官方代码后，我们亲手毙掉了自己折腾了好几周的自适应分辨率方案。在吞吐、成本与精度的权衡上，每页统一缩到约 45 万到 60 万像素，加上只追加不修改的对话历史，性价比最高。
       </p>
 
       <div class="kpi-grid">
@@ -73,19 +73,19 @@
           </p>
         </div>
         <div class="kpi-card teal">
-          <div class="kpi-label" data-zh="统一缩放的高并发吞吐" data-en="High-Concurrency Throughput">统一缩放的高并发吞吐</div>
-          <div class="kpi-value">21.1×<small data-zh="相对原图，比 Zoom-in 快 5.5 倍" data-en="vs. Full-Res, 5.5× faster than Zoom-in">相对原图，比 Zoom-in 快 5.5 倍</small></div>
+          <div class="kpi-label" data-zh="32B 高并发吞吐优势" data-en="32B High-Concurrency Throughput">32B 高并发吞吐优势</div>
+          <div class="kpi-value">21.1×<small data-zh="相对原图，比 Zoom-in 快 5.5 倍（32B 显存吃紧时）" data-en="vs. Full-Res, 5.5× vs. Zoom-in (32B KV-bound)">相对原图，比 Zoom-in 快 5.5 倍（32B 显存吃紧时）</small></div>
           <p class="kpi-desc" data-zh="高并发下保住历史缓存不被打穿，不重复存图、不抢占显存"
-             data-en="Keeps KV prefix caching intact under concurrency with zero duplicate images or preemptions">
+             data-en="Keeps KV prefix caching intact under tight memory with zero duplicate images or preemptions">
             高并发下保住历史缓存不被打穿，不重复存图、不抢占显存
           </p>
         </div>
         <div class="kpi-card purple">
-          <div class="kpi-label" data-zh="“开卷考试”分分辨率的上限" data-en="Open-Book Allocation Ceiling">“开卷考试”分分辨率的上限</div>
+          <div class="kpi-label" data-zh="分辨率分配的“开卷考试”上限" data-en="Open-Book Resolution Ceiling">分辨率分配的“开卷考试”上限</div>
           <div class="kpi-value">+2.4–4.4<small data-zh="个百分点 · 和单次跑分的随机波动差不多大" data-en="pp · roughly the size of single-run noise">个百分点 · 和单次跑分的随机波动差不多大</small></div>
-          <p class="kpi-desc" data-zh="哪怕提前知道哪几页是答案页、甚至删掉所有干扰页，调分辨率能挖的空间也就这么大"
-             data-en="Even knowing the gold pages upfront or deleting all distractors leaves only a few points of headroom">
-            哪怕提前知道哪几页是答案页、甚至删掉所有干扰页，调分辨率能挖的空间也就这么大
+          <p class="kpi-desc" data-zh="在已召回页面中，哪怕提前知道哪几页是答案页、甚至删掉所有干扰页，调分辨率能挖的空间也就这么大"
+             data-en="Among recalled pages, even knowing the gold pages upfront or deleting all distractors leaves only a few points of headroom">
+            在已召回页面中，哪怕提前知道哪几页是答案页、甚至删掉所有干扰页，调分辨率能挖的空间也就这么大
           </p>
         </div>
       </div>
@@ -104,13 +104,13 @@
         <p>做视觉文档 RAG 的人，几乎都遇到过同一个头疼事：把 PDF 页面直接当图片喂给多模态大模型，效果比传统 OCR 好得多，但一张高清页面动辄吃掉 1,500 到 2,000 个视觉 token，多搜几轮上下文和显存就爆了。</p>
         <p>围绕这个问题，这两年冒出了一大堆精妙解法：先看低清再局部放大、只切相关区域、事后压缩历史页、按页面重要度动态分分辨率。光过去一年，沿这条线发出来的就有 NeurIPS 的 <code>VRAG-RL</code>、EMNLP 的 <code>Doc-REFRAG</code>、AAAI 的 <code>RegionRAG</code>、CVPR 的 <code>DocPrune</code>，以及好几篇最新的预印本。</p>
         <p>我们自己也沿着这个思路折腾了好几周，做了一个叫 <code>LookOnce</code> 的自适应方案：反正多向量检索已经算好了每个词和每个图像块的匹配矩阵，直接拿它给重要页分高分辨率、无关页分低分辨率，进模型前一次定死，不破坏缓存。</p>
-        <p>想法听起来滴水不漏。直到我们老老实实补齐强对照组、多种子重复、高并发压测和“开卷考试”上界，把 5 万页语料、6 个主流模型、超过 10,000 条真实轨迹全部跑透之后，才发现事情反转了：<strong>在吞吐、成本与精度的综合权衡上，这些复杂方案算总账都不划算，包括我们自己的。</strong></p>
+        <p>想法听起来滴水不漏。直到我们老老实实补齐强对照组、多种子重复、高并发压测、“开卷考试”上界，又把 <code>VRAG-RL</code>、<code>RegionRAG</code>、<code>DocPrune</code> 三篇顶会官方代码拉到同一组 540 题上逐项拆解之后，才发现事情反转了：<strong>在吞吐、成本与精度的权衡上，按问题动态分配页内或跨页视觉预算的复杂方案，没有一个能明显甩开统一缩放，包括我们自己的。</strong></p>
       </div>
       <div class="lang-en">
         <p>Anyone building visual document RAG hits the same wall: feeding PDF pages as images beats brittle OCR pipelines, but a single high-res page eats 1,500–2,000 visual tokens, blowing up context windows and GPU memory within a few turns.</p>
         <p>Over the past year, a wave of clever fixes emerged, spanning coarse-to-fine zoom-in, region cropping, history compaction, and adaptive resolution allocation, including top-venue papers such as <code>VRAG-RL</code> (NeurIPS), <code>Doc-REFRAG</code> (EMNLP), <code>RegionRAG</code> (AAAI), and <code>DocPrune</code> (CVPR).</p>
         <p>We spent weeks building our own version called <code>LookOnce</code>: reuse the multi-vector retriever's patch match matrix to give important pages high resolution and distractor pages low resolution once before entering the VLM, keeping KV prefix caching intact.</p>
-        <p>It sounded airtight. Then we added the strong baselines, multi-seed repeats, live concurrency sweeps, and open-book ceilings across 50,885 PDF pages, 6 VLMs, and 10,000+ trajectories. On the combined throughput-cost-accuracy tradeoff, none of these complex schemes paid off, ours included.</p>
+        <p>It sounded airtight. Then we added fair baselines, multi-seed repeats, live concurrency sweeps, open-book ceilings, and direct 540-query ablations of three top-venue official codebases (<code>VRAG-RL</code>, <code>RegionRAG</code>, and <code>DocPrune</code>). On the throughput-cost-accuracy tradeoff, none of the query-dependent visual token allocation schemes pulled clearly ahead of fixed resizing, ours included.</p>
       </div>
     </section>
 
@@ -121,13 +121,13 @@
 
       <div class="lang-zh">
         <p>这类实验很容易掉进一个对照组陷阱：先固定塞进去 16 页，再把总预算均匀摊给这 16 页。</p>
-        <p>在总预算固定为 3,072 个缩放单位（按 28×28 像素网格计，约 240 万总像素）时，16 页平分下来每页只剩约 15 万像素，文字直接糊成马赛克，准确率暴跌到 <strong>36.7%</strong>。这时候只要用自适应算法把前几页拉清晰，成绩立刻跳到 <strong>54.2%</strong>，账面上足足涨了 <strong>17.5 个百分点</strong>。</p>
-        <p>可只要换一个再朴素不过的对照组：<strong>同样总预算，少看几页，但每页看清楚</strong>，只看排最前的 4 页、每页给足约 60 万像素（<code>Static-768</code>）。结果静态基线直接拿到 <strong>52.5%</strong>，那 17.5 个百分点的巨大优势瞬间缩水成 <strong>1.7 个百分点</strong>。</p>
+        <p>在总预算固定为约 240 万总像素时，16 页平分下来每页只剩约 15 万像素，文字直接糊成马赛克，准确率暴跌到 <strong>36.7%</strong>。这时候只要用自适应算法把前几页拉清晰，成绩立刻跳到 <strong>54.2%</strong>，账面上足足涨了 <strong>17.5 个百分点</strong>。</p>
+        <p>可只要换一个再朴素不过的对照组：<strong>同样总像素预算，少看几页，但每页看清楚</strong>，只看排最前的 4 页、每页给足约 60 万像素（<code>Static-768</code>）。结果静态基线直接拿到 <strong>52.5%</strong>，那 17.5 个百分点的巨大优势瞬间缩水成 <strong>1.7 个百分点</strong>。</p>
       </div>
       <div class="lang-en">
         <p>Evaluations like this easily fall into a baseline trap: fix a large page count like 16 pages, then spread a small total budget evenly across all 16.</p>
-        <p>At a fixed total budget of 3,072 units on a 28×28 pixel grid (~2.4M pixels total), spreading evenly leaves ~150K pixels per page. Text turns unreadable and accuracy collapses to <strong>36.7%</strong>. Adaptive allocation restores top pages and jumps to <strong>54.2%</strong>, an eye-catching <strong>+17.5 percentage points</strong>.</p>
-        <p>Now test the simplest alternative at the exact same pixel budget: <strong>read fewer pages, but read each page clearly</strong> (top 4 pages at ~600K pixels each, <code>Static-768</code>). That trivial static cap immediately hits <strong>52.5%</strong>, shrinking the +17.5-point leap down to just <strong>+1.7 points</strong>.</p>
+        <p>At a fixed total budget of ~2.4M pixels, spreading evenly across 16 pages leaves ~150K pixels per page. Text turns unreadable and accuracy collapses to <strong>36.7%</strong>. Adaptive allocation restores top pages and jumps to <strong>54.2%</strong>, an eye-catching <strong>+17.5 percentage points</strong>.</p>
+        <p>Now test the simplest alternative at the exact same pixel budget: <strong>read fewer pages, but read each page clearly</strong>, feeding only the top 4 pages at ~600K pixels each (<code>Static-768</code>). That trivial static cap immediately hits <strong>52.5%</strong>, shrinking the +17.5-point leap down to just <strong>+1.7 points</strong>.</p>
       </div>
 
       <!-- Simplified Figure 1: Mobile-friendly 3-point Reversal Chart -->
@@ -206,31 +206,164 @@
       </div>
     </section>
 
-    <!-- Section 3: Tradeoffs -->
+    <!-- Section 3: Official Code Dissection + Systems Tradeoffs -->
     <section id="tradeoff" class="article-section">
-      <div class="section-kicker">03 · Counting the Full Bill</div>
-      <h2 data-zh="3. Zoom、裁剪、压缩历史：算总账为什么都不划算？" data-en="3. Zoom-In, Cropping, and History Compaction: Why None Pay Off">3. Zoom、裁剪、压缩历史：算总账为什么都不划算？</h2>
+      <div class="section-kicker">03 · Official Code Dissection &amp; Systems Cost</div>
+      <h2 data-zh="3. 拆三篇顶会官方代码：哪些机制真的有用，哪些没甩开统一缩放？" data-en="3. Dissecting Three Top-Venue Official Codebases: What Works and What Ties Static Caps">3. 拆三篇顶会官方代码：哪些机制真的有用，哪些没甩开统一缩放？</h2>
 
       <div class="lang-zh">
-        <p>把其他三类常见路线拉到同一套生产环境里测完，每一条都有致命短板：</p>
+        <p>最初我们只在统一框架下复现了几类代表范式。为了排除“复现不够地道”的质疑，我们直接拉来了三篇顶会方法的官方代码与官方权重，在完全相同的 <strong>540 道跨库测试题</strong>（ViDoSeek 150 题 + SlideVQA 150 题 + Mixed-50K 240 题）上逐项拆解核心组件，并各自只和<strong>同一基座模型</strong>的静态缩放基线对比（完整明细与双裁判复核见附录 H）。</p>
         <ul>
-          <li><strong>先低清再 Zoom（如 <code>VRAG-RL</code> 范式）：</strong>为了不让历史缓存失效，低清预览图不能删，放大后的高清图只能往后追加，同一页在显存里占两份。在 32 路并发下显存很快爆满并触发反复重算，吞吐比 <code>Static-576</code> 慢了 <strong>5.5 倍</strong>；单次跑分上 Zoom 精度略高，但它多吃了约三分之一的输入，差距也在波动范围内。</li>
-          <li><strong>页面局部裁剪（如 <code>RegionRAG</code> 范式）：</strong>检索热力图盯的是问题里的关键词，不是真正放数字的单元格和表头单位。一剪就把表格结构切碎，<code>RegionRAG</code> 在 5 万页混合库上准确率直接跌到 <strong>49.6%</strong>（统一缩放是 78.3%）；哪怕同时送一张低清全页再拼一张高清裁剪图，准确率照样掉 6.7 到 8.3 个百分点，累计输入还反涨了 18% 到 27%。</li>
-          <li><strong>事后压缩历史或拆多 Agent（如 <code>ViDoRAG</code> 范式）：</strong>只要改动之前轮次的图片、或者切换不同角色的提示词，推理引擎的历史缓存就会立刻失效，每轮都得从头重算。事后压缩历史页让缓存命中率从 <strong>68.9% 跌到 37.2%</strong>，并发吞吐只剩 83%，API 费用贵出 11% 到 17%，精度整体也没有优势；多 Agent 角色切换更是把 API 账单直接翻倍。</li>
+          <li><strong><code>VRAG-RL</code>（NeurIPS 2025，官方权重 <code>Qwen2.5-VL-7B-VRAG</code>）：涨点主要来自“学会稳定地搜”，裁剪本身不提精度。</strong>相比未微调的 7B 基座（32.8%），RL 权重把 540 题准确率拉到 <strong>60.2%</strong>。但只要拿同一个 RL 权重、关掉局部裁剪直接喂整页：<code>Static-512</code> 就能保留约 <strong>85%</strong> 的总增益（55.9%，包含学会工具调用格式与稳定检索，SlideVQA 召回从 44.0% 跳到 87.3%）；换到 <code>Static-768</code> 是 <strong>58.3%</strong>（与官方差 −1.9 pp，<code>p=0.29</code>）；换到 <code>Static-1024</code> 干脆和官方 512+裁剪打成精确平手（<strong>60.2% vs 60.2%</strong>，<code>p=1.00</code>）。官方裁剪的真实优势是小幅效率收益：比 <code>Static-1024</code> 少用约 <strong>23%</strong> 的 prompt token（4,969 vs 6,479）。不过，把初始分辨率提到 768 后，RL 权重依然会在 81%–90% 的题上习惯性触发裁剪，只换来 +0.6 pp。更直接的是，只要首轮检索器够强，不经任何训练的单轮 Top-4 <code>Static-576</code> 在同一个 7B 基座上就能拿到 <strong>62.6%</strong>（比多轮 VRAG-RL 高 2.4 pp，<code>p=0.27</code>，只需一轮、输入 token 少一半以上）。</li>
+          <li><strong><code>RegionRAG</code>（AAAI 2026，官方检索器 <code>Aeryn666/RegionRet</code> + <code>Qwen2.5-VL-7B</code>）：早期非官方复现低估了它，但官方权重仍落在统一缩放的同一条曲线上。</strong>我们早期的非官方复现低估了 <code>RegionRAG</code>；换上作者训练好的 <code>RegionRet</code> 后表现大幅回升：在官方阈值 <code>t=0.20</code> 和 <code>t=0.15</code> 下，540 题准确率分别达到 <strong>60.4%</strong>（1,696 token）和 <strong>60.2%</strong>（1,951 token），对比同基座 <code>Static-576</code>（<strong>62.6%</strong>，2,338 token）差 −2.2 到 −2.4 pp（<code>p=0.12–0.19</code>，少用约 17%–27% token），和统一缩放落在同一条成本-精度曲线上。观察发现，作者训练的检索器在这两档默认阈值下实际保留了 <strong>60%–76%</strong> 的整页面积，更接近保留主体的去白边，而不是切极小局部（若强行只切 5% 紧凑区域，准确率会大跌；见附录 H）。至于官方的“裁剪 + 整页”8 图模式（64.4%，4,203 token），精度打平 <code>Static-768</code>（64.1%，2,910 token，<code>p=0.89</code>），既不如直接提高整页分辨率省 token，也低于 <code>Full-Res</code>（66.5%，3,939 token）。</li>
+          <li><strong><code>DocPrune</code>（CVPR 2026，官方补丁版 <code>transformers</code> + <code>ColPali-v1.2</code> + <code>Qwen2-VL-7B</code>）：与问题无关的通用剪枝 <code>BTP+CTP</code> 确实有效，且能和统一缩放叠加。</strong>实测中，仅开去背景（<code>BTP</code>）和解码注意力剪枝（<code>CTP</code>）在 540 题上拿到 <strong>60.6%</strong>，相对 <code>Full-Res</code>（61.1%）几乎无损（−0.6 pp，<code>p=0.75</code>），端到端延迟快 <strong>2.0 倍</strong>（2,969 ms vs 5,926 ms）。把 <code>BTP+CTP</code> 叠到 <code>Static-768</code> 上，延迟进一步压到 <strong>1,968 ms</strong>（相对原图快 <strong>3.0 倍</strong>），准确率 <strong>58.5%</strong>（比 <code>Static-768</code> 仅低 0.9 pp，<code>p=0.55</code>；比原图低 2.6 pp，<code>p=0.054</code>），构成一条实打实的速度-精度权衡选项，代价是需要维护魔改版 <code>transformers</code>、无法直接套用标准 vLLM 引擎。至于按问题相关性剪枝的 <code>QTP</code>，在我们的 540 题跨库设置下（套用官方 Table B 的 <code>N_PAGES=4</code> 参数 <code>τ_qst=0.4</code>，乃至放宽到 <code>0.3</code>）出现明显掉分（50.0% / 53.5%；即使剔除小图 padding 回退，在 348 道完全走原版路径的题上也掉 9.8 pp）。我们也注意到，官方 README 在长文档 <code>MMLongBench-Doc</code>（4 页）的示例命令中同样未开启 <code>QTP</code>，只启用了 <code>BTP+CTP</code>。由于我们尚未在原论文 <code>M3DocVQA</code> 原集上对齐核对，这部分现象正在进一步确认，不作普遍失效断定。</li>
         </ul>
       </div>
       <div class="lang-en">
-        <p>Putting the other three popular paradigms onto the exact same production harness exposes a clear flaw in each:</p>
+        <p>To eliminate doubts about unofficial reproductions, we ran the official codebases and released weights of three top-venue papers on the exact same <strong>540 queries</strong> (150 ViDoSeek + 150 SlideVQA + 240 Mixed-50K), comparing each strictly against fixed resizing on its <strong>own generator backbone</strong> (full breakdowns and second-judge checks in Appendix H).</p>
         <ul>
-          <li><strong>Coarse-to-fine zoom-in:</strong> Keeping cache intact forces both the blurry preview and the zoomed crop to sit in GPU memory. At 32-way concurrency, KV memory fills and thrashes, making zoom-in <strong>5.5× slower</strong> than <code>Static-576</code>; zoom scores slightly higher on single runs, but consumes roughly a third more input tokens and stays within noise.</li>
-          <li><strong>Intra-page region cropping:</strong> Heatmaps highlight query keywords rather than answer cells, headers, or units. Cropping shatters tables, dragging <code>RegionRAG</code> down to <strong>49.6%</strong> (vs. 78.3% for fixed resizing) on our 50K-page corpus; pairing a coarse overview with a high-res crop still drops accuracy by 6.7–8.3 points while inflating prompt tokens by 18%–27%.</li>
-          <li><strong>History compaction &amp; multi-agent switching:</strong> Editing past images or switching agent prompts breaks KV caching, forcing the engine to recompute from scratch every turn. Compacting history drops cache hit rate from <strong>68.9% to 37.2%</strong>, leaves throughput at 83%, costs 11%–17% more on APIs, and offers no overall accuracy advantage; multi-agent switching doubles API bills outright.</li>
+          <li><strong><code>VRAG-RL</code> (NeurIPS 2025, official <code>Qwen2.5-VL-7B-VRAG</code>): Gains come mainly from learning to search, not from cropping.</strong> RL lifts the base 7B model from 32.8% to <strong>60.2%</strong>. Yet disabling cropping on the exact same RL weights keeps ~<strong>85%</strong> of the total gain at <code>Static-512</code> (55.9%, including tool format and search stability; SlideVQA recall jumps from 44.0% to 87.3%). <code>Static-768</code> reaches <strong>58.3%</strong> (−1.9 pp, <code>p=0.29</code>), and <code>Static-1024</code> ties official 512+crop identically at <strong>60.2% vs 60.2%</strong> (<code>p=1.00</code>). Cropping does save ~<strong>23%</strong> prompt tokens vs. <code>Static-1024</code> (4,969 vs. 6,479), a modest efficiency edge. Even at a 768 initial cap, however, the RL model still crops reflexively on 81%–90% of queries for +0.6 pp. Meanwhile, an untrained single-turn Top-4 <code>Static-576</code> on the same base 7B already hits <strong>62.6%</strong> (+2.4 pp vs. VRAG-RL, <code>p=0.27</code>, in one turn with less than half the tokens) when first-turn retrieval is strong.</li>
+          <li><strong><code>RegionRAG</code> (AAAI 2026, official <code>Aeryn666/RegionRet</code> + <code>Qwen2.5-VL-7B</code>): Our earlier unofficial repro underestimated it, yet the official weights land on the same static frontier.</strong> Replacing generic retrieval with the authors' trained <code>RegionRet</code> lifts accuracy sharply: at official thresholds <code>t=0.20</code> and <code>t=0.15</code>, it scores <strong>60.4%</strong> (1,696 tok) and <strong>60.2%</strong> (1,951 tok), sitting on the exact same cost-accuracy curve as <code>Static-576</code> (<strong>62.6%</strong> at 2,338 tok; −2.2 to −2.4 pp, <code>p=0.12–0.19</code>, with 17%–27% fewer tokens). At those default thresholds, <code>RegionRet</code> keeps <strong>60%–76%</strong> of page area, acting more like margin trimming than tight sub-region cropping (tight 5%-area crops collapse; see Appendix H). The 8-image <code>bbox+image</code> mode (64.4%, 4,203 tok) matches <code>Static-768</code> (64.1%, 2,910 tok, <code>p=0.89</code>) while costing more and scoring below <code>Full-Res</code> (66.5%, 3,939 tok).</li>
+          <li><strong><code>DocPrune</code> (CVPR 2026, patched <code>transformers</code> + <code>ColPali-v1.2</code> + <code>Qwen2-VL-7B</code>): Query-agnostic <code>BTP+CTP</code> genuinely works and stacks with fixed resizing.</strong> Running background (<code>BTP</code>) and attention pruning (<code>CTP</code>) alone hits <strong>60.6%</strong> vs. <code>Full-Res</code> 61.1% (−0.6 pp, <code>p=0.75</code>) at <strong>2.0×</strong> speed (2,969 ms vs. 5,926 ms). Stacking <code>BTP+CTP</code> on <code>Static-768</code> cuts latency to <strong>1,968 ms</strong> (<strong>3.0×</strong> vs. Full-Res) at <strong>58.5%</strong> (−0.9 pp vs. <code>Static-768</code>, <code>p=0.55</code>; −2.6 pp vs. Full-Res, <code>p=0.054</code>), a genuine speed-accuracy tradeoff if a forked <code>transformers</code> stack without vLLM is acceptable. Enabling query-conditioned pruning (<code>QTP</code>) with Table B's <code>N_PAGES=4</code> setting (<code>τ_qst=0.4</code>, or gentler <code>0.3</code>) dropped accuracy sharply in our 540-query setup (50.0% / 53.5%, and still −9.8 pp on the 348 queries unaffected by small-image padding fallback). Notably, the official README's multi-page <code>MMLongBench-Doc</code> command also omits <code>--qa_tau_qst</code> and runs <code>BTP+CTP</code> only. Because we have not yet aligned a direct <code>M3DocVQA</code> check with the authors, we report this conservatively as an observation under our setup.</li>
         </ul>
       </div>
 
-      <!-- Simplified Figure 2: Clean 2-Panel Concurrency SVG (Mobile-friendly) -->
+      <!-- NEW Figure 2: 3-Panel Cost-vs-Accuracy Scatter Chart (Official Codebases, Same-Backbone Only) -->
       <div class="chart-card">
-        <div class="chart-title" data-zh="图 2：vLLM 并发压测下的吞吐与历史缓存命中率（Qwen3-VL-32B，gpu-memory-utilization = 0.78）" data-en="Figure 2: Live vLLM Throughput &amp; Prefix Cache Hit Rate (Qwen3-VL-32B, gpu-memory-utilization = 0.78)">图 2：vLLM 并发压测下的吞吐与历史缓存命中率（Qwen3-VL-32B，gpu-memory-utilization = 0.78）</div>
+        <div class="chart-title" data-zh="图 2：三篇顶会官方代码 540 题成本-精度散点图（各自仅与同基座静态缩放对比）" data-en="Figure 2: Cost vs. Accuracy Across Three Official Codebases (540 Queries, Same-Backbone Comparisons Only)">图 2：三篇顶会官方代码 540 题成本-精度散点图（各自仅与同基座静态缩放对比）</div>
+        <div class="chart-sub" data-zh="蓝线为各实验组同基座静态缩放曲线；左：VRAG-RL（Qwen2.5-VL-7B），中：RegionRet（Qwen2.5-VL-7B），右：DocPrune（Qwen2-VL-7B）" data-en="Blue curve: same-backbone Static caps; Left: VRAG-RL (Qwen2.5-VL-7B), Middle: RegionRet (Qwen2.5-VL-7B), Right: DocPrune (Qwen2-VL-7B)">蓝线为各实验组同基座静态缩放曲线；左：VRAG-RL（Qwen2.5-VL-7B），中：RegionRet（Qwen2.5-VL-7B），右：DocPrune（Qwen2-VL-7B）</div>
+        <svg class="chart-svg" viewBox="0 0 820 302" role="img" aria-label="Three-panel cost vs accuracy scatter plot comparing VRAG-RL, RegionRAG RegionRet, and DocPrune against same-backbone static baselines">
+          <!-- Shared Legend -->
+          <g font-size="11" font-weight="600">
+            <circle cx="52" cy="14" r="4.5" fill="#2563eb"/><text x="62" y="18" fill="#1e40af">同基座 Static 曲线</text>
+            <rect x="190" y="9.5" width="9" height="9" rx="1.5" fill="#7c3aed"/><text x="205" y="18" fill="#6d28d9">官方裁剪 / 放大</text>
+            <polygon points="325,9 331,14 325,19 319,14" fill="#0d9488"/><text x="337" y="18" fill="#0f766e">单轮静态 / 通用剪枝 BTP+CTP</text>
+            <circle cx="528" cy="14" r="4.5" fill="#ffffff" stroke="#d97706" stroke-width="2"/><text x="538" y="18" fill="#b45309">QTP=0.4（本设置观察*）</text>
+            <circle cx="688" cy="14" r="4" fill="#ffffff" stroke="#94a3b8" stroke-width="1.8"/><text x="698" y="18" fill="#64748b">未微调 7B 基座</text>
+          </g>
+
+          <!-- PANEL 1: VRAG-RL (x: 46..256 -> 1.5K..7.0K; y: 66..234 -> 30%..66%) -->
+          <text x="151" y="45" font-size="12" font-weight="700" fill="#0f172a" text-anchor="middle">VRAG-RL (Qwen2.5-VL-7B)</text>
+          <line x1="46" y1="66" x2="46" y2="234" stroke="#cbd5e1" stroke-width="1.2"/>
+          <line x1="46" y1="234" x2="256" y2="234" stroke="#cbd5e1" stroke-width="1.2"/>
+          <line x1="46" y1="187" x2="256" y2="187" stroke="#e2e8f0" stroke-width="1"/>
+          <line x1="46" y1="141" x2="256" y2="141" stroke="#e2e8f0" stroke-width="1"/>
+          <line x1="46" y1="94"  x2="256" y2="94"  stroke="#e2e8f0" stroke-width="1"/>
+          <text x="40" y="238" font-size="10" fill="#64748b" text-anchor="end">30%</text>
+          <text x="40" y="191" font-size="10" fill="#64748b" text-anchor="end">40%</text>
+          <text x="40" y="145" font-size="10" fill="#64748b" text-anchor="end">50%</text>
+          <text x="40" y="98"  font-size="10" fill="#64748b" text-anchor="end">60%</text>
+          <text x="65"  y="250" font-size="10" fill="#64748b" text-anchor="middle">2K</text>
+          <text x="141" y="250" font-size="10" fill="#64748b" text-anchor="middle">4K</text>
+          <text x="218" y="250" font-size="10" fill="#64748b" text-anchor="middle">6K</text>
+          <text x="151" y="268" font-size="10.5" fill="#475569" text-anchor="middle">平均 Prompt Tokens</text>
+
+          <!-- VRAG NoCrop Static curve: 512 (160.5,113.1), 768 (197.2,101.9), 1024 (236.1,93.1) -->
+          <polyline fill="none" stroke="#2563eb" stroke-width="2.4" points="160.5,113.1 197.2,101.9 236.1,93.1"/>
+          <circle cx="160.5" cy="113.1" r="4" fill="#2563eb"/>
+          <circle cx="197.2" cy="101.9" r="4" fill="#2563eb"/>
+          <circle cx="236.1" cy="93.1"  r="4.5" fill="#2563eb"/>
+          <!-- Base 7B -->
+          <circle cx="65.5" cy="220.9" r="4" fill="#ffffff" stroke="#94a3b8" stroke-width="1.8"/>
+          <circle cx="65.1" cy="201.3" r="4" fill="#ffffff" stroke="#94a3b8" stroke-width="1.8"/>
+          <!-- Official 512+Crop (178.5, 93.1) -->
+          <rect x="173.5" y="88.1" width="10" height="10" rx="1.8" fill="#7c3aed" stroke="#ffffff" stroke-width="1.2"/>
+          <!-- Single-turn Static-576 (78.1, 81.9) -->
+          <polygon points="78.1,75.4 84.6,81.9 78.1,88.4 71.6,81.9" fill="#0d9488" stroke="#ffffff" stroke-width="1.2"/>
+
+          <text x="86"  y="78"  font-size="9.5" font-weight="700" fill="#0f766e" text-anchor="start">单轮 576: 62.6%</text>
+          <text x="184" y="82"  font-size="9.5" font-weight="700" fill="#6d28d9" text-anchor="start">官方裁剪 60.2%</text>
+          <text x="252" y="124" font-size="9.5" font-weight="600" fill="#1e40af" text-anchor="end">NoCrop 512→1024</text>
+          <text x="252" y="137" font-size="9"   fill="#1e40af" text-anchor="end">55.9% → 60.2%</text>
+          <text x="74"  y="214" font-size="9.5" fill="#64748b" text-anchor="start">未微调 7B (33–37%)</text>
+
+          <!-- PANEL 2: RegionRAG / RegionRet (x: 308..518 -> 0.8K..4.5K; y: 66..234 -> 50%..68%) -->
+          <text x="413" y="45" font-size="12" font-weight="700" fill="#0f172a" text-anchor="middle">RegionRAG (官方 RegionRet)</text>
+          <line x1="308" y1="66" x2="308" y2="234" stroke="#cbd5e1" stroke-width="1.2"/>
+          <line x1="308" y1="234" x2="518" y2="234" stroke="#cbd5e1" stroke-width="1.2"/>
+          <line x1="308" y1="187" x2="518" y2="187" stroke="#e2e8f0" stroke-width="1"/>
+          <line x1="308" y1="141" x2="518" y2="141" stroke="#e2e8f0" stroke-width="1"/>
+          <line x1="308" y1="94"  x2="518" y2="94"  stroke="#e2e8f0" stroke-width="1"/>
+          <text x="302" y="238" font-size="10" fill="#64748b" text-anchor="end">50%</text>
+          <text x="302" y="191" font-size="10" fill="#64748b" text-anchor="end">55%</text>
+          <text x="302" y="145" font-size="10" fill="#64748b" text-anchor="end">60%</text>
+          <text x="302" y="98"  font-size="10" fill="#64748b" text-anchor="end">65%</text>
+          <text x="319" y="250" font-size="10" fill="#64748b" text-anchor="middle">1K</text>
+          <text x="376" y="250" font-size="10" fill="#64748b" text-anchor="middle">2K</text>
+          <text x="433" y="250" font-size="10" fill="#64748b" text-anchor="middle">3K</text>
+          <text x="490" y="250" font-size="10" fill="#64748b" text-anchor="middle">4K</text>
+          <text x="413" y="268" font-size="10.5" fill="#475569" text-anchor="middle">平均 Prompt Tokens</text>
+
+          <!-- Static curve: 256 (325.0,192.6), 576 (395.4,116.5), 768 (427.8,102.7), 1280 (486.2,80.2) -->
+          <polyline fill="none" stroke="#2563eb" stroke-width="2.4" points="325.0,192.6 395.4,116.5 427.8,102.7 486.2,80.2"/>
+          <circle cx="325.0" cy="192.6" r="4" fill="#2563eb"/>
+          <circle cx="395.4" cy="116.5" r="4.5" fill="#2563eb"/>
+          <circle cx="427.8" cy="102.7" r="4.5" fill="#2563eb"/>
+          <circle cx="486.2" cy="80.2"  r="4.5" fill="#2563eb"/>
+          <!-- RegionRet points: t020 (359.1,137.2), t015 (373.3,138.9), bbox+img (501.0,99.2) -->
+          <rect x="354.1" y="132.2" width="10" height="10" rx="1.8" fill="#7c3aed" stroke="#ffffff" stroke-width="1.2"/>
+          <rect x="368.3" y="133.9" width="10" height="10" rx="1.8" fill="#7c3aed" stroke="#ffffff" stroke-width="1.2"/>
+          <rect x="496.0" y="94.2"  width="10" height="10" rx="1.8" fill="#7c3aed" stroke="#ffffff" stroke-width="1.2"/>
+
+          <text x="480" y="73"  font-size="9.5" font-weight="700" fill="#1e40af" text-anchor="end">Full-Res 66.5%</text>
+          <text x="389" y="106" font-size="9.5" font-weight="600" fill="#1e40af" text-anchor="end">Static-576 / 768</text>
+          <text x="333" y="205" font-size="9.5" fill="#1e40af" text-anchor="start">Static-256</text>
+          <text x="362" y="159" font-size="9.5" font-weight="700" fill="#6d28d9" text-anchor="start">RegionRet t020/t015</text>
+          <text x="362" y="171" font-size="8.8" fill="#6d28d9" text-anchor="start">60.2–60.4% (留 60–76% 页)</text>
+          <text x="515" y="119" font-size="9.5" font-weight="600" fill="#6d28d9" text-anchor="end">bbox+img 64.4%</text>
+
+          <!-- PANEL 3: DocPrune (x: 570..780 -> 1.5s..6.3s; y: 66..234 -> 48%..63%) -->
+          <text x="675" y="45" font-size="12" font-weight="700" fill="#0f172a" text-anchor="middle">DocPrune (Qwen2-VL-7B)</text>
+          <line x1="570" y1="66" x2="570" y2="234" stroke="#cbd5e1" stroke-width="1.2"/>
+          <line x1="570" y1="234" x2="780" y2="234" stroke="#cbd5e1" stroke-width="1.2"/>
+          <line x1="570" y1="212" x2="780" y2="212" stroke="#e2e8f0" stroke-width="1"/>
+          <line x1="570" y1="156" x2="780" y2="156" stroke="#e2e8f0" stroke-width="1"/>
+          <line x1="570" y1="100" x2="780" y2="100" stroke="#e2e8f0" stroke-width="1"/>
+          <text x="564" y="216" font-size="10" fill="#64748b" text-anchor="end">50%</text>
+          <text x="564" y="160" font-size="10" fill="#64748b" text-anchor="end">55%</text>
+          <text x="564" y="104" font-size="10" fill="#64748b" text-anchor="end">60%</text>
+          <text x="592" y="250" font-size="10" fill="#64748b" text-anchor="middle">2s</text>
+          <text x="636" y="250" font-size="10" fill="#64748b" text-anchor="middle">3s</text>
+          <text x="679" y="250" font-size="10" fill="#64748b" text-anchor="middle">4s</text>
+          <text x="723" y="250" font-size="10" fill="#64748b" text-anchor="middle">5s</text>
+          <text x="767" y="250" font-size="10" fill="#64748b" text-anchor="middle">6s</text>
+          <text x="675" y="268" font-size="10.5" fill="#475569" text-anchor="middle">平均单题延迟（秒）</text>
+
+          <!-- Static curve: 576 (611.1,112.0), 768 (651.8,105.9), FullRes (763.8,87.2) -->
+          <polyline fill="none" stroke="#2563eb" stroke-width="2.4" points="611.1,112.0 651.8,105.9 763.8,87.2"/>
+          <circle cx="611.1" cy="112.0" r="4.5" fill="#2563eb"/>
+          <circle cx="651.8" cy="105.9" r="4.5" fill="#2563eb"/>
+          <circle cx="763.8" cy="87.2"  r="4.5" fill="#2563eb"/>
+          <!-- BTP+CTP diamonds: Static-768+BTP+CTP (590.6,116.2), FullRes+BTP+CTP (634.3,93.3) -->
+          <polygon points="590.6,109.7 597.1,116.2 590.6,122.7 584.1,116.2" fill="#0d9488" stroke="#ffffff" stroke-width="1.2"/>
+          <polygon points="634.3,86.8  640.8,93.3  634.3,99.8  627.8,93.3"  fill="#0d9488" stroke="#ffffff" stroke-width="1.2"/>
+          <!-- QTP=0.4 hollow amber circle (591.0, 211.6) -->
+          <circle cx="591.0" cy="211.6" r="5" fill="#ffffff" stroke="#d97706" stroke-width="2.2"/>
+
+          <text x="776" y="79"  font-size="9.5" font-weight="700" fill="#1e40af" text-anchor="end">Full-Res 61.1%</text>
+          <text x="634" y="81"  font-size="9.5" font-weight="700" fill="#0f766e" text-anchor="middle">Full+BTP+CTP 60.6%</text>
+          <text x="656" y="122" font-size="9.5" font-weight="600" fill="#1e40af" text-anchor="start">Static-576 / 768</text>
+          <text x="578" y="138" font-size="9.5" font-weight="700" fill="#0f766e" text-anchor="start">768+BTP+CTP</text>
+          <text x="578" y="150" font-size="8.8" fill="#0f766e" text-anchor="start">58.5% (3.0×)</text>
+          <text x="601" y="215" font-size="9.5" font-weight="700" fill="#b45309" text-anchor="start">QTP=0.4 (50.0%)*</text>
+
+          <!-- Footnote inside SVG bottom -->
+          <text x="410" y="293" font-size="9.8" fill="#64748b" text-anchor="middle">* 注：三组实验基座模型不同，请勿跨图直接比较；DocPrune QTP=0.4 为本 540 题跨库设置下的实测值，尚待在原集与作者核对。</text>
+        </svg>
+      </div>
+
+      <div class="lang-zh">
+        <p>除了单题成本与精度，多轮 Agent 在高并发部署里还有一笔显存账。在 <strong>32B 模型、显存吃紧</strong>（<code>gpu-memory-utilization = 0.78</code>）的 vLLM 压测下，先低清再放大（<code>Zoom-in</code>）为了不打断前缀缓存只能把预览图和高清图同时留在显存里，32 路并发时显存打满触发反复抢占，吞吐比 <code>Static-576</code> 慢了 <strong>5.5 倍</strong>；事后压缩历史页（<code>InPlace</code>）则让缓存命中率从 <strong>68.9% 跌到 37.2%</strong>，多 Agent 切换提示词（<code>ViDoRAG</code>）更是把 API 账单直接翻倍。需要说明的是，在更小的官方 7B <code>VRAG-RL</code> 上，32 路并发的峰值 KV 占用仅 6.5%、零抢占，并没有出现吞吐崩盘；高并发崩盘主要发生在显存吃紧的大模型场景。</p>
+        <p><strong>三篇顶会官方方法测完，没有一个在吞吐、成本与精度的权衡上明显甩开统一缩放；真正能叠加带来收益的，是和问题无关的通用剪枝。</strong></p>
+      </div>
+      <div class="lang-en">
+        <p>Beyond per-query cost, multi-turn agents also pay a serving bill under concurrency. On a <strong>32B model under tight KV memory</strong> (<code>gpu-memory-utilization = 0.78</code>), append-only <code>Zoom-in</code> keeps both the low-res preview and high-res crop in KV cache, hitting memory exhaustion and preemptions at C=32 (<strong>5.5× slower</strong> than <code>Static-576</code>). In-place history compaction drops cache hits from <strong>68.9% to 37.2%</strong>, and multi-agent prompt switching (<code>ViDoRAG</code>) doubles API cost. Notably, on the smaller official 7B <code>VRAG-RL</code> model, peak KV at C=32 stays at 6.5% with zero preemptions, so throughput collapse does not occur there; it is specifically a memory-constrained large-model effect.</p>
+        <p><strong>Across all three top-venue official codebases, none pulls clearly ahead of fixed resizing on the throughput-cost-accuracy tradeoff; the only mechanism that stacks cleanly is query-agnostic pruning.</strong></p>
+      </div>
+
+      <!-- Figure 3 (formerly Figure 2): Clean 2-Panel Concurrency SVG -->
+      <div class="chart-card">
+        <div class="chart-title" data-zh="图 3：32B 模型高并发压测下的吞吐与历史缓存命中率（Qwen3-VL-32B，gpu-memory-utilization = 0.78）" data-en="Figure 3: Live 32B vLLM Throughput &amp; Prefix Cache Hit Rate (Qwen3-VL-32B, gpu-memory-utilization = 0.78)">图 3：32B 模型高并发压测下的吞吐与历史缓存命中率（Qwen3-VL-32B，gpu-memory-utilization = 0.78）</div>
         <div class="chart-sub" data-zh="并发从 1 升到 32：原图在 C=8 崩盘，Zoom-in 在 C=32 崩盘，事后压缩历史全程缓存腰斩，只有静态缩放一路线性扩展" data-en="From C=1 to C=32: Full-Res collapses by C=8, Zoom-in collapses at C=32, history compaction halves cache hits, while Static-576 scales cleanly">并发从 1 升到 32：原图在 C=8 崩盘，Zoom-in 在 C=32 崩盘，事后压缩历史全程缓存腰斩，只有静态缩放一路线性扩展</div>
         <svg class="chart-svg" viewBox="0 0 770 292" role="img" aria-label="2-panel concurrency throughput and cache hit rate curves from C=1 to C=32">
           <!-- Legend -->
@@ -331,12 +464,20 @@
       <h2 data-zh="5. 所以怎么做：统一缩放 + 只追加历史" data-en="5. The Practical Recipe: Fixed Cap + Append-Only History">5. 所以怎么做：统一缩放 + 只追加历史</h2>
 
       <div class="lang-zh">
-        <p>折腾完一圈，我们自己在系统里留下的做法极其简单：去掉 Zoom、局部裁剪、历史压缩和自适应公式。每页进模型前统一缩到约 <strong>45 万到 60 万像素</strong>，同时在 Agent 循环里严格保证历史图片只追加、不修改旧轮次。</p>
-        <p>档位按业务负载二选一：<strong>并发吃紧选约 45 万像素</strong>（即实验中的 <code>Static-576</code>，<code>576×28²</code>，在 Qwen3-VL 上约 441 个真实 token，32 路并发下吞吐最高、零抢占，比 60 万像素档快 34%）；<strong>更看重单题准确率选约 60 万像素</strong>（即 <code>Static-768</code>，<code>768×28²</code>，在 Qwen3-VL 上约 588 个真实 token，480 题隔离集上高出 2.7 个百分点）。</p>
+        <p>折腾完一圈，我们自己在系统里留下的做法极其简单：去掉 Zoom、局部裁剪、历史压缩和自适应公式，每页进模型前统一按像素上限等比缩放，同时在 Agent 循环里严格保证历史图片只追加、不修改旧轮次。</p>
+        <p>档位按模型规模和负载来选（下文按 28×28 网格标定像素上限，如 <code>Static-576</code> 对应约 45 万像素，在 Qwen3-VL 的 32×32 网格上约 441 个真实 token；<code>Static-768</code> 对应约 60 万像素，在 Qwen3-VL 上约 588 个真实 token）：</p>
+        <ul>
+          <li><strong>32B 及以上模型：选 45 万到 60 万像素。</strong>并发吃紧选 <strong>45 万像素</strong>（<code>Static-576</code>，32 路并发下吞吐最高、零抢占，比 60 万像素档快 34%）；更看重单题准确率选 <strong>60 万像素</strong>（<code>Static-768</code>，480 题隔离集上高出 2.7 个百分点）。</li>
+          <li><strong>7B 轻量模型：用 2–4 个百分点换 2–4 倍速度。</strong>在 7B 模型上缩图并非完全无损（<code>Qwen2.5-VL-7B</code> 上原图比 <code>Static-576</code> 高 3.9 个百分点，<code>p=0.0065</code>）。建议默认从 <strong>60 万像素</strong>（<code>Static-768</code>）起步，追求最高精度可放宽到 <strong>80 万像素</strong>（<code>Static-1024</code>）。若能接受改写推理框架且不依赖 vLLM 跨轮缓存，还可把与问题无关的 <code>DocPrune BTP+CTP</code> 叠在 <code>Static-768</code> 上，换取约 3 倍单轮提速。</li>
+        </ul>
       </div>
       <div class="lang-en">
-        <p>What we actually kept in our own stack is dead simple: drop zoom-in, cropping, history compaction, and adaptive formulas. Resize every page once to roughly <strong>450K–600K pixels</strong> before entering the VLM, and keep image history strictly append-only across turns.</p>
-        <p>Pick between two tested caps based on your bottleneck: <strong>~450K pixels for high concurrency</strong> (<code>Static-576</code>, <code>576×28²</code>, ~441 real tokens on Qwen3-VL; highest QPS, zero preemptions, +34% faster than 600K) or <strong>~600K pixels for per-query accuracy</strong> (<code>Static-768</code>, <code>768×28²</code>, ~588 real tokens on Qwen3-VL; +2.7 points on our 480-query holdout).</p>
+        <p>What we kept in our own stack is simple: drop zoom-in, cropping, history compaction, and adaptive formulas. Resize every page once to a fixed pixel cap before entering the VLM, and keep image history strictly append-only across turns.</p>
+        <p>Choose the cap by model scale and workload (pixel caps follow a 28×28 reference grid: <code>Static-576</code> is ~450K pixels or ~441 tokens on Qwen3-VL's 32×32 grid; <code>Static-768</code> is ~600K pixels or ~588 tokens on Qwen3-VL):</p>
+        <ul>
+          <li><strong>32B+ models: pick ~450K–600K pixels.</strong> Use <strong>~450K pixels</strong> (<code>Static-576</code>) when concurrency is tight (highest QPS, zero preemptions, +34% faster than 600K), or <strong>~600K pixels</strong> (<code>Static-768</code>) when per-query accuracy matters most (+2.7 pp on our 480-query holdout).</li>
+          <li><strong>7B models: trade 2–4 points for 2–4× speed.</strong> Downscaling is not strictly lossless on 7B models (<code>Full-Res</code> beats <code>Static-576</code> by +3.9 pp on <code>Qwen2.5-VL-7B</code>, <code>p=0.0065</code>). Start at <strong>~600K pixels</strong> (<code>Static-768</code>), or raise to <strong>~800K pixels</strong> (<code>Static-1024</code>) for maximum accuracy. If a custom <code>transformers</code> stack without cross-turn vLLM prefix caching is acceptable, query-agnostic <code>BTP+CTP</code> stacks cleanly onto <code>Static-768</code> for ~3× single-turn speedup.</li>
+        </ul>
       </div>
 
       <div class="code-card">
@@ -408,10 +549,10 @@ def resize_to_pixel_cap(img: Image.Image, max_pixels: int = MAX_PIXELS, align: i
       <h2 data-zh="附录：全部实验数据、统计检验与复现细节（折叠备查）" data-en="Appendix: Full Data Tables, Statistical Tests &amp; Setup Details">附录：全部实验数据、统计检验与复现细节（折叠备查）</h2>
 
       <div class="lang-zh">
-        <p>正文为了可读性省去了统计检验、完整表格和实验细节。下面 7 个折叠区保留了全部原始数据与口径说明，方便同行逐项核查。</p>
+        <p>正文为了可读性省去了统计检验、完整表格和实验细节。下面 8 个折叠区保留了全部原始数据与口径说明，方便同行逐项核查。</p>
       </div>
       <div class="lang-en">
-        <p>To keep the main essay readable, all full tables, statistical tests, and protocol details are archived in the 7 collapsible sections below for full auditability.</p>
+        <p>To keep the main essay readable, all full tables, statistical tests, and protocol details are archived in the 8 collapsible sections below for full auditability.</p>
       </div>
 
       <!-- Appendix A: Setup, Mixed-50K, Scope, Glossary -->
@@ -419,10 +560,10 @@ def resize_to_pixel_cap(img: Image.Image, max_pixels: int = MAX_PIXELS, align: i
         <summary data-zh="附录 A：实验总览表、Mixed-50K 语料构成、复现范围与术语表" data-en="Appendix A: Experiment Overview, Mixed-50K Corpus, Reproduction Scope &amp; Glossary">附录 A：实验总览表、Mixed-50K 语料构成、复现范围与术语表</summary>
         <div class="details-body">
           <div class="lang-zh">
-            <p><strong>复现范围说明：</strong>本文并非逐一运行所有论文官方仓库，而是在同一套 OpenAI Agents 框架与统一检索器下，对 5 类代表性范式做可控复现与对比（<code>Reactive-Zoom</code>、<code>RegionRAG</code> 式裁剪与端到端复现、<code>ViDoRAG</code> 多 Agent、<code>InPlace-Uniform</code>、<code>OCR-RAG</code>、<code>SV-HNSW</code> 及自研 <code>LookOnce</code>）。另注：<code>DocPrune</code> 属于 VLM 模型内部视觉 token 剪枝，与输入侧缩放正交，本文未直接评测白盒内部剪枝。</p>
+            <p><strong>复现范围说明：</strong>本文包含两类评测。第一类在统一 OpenAI Agents 框架与检索器下，对 5 类范式做可控对比（<code>Reactive-Zoom</code>、早期非官方 <code>RegionRAG</code>、<code>ViDoRAG</code>、<code>InPlace-Uniform</code>、<code>OCR-RAG</code>、<code>SV-HNSW</code> 与自研 <code>LookOnce</code>，见附录 C–F）。第二类直接拉取三篇顶会论文的<strong>官方仓库与官方权重</strong>（<code>Alibaba-NLP/VRAG</code> + <code>Qwen2.5-VL-7B-VRAG</code>、<code>RegionRAG</code> + <code>Aeryn666/RegionRet</code>、<code>mlvlab/DOCPRUNE</code> + <code>ColPali-v1.2</code> + 补丁版 <code>transformers</code>），在完全相同的 540 题上逐项做组件消融（见附录 H）。</p>
           </div>
           <div class="lang-en">
-            <p><strong>Reproduction scope:</strong> Rather than running every paper's official codebase verbatim, we evaluate controlled implementations of the five paradigms under a unified OpenAI Agents harness and fixed retriever. Note that <code>DocPrune</code> performs internal VLM token pruning orthogonal to input resizing and is not directly benchmarked here.</p>
+            <p><strong>Reproduction scope:</strong> This report contains two evaluation tiers. First, controlled multi-turn comparisons of five paradigms under a unified OpenAI Agents harness (Appendices C–F). Second, direct 540-query component ablations using the <strong>official repositories and checkpoints</strong> of <code>VRAG-RL</code> (NeurIPS 2025), <code>RegionRAG</code> (<code>Aeryn666/RegionRet</code>, AAAI 2026), and <code>DocPrune</code> (<code>ColPali-v1.2</code> + patched <code>transformers</code>, CVPR 2026) in Appendix H.</p>
           </div>
           <div class="table-card">
             <div class="table-wrap">
@@ -444,6 +585,7 @@ def resize_to_pixel_cap(img: Image.Image, max_pixels: int = MAX_PIXELS, align: i
                   <tr><td>3 种子重复（附录 F）</td><td><code>DeepSeek-Flash</code> (API)</td><td>Mixed-50K(240) + ViDoRe v3(160), ×3 次</td><td>多轮 T≤5, K=2/4</td><td><code>DeepSeek-Chat</code></td></tr>
                   <tr><td>跨架构 &amp; 480q（附录 F）</td><td><code>Qwen3-VL</code> / <code>Qwen4</code> / <code>Qwen3.6</code></td><td>Mixed-50K 480q 隔离集 / 240q 测试集</td><td>多轮 T≤5, K=2</td><td>本地 <code>Qwen4-35B-A3B</code></td></tr>
                   <tr><td>离线检索（附录 G）</td><td>ColQwen2.5 / FastPlaid / HNSW</td><td>1,000q (Set-MaxSim) / 1,200q (8 域) / 896q (50K 索引)</td><td>离线纯检索</td><td>金标页 qrels 召回指标</td></tr>
+                  <tr class="row-highlight"><td>顶会官方代码消融（附录 H）</td><td><code>VRAG-RL 7B</code> / <code>RegionRet + Qwen2.5-VL-7B</code> / <code>DocPrune + Qwen2-VL-7B</code></td><td>ViDoSeek(150) + SlideVQA(150) + Mixed-50K(240) = <code>540q</code></td><td>官方循环 / 单轮 Top-4</td><td>本地 <code>Qwen4</code>（同家族 <code>Qwen3.6</code> 复核 97.4%）</td></tr>
                 </tbody>
               </table>
             </div>
@@ -477,10 +619,10 @@ def resize_to_pixel_cap(img: Image.Image, max_pixels: int = MAX_PIXELS, align: i
                   </tr>
                 </thead>
                 <tbody>
-                  <tr><td><strong>VRAG-RL</strong></td><td><span class="venue-pill">NeurIPS 2025</span></td><td data-zh="多轮 Agent，仅 search 与 crop/scale" data-en="Multi-turn agent (search + crop/scale)">多轮 Agent，仅 search 与 crop/scale</td><td data-zh="RL 训练模型先看低清、再裁剪缩放" data-en="RL-trained coarse-to-fine crop and scaling">RL 训练模型先看低清、再裁剪缩放</td></tr>
+                  <tr><td><strong>VRAG-RL</strong></td><td><span class="venue-pill">NeurIPS 2025</span></td><td data-zh="多轮 Agent，仅 search 与 crop/scale（官方代码实测）" data-en="Multi-turn agent (official code &amp; weights tested)">多轮 Agent，仅 search 与 crop/scale（官方代码实测）</td><td data-zh="RL 训练模型先看低清、再裁剪缩放" data-en="RL-trained coarse-to-fine crop and scaling">RL 训练模型先看低清、再裁剪缩放</td></tr>
                   <tr><td><strong>Doc-REFRAG</strong></td><td><span class="venue-pill">EMNLP 2026 Main</span></td><td data-zh="单轮 Top-K 管线" data-en="Single-turn Top-K">单轮 Top-K 管线</td><td data-zh="粗粒度视觉块 + 轻量 RL 选择性展开" data-en="Coarse visual chunks + RL selective expansion">粗粒度视觉块 + 轻量 RL 选择性展开</td></tr>
-                  <tr><td><strong>RegionRAG</strong></td><td><span class="venue-pill">AAAI 2026</span></td><td data-zh="单轮区域级 Top-K" data-en="Single-turn region Top-K">单轮区域级 Top-K</td><td data-zh="检索并裁剪语义区域输入 VLM" data-en="Retrieves and crops semantic page regions">检索并裁剪语义区域输入 VLM</td></tr>
-                  <tr><td><strong>DocPrune</strong></td><td><span class="venue-pill">CVPR 2026</span></td><td data-zh="单轮 Top-K (M3DocRAG)" data-en="Single-turn Top-K (M3DocRAG)">单轮 Top-K (M3DocRAG)</td><td data-zh="模型内部无训练剪枝背景视觉 Token（正交，未直测）" data-en="Training-free internal visual token pruning (orthogonal, not directly run)">模型内部无训练剪枝背景视觉 Token（正交，未直测）</td></tr>
+                  <tr><td><strong>RegionRAG</strong></td><td><span class="venue-pill">AAAI 2026</span></td><td data-zh="单轮区域级 Top-K（官方 RegionRet 实测）" data-en="Single-turn region Top-K (official RegionRet tested)">单轮区域级 Top-K（官方 RegionRet 实测）</td><td data-zh="检索并裁剪语义区域输入 VLM" data-en="Retrieves and crops semantic page regions">检索并裁剪语义区域输入 VLM</td></tr>
+                  <tr><td><strong>DocPrune</strong></td><td><span class="venue-pill">CVPR 2026</span></td><td data-zh="单轮 Top-K（官方补丁 transformers + ColPali-v1.2 实测）" data-en="Single-turn Top-K (official patched transformers + ColPali-v1.2 tested)">单轮 Top-K（官方补丁 transformers + ColPali-v1.2 实测）</td><td data-zh="模型内部无训练剪枝（BTP 去背景、QTP 按问剪枝、CTP 注意力剪枝）" data-en="Training-free internal visual token pruning (BTP, QTP, CTP)">模型内部无训练剪枝（BTP 去背景、QTP 按问剪枝、CTP 注意力剪枝）</td></tr>
                   <tr><td><strong>MV-VisRAG</strong></td><td><span class="venue-pill arxiv">arXiv:2611.27542</span></td><td data-zh="单轮区域级多向量 Top-K" data-en="Single-turn region multi-vector">单轮区域级多向量 Top-K</td><td data-zh="用晚交互分数在生成前删减冗余 Token" data-en="Trims redundant tokens via late-interaction scores">用晚交互分数在生成前删减冗余 Token</td></tr>
                   <tr><td><strong>FocusVTC</strong></td><td><span class="venue-pill arxiv">arXiv 2026.09</span></td><td data-zh="单文档低 DPI + 局部放大" data-en="Low-DPI + local zoom">单文档低 DPI + 局部放大</td><td data-zh="低 DPI 全局概览 + 相关区域提高分辨率" data-en="Low-DPI overview + adaptive high-DPI focus">低 DPI 全局概览 + 相关区域提高分辨率</td></tr>
                   <tr><td><strong>ViRGo</strong></td><td><span class="venue-pill arxiv">arXiv 2026.06</span></td><td data-zh="单轮自适应路由" data-en="Single-turn adaptive routing">单轮自适应路由</td><td data-zh="在全局看图与局部放大间动态路由" data-en="Training-free global vs. local zoom routing">在全局看图与局部放大间动态路由</td></tr>
@@ -593,7 +735,7 @@ def resize_to_pixel_cap(img: Image.Image, max_pixels: int = MAX_PIXELS, align: i
                   </tr>
                 </thead>
                 <tbody>
-                  <tr class="row-warn"><td><code>RegionRAG</code></td><td class="num"><span class="val-bad">51.88%</span> / $5.09</td><td class="num"><span class="val-bad">49.58%</span> / $4.73</td><td class="num"><span class="val-bad">36.00%</span> / $3.55</td><td class="num"><span class="val-bad">68.67%</span> / $3.76</td><td class="num">5.44 / 9.25 / 2.53 K</td></tr>
+                  <tr class="row-warn"><td><code>RegionRAG</code> <span class="lang-zh">（早期非官方复现）</span><span class="lang-en">(early unofficial repro)</span></td><td class="num"><span class="val-bad">51.88%</span> / $5.09</td><td class="num"><span class="val-bad">49.58%</span> / $4.73</td><td class="num"><span class="val-bad">36.00%</span> / $3.55</td><td class="num"><span class="val-bad">68.67%</span> / $3.76</td><td class="num">5.44 / 9.25 / 2.53 K</td></tr>
                   <tr><td><code>SV-HNSW</code> <span class="lang-zh">（单向量）</span><span class="lang-en">(single-vec)</span></td><td class="num">53.75% / $4.62</td><td class="num">55.42% / $3.92</td><td class="num">74.67% / $2.09</td><td class="num">86.67% / $1.77</td><td class="num">4.25 / 7.71 / 2.16 K</td></tr>
                   <tr><td><code>OCR-RAG</code></td><td class="num">67.50% / $4.00</td><td class="num">65.83% / $3.66</td><td class="num">74.00% / $1.99</td><td class="num">82.67% / $1.88</td><td class="num">4.66 / 7.82 / 1.85 K</td></tr>
                   <tr class="row-warn"><td><code>ViDoRAG</code> <span class="lang-zh">（多 Agent）</span><span class="lang-en">(Multi-agent)</span></td><td class="num">66.25% / <span class="val-bad">$8.74</span></td><td class="num">70.00% / <span class="val-bad">$7.42</span></td><td class="num">89.33% / $2.93</td><td class="num">91.33% / $2.42</td><td class="num">3.82 / <span class="val-bad">0.25</span> / <span class="val-bad">5.23 K</span></td></tr>
@@ -606,7 +748,7 @@ def resize_to_pixel_cap(img: Image.Image, max_pixels: int = MAX_PIXELS, align: i
                 </tbody>
               </table>
             </div>
-            <div class="table-note" data-zh="读表说明：计费按官方峰值价 $0.30 / $0.006 / $1.20 每百万 Token；全部 1,680 条 Mixed-50K 预测经本地 Qwen4 复评一致率 94.3%（κ=0.830）。表中 Static-576 未缓存输入（3.06K）比 LookOnce/Zoom 少 25%–33%，且单次运行波动可达 SD 3.44 pp；在附录 F 的 3 种子等预算对照中，LookOnce (K=4) 相对插值 Static 曲线的合并差值仅为 -0.18 pp（α=960）与 +0.77 pp（α=1280）。" data-en="Note: Billed at $0.30 / $0.006 / $1.20 per 1M uncached/cached/output tokens; local Qwen4 re-grading of all 1,680 Mixed-50K predictions gives 94.3% agreement (κ=0.830). Here Static-576 uses 25%–33% fewer uncached tokens than LookOnce/Zoom on single runs (SD up to 3.44 pp); in Appendix F's 3-seed iso-token repeats, pooled K=4 deltas vs. interpolated Static are just -0.18 pp (α=960) and +0.77 pp (α=1280).">读表说明：计费按官方峰值价 $0.30 / $0.006 / $1.20 每百万 Token；全部 1,680 条 Mixed-50K 预测经本地 Qwen4 复评一致率 94.3%（κ=0.830）。表中 Static-576 未缓存输入（3.06K）比 LookOnce/Zoom 少 25%–33%，且单次运行波动可达 SD 3.44 pp；在附录 F 的 3 种子等预算对照中，LookOnce (K=4) 相对插值 Static 曲线的合并差值仅为 -0.18 pp（α=960）与 +0.77 pp（α=1280）。</div>
+            <div class="table-note" data-zh="读表说明：（1）本表中 RegionRAG 一行为早期非官方复现，低估了其真实表现，已被附录 H 的官方 RegionRet 实验修正。（2）计费按官方峰值价 $0.30 / $0.006 / $1.20 每百万 Token；全部 1,680 条 Mixed-50K 预测经本地 Qwen4 复评一致率 94.3%（κ=0.830）。（3）表中 Static-576 未缓存输入（3.06K）比 LookOnce/Zoom 少 25%–33%，且单次运行波动可达 SD 3.44 pp；在附录 F 的 3 种子等预算对照中，LookOnce (K=4) 相对插值 Static 曲线的合并差值仅为 -0.18 pp（α=960）与 +0.77 pp（α=1280）。" data-en="Note: (1) The RegionRAG row here is an early unofficial reproduction that underestimated the method and is superseded by the official RegionRet evaluation in Appendix H. (2) Billed at $0.30 / $0.006 / $1.20 per 1M uncached/cached/output tokens; local Qwen4 re-grading of all 1,680 Mixed-50K predictions gives 94.3% agreement (κ=0.830). (3) Static-576 uses 25%–33% fewer uncached tokens than LookOnce/Zoom on single runs (SD up to 3.44 pp); in Appendix F's 3-seed iso-token repeats, pooled K=4 deltas vs. interpolated Static are just -0.18 pp (α=960) and +0.77 pp (α=1280).">读表说明：（1）本表中 RegionRAG 一行为早期非官方复现，低估了其真实表现，已被附录 H 的官方 RegionRet 实验修正。（2）计费按官方峰值价 $0.30 / $0.006 / $1.20 每百万 Token；全部 1,680 条 Mixed-50K 预测经本地 Qwen4 复评一致率 94.3%（κ=0.830）。（3）表中 Static-576 未缓存输入（3.06K）比 LookOnce/Zoom 少 25%–33%，且单次运行波动可达 SD 3.44 pp；在附录 F 的 3 种子等预算对照中，LookOnce (K=4) 相对插值 Static 曲线的合并差值仅为 -0.18 pp（α=960）与 +0.77 pp（α=1280）。</div>
           </div>
         </div>
       </details>
@@ -829,6 +971,116 @@ def resize_to_pixel_cap(img: Image.Image, max_pixels: int = MAX_PIXELS, align: i
               </table>
             </div>
             <div class="table-note" data-zh="注：ColQwen2.5 按实际页面长宽比平均每页约 730 个（最高 1,024 个）128 维 FP16 向量，50,885 页占 9.25 GB HBM；FastPlaid CPU 4-bit 压缩至 2.2 GB RAM 且召回几乎无损。" data-en="Note: ColQwen2.5 averages ~730 vectors/page (up to 1,024) in 128-d FP16, taking 9.25 GB HBM for 50,885 pages; FastPlaid CPU 4-bit cuts RAM to 2.2 GB with virtually zero recall drop.">注：ColQwen2.5 按实际页面长宽比平均每页约 730 个（最高 1,024 个）128 维 FP16 向量，50,885 页占 9.25 GB HBM；FastPlaid CPU 4-bit 压缩至 2.2 GB RAM 且召回几乎无损。</div>
+          </div>
+        </div>
+      </details>
+
+      <!-- Appendix H: Official Top-Venue Codebase 540q Ablations, Paired Tests, Same-Family Dual Judge & Caveats -->
+      <details class="data-details">
+        <summary data-zh="附录 H：三篇顶会官方代码 540 题完整数据、配对检验、同家族双裁判复核与实现边界" data-en="Appendix H: Official Codebase 540q Tables (VRAG-RL, RegionRAG, DocPrune), Paired Tests, Same-Family Dual Judge &amp; Disclosures">附录 H：三篇顶会官方代码 540 题完整数据、配对检验、同家族双裁判复核与实现边界</summary>
+        <div class="details-body">
+          <div class="lang-zh">
+            <p>所有三组实验共享同一批 <strong>540 道评测题</strong>（ViDoSeek 150 + SlideVQA 150 + Mixed-50K 240），统一由本地 <code>Qwen4-35B-A3B-FP8</code> 按 1.0 / 0.5 / 0.0 评分。三组实验使用各自论文的官方基座（<code>VRAG-RL</code> 与 <code>RegionRAG</code> 为 <code>Qwen2.5-VL-7B</code>，<code>DocPrune</code> 为 <code>Qwen2-VL-7B</code>），因此仅在组内对比，不跨基座直接比绝对分数。</p>
+          </div>
+          <div class="lang-en">
+            <p>All three official-code suites run on the exact same <strong>540 queries</strong> (150 ViDoSeek + 150 SlideVQA + 240 Mixed-50K), scored locally by <code>Qwen4-35B-A3B-FP8</code> (1.0 / 0.5 / 0.0). Each suite uses its paper's own backbone (<code>Qwen2.5-VL-7B</code> for VRAG-RL and RegionRAG; <code>Qwen2-VL-7B</code> for DocPrune), so all comparisons are strictly within-suite.</p>
+          </div>
+
+          <!-- Table H1: VRAG-RL Official -->
+          <div class="table-card">
+            <div class="table-wrap">
+              <table class="data-table compact">
+                <thead>
+                  <tr>
+                    <th data-zh="H1 · VRAG-RL 官方消融（Alibaba-NLP/VRAG，540 题）" data-en="H1 · VRAG-RL Official Ablation (Alibaba-NLP/VRAG, 540q)">H1 · VRAG-RL 官方消融（Alibaba-NLP/VRAG，540 题）</th>
+                    <th class="num">Strict /<br/>Graded</th>
+                    <th class="num">ViDoSeek / SlideVQA /<br/>Mixed-50K (Strict)</th>
+                    <th class="num">Turns /<br/>BBox</th>
+                    <th class="num">Prompt<br/>Tok</th>
+                    <th class="num" data-html-zh="vs 官方 512+Crop<br/>(McNemar p)" data-html-en="vs Official 512+Crop<br/>(McNemar p)">vs 官方 512+Crop<br/>(McNemar p)</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr><td><code>Base 7B</code> NoCrop Static-512</td><td class="num">32.78 / 41.30%</td><td class="num">34.7 / 46.7 / 22.9%</td><td class="num">2.12 / 0.00</td><td class="num">2,014</td><td class="num">-27.41 pp (p&lt;1e-4)</td></tr>
+                  <tr><td><code>Base 7B</code> Official 512+Crop</td><td class="num">36.30 / 44.26%</td><td class="num">40.7 / 46.7 / 27.1%</td><td class="num">2.21 / 0.00</td><td class="num">2,354</td><td class="num">-23.89 pp (p&lt;1e-4)</td></tr>
+                  <tr><td><code>Base 7B</code> NoCrop Static-768</td><td class="num">37.04 / 45.93%</td><td class="num">40.0 / 51.3 / 26.3%</td><td class="num">2.05 / 0.00</td><td class="num">2,003</td><td class="num">-23.15 pp (p&lt;1e-4)</td></tr>
+                  <tr><td><code>VRAG-RL 7B</code> NoCrop Static-512</td><td class="num">55.93 / 62.41%</td><td class="num">72.7 / 71.3 / 35.8%</td><td class="num">3.43 / 0.00</td><td class="num">4,501</td><td class="num">-4.26 pp (p=0.0059)</td></tr>
+                  <tr><td><code>VRAG-RL 7B</code> NoCrop Static-768</td><td class="num">58.33 / 64.54%</td><td class="num">68.7 / 77.3 / 40.0%</td><td class="num">3.39 / 0.00</td><td class="num">5,463</td><td class="num">-1.85 pp (p=0.289)</td></tr>
+                  <tr class="row-highlight"><td><code>VRAG-RL 7B</code> NoCrop Static-1024</td><td class="num"><strong>60.19 / 66.67%</strong></td><td class="num">71.3 / 78.0 / 42.1%</td><td class="num">3.37 / 0.00</td><td class="num">6,479</td><td class="num"><strong>+0.00 pp (p=1.000)</strong></td></tr>
+                  <tr class="row-highlight"><td><code>VRAG-RL 7B</code> Official 512+Crop</td><td class="num"><strong>60.19 / 66.67%</strong></td><td class="num">74.0 / 77.3 / 40.8%</td><td class="num">3.76 / 1.08</td><td class="num">4,969</td><td class="num">Ref (86.5% 题裁剪)</td></tr>
+                  <tr><td><code>VRAG-RL 7B</code> OfficialPrompt 768+Crop</td><td class="num">60.74 / 67.41%</td><td class="num">74.0 / 76.0 / 42.9%</td><td class="num">3.64 / 1.02</td><td class="num">5,541</td><td class="num">+0.56 pp (p=0.788)</td></tr>
+                  <tr class="row-oracle"><td><code>Base 7B</code> 单轮 Top-4 Static-576（跨组配对）</td><td class="num"><strong>62.59 / 69.35%</strong></td><td class="num">78.7 / 79.3 / 42.1%</td><td class="num">1.00 / 0.00</td><td class="num"><strong>2,338</strong></td><td class="num">+2.41 pp (p=0.267)</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="table-note" data-zh="7B 并发压测（Mixed-50K，vLLM --enable-prefix-caching）：C=1（n=20）下官方 512+Crop 为 0.30 QPS（P95 11.1 s），NoCrop Static-512/768/1024 为 0.46 / 0.45 / 0.45 QPS（快约 1.5×）；C=32（n=70）下官方 512+Crop 为 2.23 QPS（P95 25.7 s，Peak KV 6.5%，0 抢占），NoCrop Static-512 为 2.73 QPS，Static-768 为 2.21 QPS，Static-1024 为 1.73 QPS（因无裁剪时 RL 权重多搜约 23% 页面）。另注：ViDoSeek 检索 qrels 存在 0/1 起始页码偏移，正文仅引用校验一致的 SlideVQA 召回（44.0% → 87.3%）。" data-en="7B concurrency sweep (Mixed-50K, vLLM prefix caching): at C=1 (n=20), official 512+Crop reaches 0.30 QPS (P95 11.1s) vs. 0.46/0.45/0.45 QPS for Static-512/768/1024 (~1.5×). At C=32 (n=70), official 512+Crop reaches 2.23 QPS (P95 25.7s, Peak KV 6.5%, 0 preempts) vs. 2.73 / 2.21 / 1.73 QPS for Static-512/768/1024. Note: ViDoSeek qrels have a 0/1-index page offset, so only verified SlideVQA recall (44.0% → 87.3%) is cited.">7B 并发压测（Mixed-50K，vLLM --enable-prefix-caching）：C=1（n=20）下官方 512+Crop 为 0.30 QPS（P95 11.1 s），NoCrop Static-512/768/1024 为 0.46 / 0.45 / 0.45 QPS（快约 1.5×）；C=32（n=70）下官方 512+Crop 为 2.23 QPS（P95 25.7 s，Peak KV 6.5%，0 抢占），NoCrop Static-512 为 2.73 QPS，Static-768 为 2.21 QPS，Static-1024 为 1.73 QPS（因无裁剪时 RL 权重多搜约 23% 页面）。另注：ViDoSeek 检索 qrels 存在 0/1 起始页码偏移，正文仅引用校验一致的 SlideVQA 召回（44.0% → 87.3%）。</div>
+          </div>
+
+          <!-- Table H2: RegionRAG Official RegionRet -->
+          <div class="table-card">
+            <div class="table-wrap">
+              <table class="data-table compact">
+                <thead>
+                  <tr>
+                    <th data-zh="H2 · RegionRAG 官方 RegionRet（Qwen2.5-VL-7B，Top-4，540 题）" data-en="H2 · RegionRAG Official RegionRet (Qwen2.5-VL-7B, Top-4, 540q)">H2 · RegionRAG 官方 RegionRet（Qwen2.5-VL-7B，Top-4，540 题）</th>
+                    <th class="num">Strict /<br/>Graded</th>
+                    <th class="num" data-html-zh="保留页<br/>面积比" data-html-en="Kept<br/>Area">保留页<br/>面积比</th>
+                    <th class="num">Prompt<br/>Tok</th>
+                    <th class="num">Avg<br/>ms</th>
+                    <th class="num" data-html-zh="vs Static-576<br/>(McNemar p)" data-html-en="vs Static-576<br/>(McNemar p)">vs Static-576<br/>(McNemar p)</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr><td><code>Static-256</code> (Top-4)</td><td class="num">54.44 / 62.59%</td><td class="num">100%</td><td class="num">1,101</td><td class="num">2,790</td><td class="num">-8.15 pp (p&lt;1e-4)</td></tr>
+                  <tr class="row-highlight"><td><code>Static-576</code> (Top-4)</td><td class="num"><strong>62.59 / 69.35%</strong></td><td class="num">100%</td><td class="num">2,338</td><td class="num">5,812</td><td class="num">Ref</td></tr>
+                  <tr class="row-highlight"><td><code>Static-768</code> (Top-4)</td><td class="num"><strong>64.07 / 70.93%</strong></td><td class="num">100%</td><td class="num">2,910</td><td class="num">7,313</td><td class="num">+1.48 pp (p=0.312)</td></tr>
+                  <tr><td><code>Full-Res 1280</code> (Top-4)</td><td class="num"><strong>66.48 / 72.87%</strong></td><td class="num">100%</td><td class="num">3,939</td><td class="num">10,058</td><td class="num">+3.89 pp (p=0.0065)</td></tr>
+                  <tr><td><code>RegionRet</code> bbox <code>t=0.20</code>（官方阈值）</td><td class="num">60.37 / 67.41%</td><td class="num">60%</td><td class="num">1,696</td><td class="num">4,209</td><td class="num">-2.22 pp (p=0.195)</td></tr>
+                  <tr><td><code>RegionRet</code> bbox <code>t=0.15</code>（官方阈值）</td><td class="num">60.19 / 67.13%</td><td class="num">76%</td><td class="num">1,951</td><td class="num">4,893</td><td class="num">-2.41 pp (p=0.124)</td></tr>
+                  <tr><td><code>RegionRet</code> bbox+img <code>t=0.15</code>（8 图）</td><td class="num">64.44 / 71.67%</td><td class="num">76%+全页</td><td class="num">4,203</td><td class="num">9,560</td><td class="num">+1.85 pp (vs 768: +0.37, p=0.888)</td></tr>
+                  <tr class="row-warn"><td><code>RegionRet</code> 强制紧裁剪 <code>p85</code>（非官方默认消融）</td><td class="num"><span class="val-bad">29.63 / 36.11%</span></td><td class="num">5%</td><td class="num">564</td><td class="num">1,444</td><td class="num">-32.96 pp (vs 256: -24.81, p&lt;1e-4)</td></tr>
+                  <tr><td><code>RegionRet</code> bbox+img <code>p85</code>（8 图消融）</td><td class="num">63.89 / 70.74%</td><td class="num">5%+全页</td><td class="num">2,816</td><td class="num">7,073</td><td class="num">+1.30 pp (vs 768: -0.19, p=1.000)</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="table-note" data-zh="注：官方 scripts/eval/retrieval.py 网格为 bbox_threshold ∈ [0, 0.05, 0.1, 0.15, 0.2, 0.25, 0.3]（neighbor_range=1），p85（仅保留得分前 15% patch 对应的紧凑区域）为我们补充的紧裁剪压力消融，未放入正文主论断。若用未微调的通用 ColQwen2.5-v0.2 替代 RegionRet，t=0.15 仅留 28% 面积，准确率为 41.48%（1,107 tok）。" data-en="Note: Official scripts/eval/retrieval.py sweeps bbox_threshold in [0, 0.05, 0.1, 0.15, 0.2, 0.25, 0.3] (neighbor_range=1). The p85 tight-crop (5% area) is an auxiliary stress ablation and excluded from main-body claims. Replacing RegionRet with generic ColQwen2.5-v0.2 at t=0.15 keeps 28% area and scores 41.48% (1,107 tok).">注：官方 scripts/eval/retrieval.py 网格为 bbox_threshold ∈ [0, 0.05, 0.1, 0.15, 0.2, 0.25, 0.3]（neighbor_range=1），p85（仅保留得分前 15% patch 对应的紧凑区域）为我们补充的紧裁剪压力消融，未放入正文主论断。若用未微调的通用 ColQwen2.5-v0.2 替代 RegionRet，t=0.15 仅留 28% 面积，准确率为 41.48%（1,107 tok）。</div>
+          </div>
+
+          <!-- Table H3: DocPrune Official -->
+          <div class="table-card">
+            <div class="table-wrap">
+              <table class="data-table compact">
+                <thead>
+                  <tr>
+                    <th data-zh="H3 · DocPrune 官方代码消融（Qwen2-VL-7B + ColPali-v1.2，Top-4，540 题）" data-en="H3 · DocPrune Official Code Ablation (Qwen2-VL-7B + ColPali-v1.2, Top-4, 540q)">H3 · DocPrune 官方代码消融（Qwen2-VL-7B + ColPali-v1.2，Top-4，540 题）</th>
+                    <th class="num">Strict /<br/>Graded</th>
+                    <th class="num">Post-Enc<br/>Vis Tok</th>
+                    <th class="num">Drop%<br/>Enc / Dec</th>
+                    <th class="num">Avg ms<br/>(Speedup)</th>
+                    <th class="num" data-html-zh="vs Full-Res<br/>(McNemar p)" data-html-en="vs Full-Res<br/>(McNemar p)">vs Full-Res<br/>(McNemar p)</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr><td><code>Full-Res</code> (No Pruning)</td><td class="num"><strong>61.11 / 68.98%</strong></td><td class="num">3,759</td><td class="num">0.0 / 0.0%</td><td class="num">5,926 (1.0×)</td><td class="num">Ref</td></tr>
+                  <tr class="row-oracle"><td><code>Full-Res + BTP + CTP</code>（无 QTP）</td><td class="num"><strong>60.56 / 68.43%</strong></td><td class="num">2,430</td><td class="num">33.0 / 53.7%</td><td class="num">2,969 (<strong>2.0×</strong>)</td><td class="num"><strong>-0.56 pp (p=0.749)</strong></td></tr>
+                  <tr class="row-highlight"><td><code>Static-768</code> (1 行像素上限)</td><td class="num">59.44 / 67.41%</td><td class="num">2,756</td><td class="num">0.0 / 0.0%</td><td class="num">3,367 (1.8×)</td><td class="num">-1.67 pp (p=0.078)</td></tr>
+                  <tr class="row-highlight"><td><code>Static-576</code> (1 行像素上限)</td><td class="num">58.89 / 66.39%</td><td class="num">2,169</td><td class="num">0.0 / 0.0%</td><td class="num">2,435 (2.4×)</td><td class="num">-2.22 pp (p=0.096)</td></tr>
+                  <tr class="row-oracle"><td><code>Static-768 + BTP + CTP</code>（叠加通用剪枝）</td><td class="num">58.52 / 65.09%</td><td class="num">1,857</td><td class="num">32.0 / 52.2%</td><td class="num"><strong>1,968 (3.0×)</strong></td><td class="num">-2.59 pp (vs 768: -0.93, p=0.552)</td></tr>
+                  <tr><td><code>Static-576 + BTP + CTP</code></td><td class="num">57.41 / 64.26%</td><td class="num">1,493</td><td class="num">30.9 / 50.0%</td><td class="num">1,517 (3.9×)</td><td class="num">-3.70 pp (p=0.009)</td></tr>
+                  <tr class="row-warn"><td><code>Full-Res + ColPali QTP=0.3</code> (BTP+QTP+CTP)</td><td class="num">53.52 / 61.30%</td><td class="num">2,015</td><td class="num">44.2 / 60.0%</td><td class="num">2,303 (2.6×)</td><td class="num">-7.59 pp (p&lt;1e-4)</td></tr>
+                  <tr class="row-warn"><td><code>Full-Res + ColPali QTP=0.4</code> (Table B N=4)</td><td class="num">50.00 / 57.41%</td><td class="num">1,773</td><td class="num">50.8 / 63.7%</td><td class="num">1,977 (3.0×)</td><td class="num">-11.11 pp (p&lt;1e-4)</td></tr>
+                  <tr class="row-warn"><td><code>Static-768 + ColPali QTP=0.4</code></td><td class="num">46.85 / 54.07%</td><td class="num">1,336</td><td class="num">50.9 / 62.9%</td><td class="num">1,369 (4.3×)</td><td class="num">-14.26 pp (p&lt;1e-4)</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="table-note">
+              <div class="lang-zh">
+                <strong>实现边界与核查披露：</strong>（1）官方 <code>mlvlab/DOCPRUNE</code> 补丁版 <code>transformers 4.47.1</code> 依赖 <code>flash-attn</code>；本环境使用 PyTorch SDPA，仅在 <code>Qwen2VLSdpaAttention</code> 镜像了官方 4 行 CTP 注意力钩子（经 <code>Full-Res + BTP+CTP</code> 仅差 −0.56 pp 验证工作正常），并将 <code>tokenizers</code> 版本检查放宽至 <code>&lt;0.24</code>。（2）官方 <code>QTP</code> 高斯核为 45×45，<code>reflect</code> padding 在宽屏页（网格高或宽 ≤ 22）会报错，我们仅对 ≤ 22 的图回退到 <code>replicate</code> padding。按是否触发回退分层检验：在完全未触发回退、100% 走原版路径的 <strong>348/540 题</strong>上，<code>Full-Res 55.46% → BTP+CTP 53.45% (-2.01) → QTP=0.3 48.56% (-6.90) → QTP=0.4 45.69% (-9.77 pp)</code>，说明跌幅并非由回退引起。（3）<code>ColPali-v1.2</code> 32×32 相似度矩阵映射到 Qwen2-VL 动态网格完全走官方 <code>compression.py</code> 原版双线性插值。（4）<strong>同家族双裁判复核：</strong>我们在 10 组核心配置上按库分层抽检 180 题 × 10 = <strong>1,800 条预测</strong>，用同家族第二裁判 <code>Qwen3.6-35B-A3B-FP8</code> 独立重评，总一致率 <strong>97.39%</strong>（Cohen's <code>κ = 0.9438</code>，各组 κ ∈ [0.885, 1.000]，零排序翻转）；需注明主副裁判同属 Qwen 家族。
+              </div>
+              <div class="lang-en">
+                <strong>Implementation disclosures &amp; dual-judge audit:</strong> (1) Official <code>mlvlab/DOCPRUNE</code> targets <code>flash-attn</code>; on SDPA we mirrored the 4-line CTP attention hook into <code>Qwen2VLSdpaAttention</code> (verified lossless in <code>BTP+CTP</code>, −0.56 pp) and relaxed <code>tokenizers&lt;0.24</code>. (2) Official <code>QTP</code> uses a 45×45 Gaussian kernel with <code>reflect</code> padding, which errors when grid height/width ≤ 22; we added a <code>replicate</code> fallback only for those pages. Stratifying all 540 queries shows that on the <strong>348 queries with zero fallback</strong> (100% verbatim QTP path), accuracy still drops from 55.46% to 45.69% (<code>-9.77 pp</code> at <code>QTP=0.4</code>, <code>-6.90 pp</code> at <code>QTP=0.3</code>), ruling out the fallback as the root cause. (3) <code>ColPali-v1.2</code> 32×32-to-dynamic-grid mapping uses official <code>compression.py</code> bilinear interpolation verbatim. (4) <strong>Same-family dual-judge check:</strong> Re-grading 1,800 stratified predictions (180q × 10 core arms) with <code>Qwen3.6-35B-A3B-FP8</code> yields <strong>97.39%</strong> agreement (Cohen's <code>κ = 0.9438</code>, all arms in [0.885, 1.000], zero rank flips); note both judges belong to the Qwen family.
+              </div>
+            </div>
           </div>
         </div>
       </details>
