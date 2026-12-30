@@ -377,13 +377,13 @@ def resize_to_pixel_cap(img: Image.Image, max_pixels: int = MAX_PIXELS, align: i
         <p>既然调像素只有 2 到 4 个百分点的空间，那标准视觉 RAG 剩下约 40% 的错题究竟错在哪？我们抽查了“文档找对了、证据页却漏了”的真实错例，画面非常扎心。</p>
         <p>一条问花旗 2024 年报里 Banking 和 Wealth 业绩对比的题目，排第 1 的是第 6 页的概况介绍：<em>“Citigroup is managed pursuant to five operating segments: Services, Markets, Banking, Wealth...”</em>。关键词全中，一个数字都没有。而真正放明细表的第 225 页，被排到了<strong>第 267 名</strong>。</p>
         <p>这不是个例。在找对文档却排错榜首的题目里，金融领域有 <strong>21.1%</strong>、能源领域高达 <strong>39.3%</strong> 的榜首错页都是目录页或开篇概述页。</p>
-        <p>人读 490 页财报，看到目录写着某章在第 225 页，会直接翻过去；而大多数视觉 RAG Agent 只给模型一个扁平的 <code>search(query)</code>，既不能读目录树，也不能按页号跳转。真正值得投入的，是像 <code>PageIndex</code>、<code>VISOR</code> 那样的<strong>文档结构导航</strong>，以及多向量检索在 500 万到 5,000 万页规模下的底层索引存储（光 5 万页就已经吃掉 9.25 GB 显存）。这些才是 10 倍级的问题。</p>
+        <p>人读 490 页财报，看到目录写着某章在第 225 页，会直接翻过去；而大多数视觉 RAG Agent 只给模型一个扁平的 <code>search(query)</code>，既不能读目录树，也不能按页号跳转。真正值得投入的，是 <code>PageIndex</code> 这类<strong>显式目录导航</strong>、<code>VISOR</code> 这类构建<strong>结构化证据空间</strong>的长程文档 Agent，以及多向量检索在 500 万到 5,000 万页规模下的底层索引存储（光 5 万页就已经吃掉 9.25 GB 显存）。这些才是 10 倍级的问题。</p>
       </div>
       <div class="lang-en">
         <p>If pixel allocation only has 2–4 points of headroom, where does the remaining ~40% error come from? Inspecting misses where the right PDF was found but the right page was missed makes the answer obvious.</p>
         <p>On a query comparing Banking and Wealth in Citigroup's 2024 annual report, Rank #1 was Page 6's boilerplate intro: <em>"Citigroup is managed pursuant to five operating segments: Services, Markets, Banking, Wealth..."</em> Every keyword matched, zero numbers inside. The real data table on Page 225 ranked <strong>#267</strong>.</p>
         <p>This happens constantly. Among same-document Top-1 misses, <strong>21.1%</strong> in finance and <strong>39.3%</strong> in energy are tables of contents or opening overviews.</p>
-        <p>Humans see a table of contents and jump straight to Page 225; flat visual RAG agents only expose <code>search(query)</code> with no <code>read_toc</code> or <code>goto_page</code>. The real 10× problems are <strong>document-structure navigation</strong> (as explored by <code>PageIndex</code> and <code>VISOR</code>) and scaling multi-vector index storage to 5M–50M pages (just 50K pages already consume 9.25 GB of GPU memory).</p>
+        <p>Humans see a table of contents and jump straight to Page 225; flat visual RAG agents only expose <code>search(query)</code> with no <code>read_toc</code> or <code>goto_page</code>. The real 10× problems are <strong>document-structure navigation</strong> like <code>PageIndex</code> (alongside long-horizon evidence management like <code>VISOR</code>) and scaling multi-vector index storage to 5M–50M pages (just 50K pages already consume 9.25 GB of GPU memory).</p>
       </div>
     </section>
 
