@@ -339,6 +339,44 @@ html[data-lang="zh"] strong.lang-zh { display: inline; }
   border: 1px solid var(--border);
 }
 
+.code-card {
+  background: #0f172a;
+  color: #e2e8f0;
+  border-radius: var(--radius-md);
+  margin: 18px 0 22px;
+  overflow: hidden;
+  box-shadow: var(--shadow-sm);
+}
+
+.code-card-head {
+  padding: 9px 16px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #94a3b8;
+  background: #1e293b;
+  border-bottom: 1px solid #334155;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.code-card pre {
+  margin: 0;
+  padding: 14px 16px;
+  overflow-x: auto;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 12.8px;
+  line-height: 1.6;
+}
+
+.code-card pre code {
+  background: transparent;
+  border: none;
+  padding: 0;
+  color: inherit;
+  font-size: inherit;
+}
+
 /* --- Tables --- */
 .table-card {
   background: var(--surface);
