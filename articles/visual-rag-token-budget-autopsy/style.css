@@ -181,10 +181,10 @@ html[data-lang="zh"] strong.lang-zh { display: inline; }
   margin-bottom: 26px;
 }
 
-/* --- KPI Grid --- */
+/* --- KPI Grid (3 clean cards) --- */
 .kpi-grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 14px;
 }
 
@@ -312,9 +312,10 @@ html[data-lang="zh"] strong.lang-zh { display: inline; }
 }
 
 .article-section p {
-  margin: 0 0 14px;
+  margin: 0 0 15px;
   color: var(--ink-secondary);
-  line-height: 1.78;
+  line-height: 1.82;
+  font-size: 15.6px;
 }
 
 .article-section ol,
@@ -322,7 +323,8 @@ html[data-lang="zh"] strong.lang-zh { display: inline; }
   margin: 0 0 16px;
   padding-left: 22px;
   color: var(--ink-secondary);
-  line-height: 1.76;
+  line-height: 1.8;
+  font-size: 15.5px;
 }
 
 .article-section li {
@@ -560,9 +562,26 @@ details.data-details {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
-  margin: 16px 0 22px;
+  margin: 14px 0 18px;
   box-shadow: var(--shadow-sm);
   overflow: hidden;
+}
+
+details.data-details .details-body {
+  padding: 16px 18px;
+}
+
+details.data-details .details-body > p:first-child {
+  margin-top: 0;
+}
+
+details.data-details .details-body .table-card {
+  margin: 14px 0;
+  box-shadow: none;
+}
+
+details.data-details .details-body .callout {
+  margin: 12px 0;
 }
 
 details.data-details summary {
@@ -673,7 +692,7 @@ details.data-details[open] summary {
 }
 
 @media (max-width: 820px) {
-  .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .kpi-grid { grid-template-columns: 1fr; }
   .takeaway-grid { grid-template-columns: 1fr; }
   .nav-links { display: none; }
 }

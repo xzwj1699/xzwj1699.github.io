@@ -3,14 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title data-zh="别再卷视觉 RAG 的复杂 Token 分配了：上万条轨迹加 Oracle 上界实证复盘"
-         data-en="Stop Over-Engineering Visual RAG Token Budgets: A 10,000-Trajectory &amp; Oracle Autopsy">
-    别再卷视觉 RAG 的复杂 Token 分配了：上万条轨迹加 Oracle 上界实证复盘
+  <title data-zh="视觉 RAG 别再卷 Token 分配了：+17.5 个百分点的提升，换个对照组只剩 +1.7"
+         data-en="Stop Over-Engineering Visual RAG Token Budgets: How a +17.5 pp Gain Shrinks to +1.7 pp">
+    视觉 RAG 别再卷 Token 分配了：+17.5 个百分点的提升，换个对照组只剩 +1.7
   </title>
-  <meta name="description" content="Across 10,000+ trajectories on 50,885 enterprise PDF pages, 4 benchmarks, 6 VLMs, 30 live vLLM concurrency runs, and Ground-Truth Oracles, a single one-shot resize to 576–768 tokens with append-only history matches or beats Zoom-in, region cropping, history compaction, and adaptive resolution allocation." />
+  <meta name="description" content="Across 10,000+ trajectories on 50,885 enterprise PDF pages, 4 benchmarks, 6 VLMs, 30 live vLLM concurrency runs, and resolution-allocation Oracles, uniformly resizing pages to 576–768 tokens with append-only history beats complex token-allocation schemes on the throughput-cost-accuracy tradeoff." />
   <meta property="og:type" content="article" />
-  <meta property="og:title" content="Stop Over-Engineering Visual RAG Token Budgets: A 10,000-Trajectory &amp; Oracle Autopsy" />
-  <meta property="og:description" content="Why a single one-shot resize(576–768) with append-only history matches or outperforms Zoom-in, cropping, history compaction, and adaptive resolution allocation in Visual RAG." />
+  <meta property="og:title" content="Stop Over-Engineering Visual RAG Token Budgets: How a +17.5 pp Gain Shrinks to +1.7 pp" />
+  <meta property="og:description" content="We built an adaptive resolution allocator for Visual RAG, then killed it ourselves after testing a stronger baseline and an open-book ceiling." />
   <meta property="og:url" content="https://xzwj1699.github.io/articles/visual-rag-token-budget-autopsy/" />
   <link rel="icon" type="image/svg+xml" href="../../favicon.svg" />
   <link rel="stylesheet" href="../../assets/site.css" />
@@ -27,14 +27,13 @@
         <a href="../">Articles</a>
       </div>
       <nav class="nav-links" aria-label="Section Navigation">
-        <a href="#background" data-zh="0. 背景" data-en="0. Context">0. 背景</a>
-        <a href="#zoom" data-zh="1. 并发与 Zoom" data-en="1. Serving">1. 并发与 Zoom</a>
-        <a href="#crop" data-zh="2. 裁剪与 4 基准" data-en="2. Pipelines">2. 裁剪与 4 基准</a>
-        <a href="#compaction" data-zh="3. 历史压缩" data-en="3. Compaction">3. 历史压缩</a>
-        <a href="#adaptive" data-zh="4. 自适应与多模型" data-en="4. Adaptive">4. 自适应与多模型</a>
-        <a href="#multivector" data-zh="5. 后处理证伪" data-en="5. Reranking">5. 后处理证伪</a>
-        <a href="#bottlenecks" data-zh="6. 真瓶颈" data-en="6. Bottlenecks">6. 真瓶颈</a>
-        <a href="#takeaways" data-zh="7. 小结" data-en="7. Closing">7. 小结</a>
+        <a href="#story" data-zh="1. 起因" data-en="1. Hook">1. 起因</a>
+        <a href="#reversal" data-zh="2. 反转" data-en="2. Reversal">2. 反转</a>
+        <a href="#tradeoff" data-zh="3. 算总账" data-en="3. Tradeoffs">3. 算总账</a>
+        <a href="#ceiling" data-zh="4. 天花板" data-en="4. Ceiling">4. 天花板</a>
+        <a href="#recipe" data-zh="5. 怎么配" data-en="5. Setup">5. 怎么配</a>
+        <a href="#bottleneck" data-zh="6. 真瓶颈" data-en="6. Real Wall">6. 真瓶颈</a>
+        <a href="#appendix" data-zh="附录数据" data-en="Appendix">附录数据</a>
       </nav>
       <div class="nav-actions">
         <div class="lang-toggle" role="group" aria-label="Language Switch">
@@ -50,1149 +49,794 @@
   <section class="hero">
     <div class="container">
       <div class="eyebrow"
-           data-zh="实证复盘 · 2026-12-30 · Visual RAG &amp; Serving"
-           data-en="Empirical Post-Mortem · 2026-12-30 · Visual RAG &amp; Serving">
-        实证复盘 · 2026-12-30 · Visual RAG &amp; Serving
+           data-zh="实证复盘 · 2026-12-30 · Visual RAG"
+           data-en="Empirical Post-Mortem · 2026-12-30 · Visual RAG">
+        实证复盘 · 2026-12-30 · Visual RAG
       </div>
-      <h1 data-zh="别再卷视觉 RAG 的复杂 Token 分配了：上万条轨迹加 Oracle 上界，我们把 5 类主流做法（包括自己的）全测了一遍"
-          data-en="Stop Over-Engineering Visual RAG Token Budgets: Testing 5 Paradigms (Including Ours) Across 10,000+ Trajectories and Oracles">
-        别再卷视觉 RAG 的复杂 Token 分配了：上万条轨迹加 Oracle 上界，我们把 5 类主流做法（包括自己的）全测了一遍
+      <h1 data-zh="视觉 RAG 别再卷 Token 分配了：+17.5 个百分点的提升，换个对照组只剩 +1.7"
+          data-en="Stop Over-Engineering Visual RAG Token Budgets: How a +17.5 pp Gain Shrinks to +1.7 pp">
+        视觉 RAG 别再卷 Token 分配了：+17.5 个百分点的提升，换个对照组只剩 +1.7
       </h1>
       <p class="hero-sub"
-         data-zh="在 2026 年的动态分辨率 VLM 上，每页进入上下文前统一 resize 到 576–768 tokens，并配合只追加不修改的对话历史。这一极简基线在吞吐、成本与精度的权衡上打平或超过了几乎所有复杂视觉 Token 分配方案；即便是拿标准答案作弊的分辨率分配 Oracle，点估计也只高出 2.4–4.4 pp。"
-         data-en="On modern 2026 dynamic-resolution VLMs, uniformly resizing every retrieved page to 576–768 tokens once before entry with strictly append-only history matches or outperforms Zoom-in, region cropping, history compaction, and adaptive resolution allocation on the throughput-cost-accuracy tradeoff. Even a resolution-allocation Oracle adds only 2.4–4.4 pp in point estimates.">
-        在 2026 年的动态分辨率 VLM 上，每页进入上下文前统一 resize 到 576–768 tokens，并配合只追加不修改的对话历史。这一极简基线在吞吐、成本与精度的权衡上打平或超过了几乎所有复杂视觉 Token 分配方案；即便是拿标准答案作弊的分辨率分配 Oracle，点估计也只高出 2.4–4.4 pp。
+         data-zh="在 5 万页文档、6 个主流模型上跑了上万条真实轨迹后，我们亲手毙掉了自己折腾了好几周的自适应分辨率方案。在吞吐、成本与精度的综合权衡上，每页统一缩到 576–768 token，加上只追加不修改的对话历史，就已经够了。"
+         data-en="After running 10,000+ real trajectories across 50,885 PDF pages and 6 VLMs, we killed our own adaptive-resolution prototype. On the throughput-cost-accuracy tradeoff, resizing every page to 576–768 tokens with strictly append-only history is already enough.">
+        在 5 万页文档、6 个主流模型上跑了上万条真实轨迹后，我们亲手毙掉了自己折腾了好几周的自适应分辨率方案。在吞吐、成本与精度的综合权衡上，每页统一缩到 576–768 token，加上只追加不修改的对话历史，就已经够了。
       </p>
-      <div class="meta-strip">
-        <span data-zh="📚 4 大基准 · 50,885 页（ViDoRe v3 8 领域 + ViDoSeek + SlideVQA + 25K 干扰页）"
-              data-en="📚 4 Benchmarks · 50,885 pages (8 ViDoRe v3 domains + ViDoSeek + SlideVQA + 25K distractors)">
-          📚 4 大基准 · 50,885 页（ViDoRe v3 8 领域 + ViDoSeek + SlideVQA + 25K 干扰页）
-        </span>
-        <span data-zh="🧪 10,000+ 轨迹 · 闭源 API + 开源 H20 vLLM · 30 组并发压测 · 双裁判一致性 94.3%–97.1%"
-              data-en="🧪 10,000+ trajectories · DeepSeek API + H20 vLLM · 30 concurrency runs · 94.3%–97.1% dual-judge agreement">
-          🧪 10,000+ 轨迹 · 闭源 API + 开源 H20 vLLM · 30 组并发压测 · 双裁判一致性 94.3%–97.1%
-        </span>
-      </div>
 
       <div class="kpi-grid">
         <div class="kpi-card">
-          <div class="kpi-label" data-zh="Static-576 并发吞吐（C=32，相对原图）" data-en="Static-576 Throughput (C=32 vs Full-Res)">Static-576 并发吞吐（C=32，相对原图）</div>
-          <div class="kpi-value">21.1×<small data-zh="对比原图（比 Zoom-in 快 5.5×；C=1 为 2.3×）" data-en="vs. Full-Res (5.5× vs. Zoom; 2.3× at C=1)">对比原图（比 Zoom-in 快 5.5×；C=1 为 2.3×）</small></div>
-          <p class="kpi-desc" data-zh="0.358 QPS / 68.9% Prefix 命中率 / 0 次抢占，对比原图 0.017 QPS 与 Zoom 0.065 QPS"
-             data-en="0.358 QPS / 68.9% prefix hit / 0 preemptions vs. 0.017 QPS full-res and 0.065 QPS zoom-in">
-            0.358 QPS / 68.9% Prefix 命中率 / 0 次抢占，对比原图 0.017 QPS 与 Zoom 0.065 QPS
+          <div class="kpi-label" data-zh="换个合理对照组后的缩水" data-en="After Adding a Fair Baseline">换个合理对照组后的缩水</div>
+          <div class="kpi-value">+17.5 → +1.7<small data-zh="个百分点" data-en="percentage points">个百分点</small></div>
+          <p class="kpi-desc" data-zh="同样总预算，只要把对照组换成“少看几页、每页看清楚”，自适应的大幅涨点几乎清零"
+             data-en="At the exact same budget, simply reading fewer pages clearly erases almost the entire adaptive gain">
+            同样总预算，只要把对照组换成“少看几页、每页看清楚”，自适应的大幅涨点几乎清零
           </p>
         </div>
         <div class="kpi-card teal">
-          <div class="kpi-label" data-zh="单轮 B=3,072：自适应 vs 最优静态" data-en="Single-Turn B=3,072: Adapt vs Static">单轮 B=3,072：自适应 vs 最优静态</div>
-          <div class="kpi-value">+1.67 pp<small>95% CI [-2.9, +6.7], p = 0.62</small></div>
-          <p class="kpi-desc" data-zh="对比同 K=16 虚高 +17.5 pp，但对比 Static(K=4, 768) 缩水至 +1.67 pp"
-             data-en="+17.5 pp over same-K=16 uniform, but shrinks to +1.67 pp vs. Static(K=4, 768)">
-            对比同 K=16 虚高 +17.5 pp，但对比 Static(K=4, 768) 缩水至 +1.67 pp
+          <div class="kpi-label" data-zh="统一缩放的高并发吞吐" data-en="High-Concurrency Throughput">统一缩放的高并发吞吐</div>
+          <div class="kpi-value">21.1×<small data-zh="相对原图，比 Zoom-in 快 5.5 倍" data-en="vs. Full-Res, 5.5× faster than Zoom-in">相对原图，比 Zoom-in 快 5.5 倍</small></div>
+          <p class="kpi-desc" data-zh="高并发下保住历史缓存不被打穿，不重复存图、不抢占显存"
+             data-en="Keeps KV prefix caching intact under concurrency with zero duplicate images or preemptions">
+            高并发下保住历史缓存不被打穿，不重复存图、不抢占显存
           </p>
         </div>
         <div class="kpi-card purple">
-          <div class="kpi-label" data-zh="分辨率分配 Oracle 上界（Top-16 内）" data-en="Resolution-Allocation Oracle (in Top-16)">分辨率分配 Oracle 上界（Top-16 内）</div>
-          <div class="kpi-value">+2.4–4.4 pp<small data-zh="点估计 +2.45 / +2.50 / +4.41 pp" data-en="Point est. +2.45 / +2.50 / +4.41 pp">点估计 +2.45 / +2.50 / +4.41 pp</small></div>
-          <p class="kpi-desc" data-zh="在已召回页内用标准答案分配预算甚至剔除全部干扰页，相对最优静态截断的天花板也仅此而已"
-             data-en="Even with gold labels inside recalled Top-16 pages (or dropping all distractors), headroom over static caps is only 2.4–4.4 pp">
-            在已召回页内用标准答案分配预算甚至剔除全部干扰页，相对最优静态截断的天花板也仅此而已
-          </p>
-        </div>
-        <div class="kpi-card amber">
-          <div class="kpi-label" data-zh="3 种子重复噪声 &amp; Thinking 抵消" data-en="3-Seed Noise &amp; Thinking Offset">3 种子重复噪声 &amp; Thinking 抵消</div>
-          <div class="kpi-value">±3.4 pp<small data-zh="紧预算反而多吐 120–195 思考 token" data-en="Tight caps add +120–195 thinking tok">紧预算反而多吐 120–195 思考 token</small></div>
-          <p class="kpi-desc" data-zh="160 题单次运行 SD 高达 3.44 pp；Qwen4/3.6 压到 448 tok 反而增加思考生成量"
-             data-en="Single-run SD reaches 3.44 pp on 160q; squeezing Qwen4/3.6 to 448 tok increases thinking tokens">
-            160 题单次运行 SD 高达 3.44 pp；Qwen4/3.6 压到 448 tok 反而增加思考生成量
+          <div class="kpi-label" data-zh="“开卷考试”分分辨率的上限" data-en="Open-Book Allocation Ceiling">“开卷考试”分分辨率的上限</div>
+          <div class="kpi-value">+2.4–4.4<small data-zh="个百分点（标准差就达 3.4）" data-en="pp ceiling (single-run SD is 3.4 pp)">个百分点（标准差就达 3.4）</small></div>
+          <p class="kpi-desc" data-zh="哪怕提前知道哪几页是答案页、甚至删掉所有干扰页，调分辨率能挖的空间也就这么大"
+             data-en="Even knowing the gold pages upfront or deleting all distractors leaves only a few points of headroom">
+            哪怕提前知道哪几页是答案页、甚至删掉所有干扰页，调分辨率能挖的空间也就这么大
           </p>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- Main Content -->
+  <!-- Main Story (Layered: punchy prose + 2 clean figures; all 13 tables & stats live in collapsible Appendix) -->
   <main class="container article-body">
 
-    <!-- TL;DR -->
-    <div class="tldr-box">
-      <div class="tldr-label">TL;DR</div>
-      <div class="lang-zh">
-        <p>为了压低 Agentic Visual RAG 的视觉 Token 开销，近两年的工作大致沿五条路线展开：先看缩略图再 Zoom、页面局部裁剪、事后压缩历史页、自适应分辨率分配、多向量后处理重排。我们花了几周，在 50,885 页文档语料、4 个主流基准和 6 个 VLM（涵盖商业 API 与本地 H20 vLLM）上跑了超过 <strong>10,000 条真实轨迹</strong>，补上了完整的 30 组 vLLM 高并发压测、3 种子重复实验、480 题严格隔离验证集和分辨率分配 Oracle 上界，连我们自己原本打算做的一个改进方案（<code>LookOnce</code>）也一起放上了测试台。结果在吞吐、成本与精度的综合权衡上，五条路线没有一条站得住，我们自己的也不例外。</p>
-        <p><strong>结论很直接：在 2026 年的动态分辨率 VLM 上，每页进入上下文前统一 <code>resize</code> 到 <code>576–768</code> tokens，并配合只追加、不修改的对话历史（详见第 7 节代码与选型）。这套极简做法就能在综合权衡上打平甚至明显超过几乎所有复杂方法；即便只看点估计，在已召回页内用标准答案作弊的分辨率分配 Oracle 也只比最优静态截断高 2.4–4.4 个百分点（<code>+2.45 / +2.50 / +4.41 pp</code>）。</strong></p>
-      </div>
-      <div class="lang-en">
-        <p>To curb visual token overhead in Agentic Visual RAG, recent literature has focused on five paradigms: coarse-to-fine zoom-in, intra-page region cropping, post-hoc history compaction, adaptive per-page resolution allocation, and training-free multi-vector reranking. Over several weeks, we ran <strong>10,000+ real trajectories</strong> across 4 benchmarks, a 50,885-page corpus, and 6 VLMs (commercial API + H20 vLLM), adding 30 live steady-state concurrency sweeps, 3-seed repeats, a 480-query disjoint holdout, and resolution-allocation Oracles. We put our own adaptive-resolution prototype (<code>LookOnce</code>) on the exact same test bench. On the throughput-cost-accuracy tradeoff, none of the five paradigms held up, ours included.</p>
-        <p><strong>Bottom line: on modern 2026 dynamic-resolution VLMs, uniformly resizing every page to <code>576–768</code> tokens once before VLM encoding with strictly append-only history (code and cap guidance in Section 7) matches or outperforms almost every complex method. Even looking at point estimates, a resolution-allocation Oracle using ground-truth labels inside recalled pages adds only 2.4–4.4 pp (<code>+2.45 / +2.50 / +4.41 pp</code>).</strong></p>
-      </div>
-    </div>
-
-    <!-- Section 0 -->
-    <section id="background" class="article-section">
-      <div class="section-kicker">00 · Context</div>
-      <h2 data-zh="0. 背景：一套看起来很合理的动机" data-en="0. Background: A Seemingly Airtight Motivation">0. 背景：一套看起来很合理的动机</h2>
+    <!-- Section 1: Hook -->
+    <section id="story" class="article-section">
+      <div class="section-kicker">01 · The Detour</div>
+      <h2 data-zh="1. 我们花了几周做了一个看起来很聪明的方案，最后亲手把它毙了" data-en="1. We Spent Weeks Building a Clever Allocator, Then Killed It Ourselves">1. 我们花了几周做了一个看起来很聪明的方案，最后亲手把它毙了</h2>
 
       <div class="lang-zh">
-        <p>过去两年，视觉文档 RAG 的论文几乎共享同一条逻辑链：</p>
-        <ol>
-          <li>传统 OCR 管线会破坏表格、公式和版面，所以干脆把 PDF 页面当作图片，用多向量检索召回，再交给 VLM 阅读；</li>
-          <li>可一张高清 PDF 页面在动态分辨率 VLM 里通常要占 <code>1,500–2,000</code> 个视觉 Token，多页拼接或多轮搜索很快就会撑爆上下文窗口和 GPU KV Cache；</li>
-          <li>于是社区陆续提出了各种解法：由粗到细的 Zoom 或选择性展开、区域裁剪、视觉 Token 剪枝，也包括<strong>我们自己原本想做的一个改进方案 <code>LookOnce</code></strong>。当时的想法很朴素：多向量检索既然已经算出了每个查询词与每个图像 patch 的匹配矩阵，何不直接复用这份信号，在页面进入 VLM 之前一次性分好分辨率：重要页给高清，无关页给低清，同时保住 Prefix Cache。</li>
-        </ol>
-        <p>下表列出沿这条逻辑链做下来的 7 篇直接相关论文，外加我们自己：</p>
+        <p>做视觉文档 RAG 的人，几乎都遇到过同一个头疼事：把 PDF 页面直接当图片喂给多模态大模型，效果比传统 OCR 好得多，但一张高清页面动辄吃掉 1,500 到 2,000 个视觉 token，多搜几轮上下文和显存就爆了。</p>
+        <p>围绕这个问题，这两年冒出了一大堆精妙解法：先看低清再局部放大、只切相关区域、事后压缩历史页、按页面重要度动态分分辨率。光过去一年，沿这条线发出来的就有 NeurIPS 的 <code>VRAG-RL</code>、EMNLP 的 <code>Doc-REFRAG</code>、AAAI 的 <code>RegionRAG</code>、CVPR 的 <code>DocPrune</code>，以及好几篇最新的预印本。</p>
+        <p>我们自己也沿着这个思路折腾了好几周，做了一个叫 <code>LookOnce</code> 的自适应方案：反正多向量检索已经算好了每个词和每个图像块的匹配矩阵，直接拿它给重要页分高分辨率、无关页分低分辨率，进模型前一次定死，不破坏缓存。</p>
+        <p>想法听起来滴水不漏。直到我们老老实实补齐强对照组、多种子重复、高并发压测和“开卷考试”上界，把 5 万页语料、6 个主流模型、超过 10,000 条真实轨迹全部跑透之后，才发现事情反转了：<strong>在吞吐、成本与精度的综合权衡上，这些复杂方案算总账都不划算，包括我们自己的。</strong></p>
       </div>
       <div class="lang-en">
-        <p>Over the past two years, visual document RAG papers have shared almost the exact same motivation:</p>
-        <ol>
-          <li>Traditional OCR pipelines break tables, formulas, and spatial layouts, so modern systems retrieve PDF pages as images using multi-vector retrievers and feed them directly to VLMs.</li>
-          <li>Each high-resolution page consumes <code>1,500–2,000</code> visual tokens in dynamic-resolution VLMs, quickly exhausting context windows and GPU KV caches across multiple pages or search turns.</li>
-          <li>This spawned a wave of token-efficiency schemes: coarse-to-fine zoom or selective expansion, region cropping, document token pruning, and <strong>our own proposed improvement, <code>LookOnce</code></strong>. Our idea looked clean: since multi-vector retrieval already computes query-token-to-patch match matrices, repurpose them to set each page's resolution once before VLM encoding, giving high resolution to key pages and low resolution to distractors while preserving prefix caching.</li>
-        </ol>
-        <p>Below are 7 directly aligned papers following this exact full chain, alongside our own prototype:</p>
+        <p>Anyone building visual document RAG hits the same wall: feeding PDF pages as images beats brittle OCR pipelines, but a single high-res page eats 1,500–2,000 visual tokens, blowing up context windows and GPU memory within a few turns.</p>
+        <p>Over the past year, a wave of clever fixes emerged, spanning coarse-to-fine zoom-in, region cropping, history compaction, and adaptive resolution allocation, including top-venue papers such as <code>VRAG-RL</code> (NeurIPS), <code>Doc-REFRAG</code> (EMNLP), <code>RegionRAG</code> (AAAI), and <code>DocPrune</code> (CVPR).</p>
+        <p>We spent weeks building our own version called <code>LookOnce</code>: reuse the multi-vector retriever's patch match matrix to give important pages high resolution and distractor pages low resolution once before entering the VLM, keeping KV prefix caching intact.</p>
+        <p>It sounded airtight. Then we added the strong baselines, multi-seed repeats, live concurrency sweeps, and open-book ceilings across 50,885 PDF pages, 6 VLMs, and 10,000+ trajectories. On the combined throughput-cost-accuracy tradeoff, none of these complex schemes paid off, ours included.</p>
       </div>
-
-      <div class="table-card">
-        <div class="table-wrap">
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th data-zh="代表论文" data-en="Paper">代表论文</th>
-                <th data-zh="发表状态" data-en="Venue / Status">发表状态</th>
-                <th data-zh="Pipeline 形态" data-en="Pipeline / Harness">Pipeline 形态</th>
-                <th data-zh="核心做法" data-en="Core Mechanism">核心做法</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td><strong>VRAG-RL</strong></td>
-                <td><span class="venue-pill">NeurIPS 2025</span></td>
-                <td data-zh="多轮 Agent，仅 search 与 crop/scale" data-en="Multi-turn agent (search + crop/scale only)">多轮 Agent，仅 search 与 crop/scale</td>
-                <td data-zh="在 ViDoSeek、SlideVQA、MMLongBench 上用 RL 训练模型先看低清、再裁剪缩放" data-en="RL-trained coarse-to-fine crop and scaling actions on ViDoSeek, SlideVQA, and MMLongBench">在 ViDoSeek、SlideVQA、MMLongBench 上用 RL 训练模型先看低清、再裁剪缩放</td>
-              </tr>
-              <tr>
-                <td><strong>Doc-REFRAG</strong></td>
-                <td><span class="venue-pill">EMNLP 2026 Main</span></td>
-                <td data-zh="单轮 Top-K 管线" data-en="Single-turn Top-K pipeline">单轮 Top-K 管线</td>
-                <td data-zh="将检索页压成粗粒度视觉块，再用轻量 RL 选择性展开高相关区域" data-en="Compresses retrieved pages into coarse visual chunks and uses a lightweight RL selector to expand key chunks">将检索页压成粗粒度视觉块，再用轻量 RL 选择性展开高相关区域</td>
-              </tr>
-              <tr>
-                <td><strong>RegionRAG</strong></td>
-                <td><span class="venue-pill">AAAI 2026</span></td>
-                <td data-zh="单轮区域级 Top-K 管线" data-en="Single-turn region Top-K">单轮区域级 Top-K 管线</td>
-                <td data-zh="认为整页视觉 Token 冗余过高，改为检索并裁剪语义区域输入 VLM" data-en="Replaces whole-page retrieval with cropped semantic regions to reduce background visual token redundancy">认为整页视觉 Token 冗余过高，改为检索并裁剪语义区域输入 VLM</td>
-              </tr>
-              <tr>
-                <td><strong>DocPrune</strong></td>
-                <td><span class="venue-pill">CVPR 2026</span></td>
-                <td data-zh="单轮 Top-K 管线，基于 M3DocRAG" data-en="Single-turn Top-K (M3DocRAG)">单轮 Top-K 管线，基于 M3DocRAG</td>
-                <td data-zh="面向长文档 VQA 与文档 RAG，无需训练，剪掉检索页中的背景与问题无关 Token" data-en="Training-free pruning of background and query-irrelevant visual tokens for long-document VQA and RAG">面向长文档 VQA 与文档 RAG，无需训练，剪掉检索页中的背景与问题无关 Token</td>
-              </tr>
-              <tr>
-                <td><strong>MV-VisRAG</strong></td>
-                <td><span class="venue-pill arxiv">arXiv:2611.27542</span></td>
-                <td data-zh="单轮区域级多向量 Top-K" data-en="Single-turn region multi-vector Top-K">单轮区域级多向量 Top-K</td>
-                <td data-zh="结合多向量晚交互检索与区域级视觉 RAG，生成前用晚交互分数删减冗余 Token" data-en="Combines region-level multi-vector late interaction to trim redundant visual tokens before generation">结合多向量晚交互检索与区域级视觉 RAG，生成前用晚交互分数删减冗余 Token</td>
-              </tr>
-              <tr>
-                <td><strong>FocusVTC</strong></td>
-                <td><span class="venue-pill arxiv">arXiv 2026.09</span></td>
-                <td data-zh="单文档低 DPI 渲染加局部放大" data-en="Single-doc low-DPI + local zoom">单文档低 DPI 渲染加局部放大</td>
-                <td data-zh="先用低 DPI 做全局概览，再对相关区域自适应提高分辨率" data-en="Low-DPI global overview paired with adaptive high-DPI enhancement on relevant text regions">先用低 DPI 做全局概览，再对相关区域自适应提高分辨率</td>
-              </tr>
-              <tr>
-                <td><strong>ViRGo</strong></td>
-                <td><span class="venue-pill arxiv">arXiv 2026.06</span></td>
-                <td data-zh="单轮自适应路由管线" data-en="Single-turn adaptive routing">单轮自适应路由管线</td>
-                <td data-zh="针对 Visual RAG 中分辨率与上下文的权衡，动态路由到全局看图或局部放大" data-en="Training-free routing between global perception and local patch/attention retrieval in Visual RAG">针对 Visual RAG 中分辨率与上下文的权衡，动态路由到全局看图或局部放大</td>
-              </tr>
-              <tr class="row-highlight">
-                <td><strong>LookOnce</strong></td>
-                <td><span class="venue-pill self" data-zh="自研方案，主动止损" data-en="In-house prototype">自研方案，主动止损</span></td>
-                <td data-zh="多轮 Agent 加单轮全包络实测" data-en="Multi-turn agent + single-turn envelope">多轮 Agent 加单轮全包络实测</td>
-                <td data-zh="直接利用多向量信号，在进入上下文前一次性为每页分配高低分辨率" data-en="Repurposes multi-vector signals to allocate per-page resolution once before VLM encoding">直接利用多向量信号，在进入上下文前一次性为每页分配高低分辨率</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      <div class="lang-zh">
-        <p>其中 4 篇已发表于 NeurIPS、EMNLP、CVPR、AAAI 等一线会议，另外 3 篇是 2026 年的最新 arXiv 预印本。值得注意的是，这 7 篇里有 5 篇只是单轮 <code>Top-K</code> 管线；唯一的多轮文档 RAG Agent <code>VRAG-RL</code> 也只有 <code>search</code> 和 <code>crop/scale</code> 两个动作。没有一篇具备目录导航或按页跳转的能力。</p>
-        <p><strong>评测范围说明：</strong>本文并非逐一跑完上述 7 篇论文的官方仓库，而是在同一套 OpenAI Agents 框架与统一检索器下，对这 5 类代表性范式做了可控复现与对照（包括 <code>Reactive-Zoom</code>、<code>RegionRAG</code> 式裁剪与端到端复现、<code>ViDoRAG</code> 多 Agent、<code>InPlace-Uniform</code> 历史压缩、<code>OCR-RAG</code>、<code>SV-HNSW</code> 以及我们自己的 <code>LookOnce</code>）。另需说明，<code>DocPrune</code> 属于 VLM 模型内部的视觉 Token 剪枝，与输入侧的页面缩放相互正交，本文未直接评测白盒内部剪枝。</p>
-        <p>当我们补齐这些论文普遍缺失的强基线之后，结论彻底反转。这些基线包括：对齐真实 Token 预算的静态均匀上限 <code>Static-Uniform</code>、单轮 <code>(K, cap)</code> 完整截断包络、<code>C = 1 → 32</code> 稳态 vLLM 并发压测，以及已召回页内的分辨率分配 Oracle 上界。</p>
-      </div>
-      <div class="lang-en">
-        <p>Four of these seven papers are already published at top venues (NeurIPS, EMNLP, CVPR, AAAI), alongside three recent 2026 arXiv preprints. Notably, five are strictly single-turn <code>Top-K</code> pipelines, and the sole multi-turn document RAG agent (<code>VRAG-RL</code>) only exposes <code>search</code> and <code>crop/scale</code>; none support table-of-contents navigation or jumping to page numbers.</p>
-        <p><strong>Scope &amp; reproduction note:</strong> Rather than running all seven papers' official repositories verbatim, we evaluate controlled implementations of the five paradigms under one unified OpenAI Agents harness and fixed retriever (<code>Reactive-Zoom</code>, <code>RegionRAG</code>-style cropping and end-to-end replication, <code>ViDoRAG</code> multi-agent, <code>InPlace-Uniform</code> compaction, <code>OCR-RAG</code>, <code>SV-HNSW</code>, and our own <code>LookOnce</code>). Note also that <code>DocPrune</code> performs internal VLM token pruning orthogonal to input resizing and is not directly benchmarked here.</p>
-        <p>Once we added the strong baselines consistently missing from these evaluations (token-matched <code>Static-Uniform</code> caps, the full single-turn <code>(K, cap)</code> truncation envelope, live <code>C = 1 → 32</code> steady-state vLLM concurrency sweeps, and resolution-allocation Oracles), the entire picture inverted.</p>
-      </div>
-
-      <details class="data-details">
-        <summary data-zh="展开查看：全文实验总览表、Mixed-50K 语料构成与核心术语速查" data-en="Expand: Full Experiment Overview, Mixed-50K Corpus Composition &amp; Metric Glossary">展开查看：全文实验总览表、Mixed-50K 语料构成与核心术语速查</summary>
-        <div class="table-wrap">
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th data-zh="所在章节" data-en="Section">所在章节</th>
-                <th data-zh="模型与引擎" data-en="Model / Engine">模型与引擎</th>
-                <th data-zh="评测集与样本量" data-en="Benchmark &amp; n">评测集与样本量</th>
-                <th data-zh="交互形态 / K" data-en="Turns / K">交互形态 / K</th>
-                <th data-zh="评分裁判" data-en="Judge">评分裁判</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr><td>§1 并发压测</td><td><code>Qwen3-VL-32B-FP8</code> (vLLM, H20)</td><td>Mixed-50K (<code>n=70</code> × 30 组)</td><td>多轮 T≤5, K=2</td><td>系统指标 (QPS/P95/KV)</td></tr>
-              <tr><td>§2 页内裁剪</td><td><code>Qwen3-VL-32B-FP8</code> (vLLM, H20)</td><td>Mixed-50K 独立验证集 (<code>n=120</code>)</td><td>多轮 T≤5, K=2</td><td>本地 <code>Qwen4-35B-A3B</code></td></tr>
-              <tr><td>§2 4 基准大表</td><td><code>DeepSeek-Flash</code> (API)</td><td>ViDoRe v3(160) / Mixed-50K(240) / ViDoSeek(150) / SlideVQA(150)</td><td>多轮 T≤5, K=2</td><td><code>DeepSeek-Chat</code> (Qwen4 复评 94.3%)</td></tr>
-              <tr><td>§4 单轮包络/Oracle</td><td><code>Qwen3-VL-32B-FP8</code> (vLLM, H20)</td><td>Mixed-50K 测试集 (<code>n=240</code>)</td><td>单轮, K∈{2..16}</td><td>本地 <code>Qwen4-35B-A3B</code></td></tr>
-              <tr><td>§4 3 种子重复</td><td><code>DeepSeek-Flash</code> (API)</td><td>Mixed-50K(240) + ViDoRe v3(160), ×3 次</td><td>多轮 T≤5, K=2/4</td><td><code>DeepSeek-Chat</code></td></tr>
-              <tr><td>§4 跨架构 &amp; 480q</td><td><code>Qwen3-VL</code> / <code>Qwen4</code> / <code>Qwen3.6</code></td><td>Mixed-50K 480q 隔离集 / 240q 测试集</td><td>多轮 T≤5, K=2</td><td>本地 <code>Qwen4-35B-A3B</code></td></tr>
-              <tr><td>§5 &amp; §6 离线检索</td><td>ColQwen2.5 / FastPlaid / HNSW</td><td>1,000q (Set-MaxSim) / 1,200q (8 域) / 896q (50K 索引)</td><td>离线纯检索</td><td>金标页 qrels 召回指标</td></tr>
-            </tbody>
-          </table>
-        </div>
-        <div class="table-note">
-          <div class="lang-zh">
-            <strong>Mixed-50K 语料构成：</strong>将 <code>ViDoRe v3</code>（8 领域，19,252 页）、<code>ViDoSeek</code>（5,349 页）、<code>SlideVQA</code>（1,284 页）与 25,000 页 ColPali 干扰文档合并为统一 <strong>50,885 页</strong>混合库；从中按领域分层抽取 240 题测试集、120 题独立验证集及 480 题零重叠隔离集。<br/>
-            <strong>核心指标与符号：</strong><code>Strict / Graded Acc</code> 为裁判打分（严格正确 1.0，部分正确 0.5，错误 0.0；Strict 仅计 1.0，Graded 计均值）；<code>Unc / Cac / Out</code> 分别为单题平均未缓存输入、命中缓存输入与输出 Token（单位 K）；<code>Peak KV</code> 为压测期间 vLLM KV Cache 峰值占用率，<code>Preempt</code> 为显存满触发的请求抢占/重算次数；<code>R@K</code> 为前 K 页平均页级召回率，<code>Cov@4 / Full@4</code> 为前 4 页集齐全部证据页的比例，<code>Any@4</code> 为至少命中 1 页的比例；<code>α</code> 为自适应分配器的每页目标预算基准，<code>I_k = K·π_k·r_k</code> 中 <code>π_k</code> 为候选页在 Top-N 里的相对得分份额、<code>r_k</code> 为相对语料背景的置信裕度，<code>δ_k</code> 为第 5 节评估的 patch 激活熵；“水填充”指按重要度在预算内分分辨率并截断上下限，“静态截断包络”指固定总预算 <code>B</code> 下扫描所有 <code>K × cap = B</code> 均匀组合得到的性能曲线。
-          </div>
-          <div class="lang-en">
-            <strong>Mixed-50K Corpus:</strong> Merges <code>ViDoRe v3</code> (8 domains, 19,252 pages), <code>ViDoSeek</code> (5,349 pages), <code>SlideVQA</code> (1,284 pages), and 25,000 ColPali distractor pages into a single <strong>50,885-page</strong> index, with stratified 240q test, 120q dev, and 480q zero-overlap holdout splits.<br/>
-            <strong>Glossary:</strong> <code>Strict / Graded Acc</code> scores answers as 1.0 / 0.5 / 0.0 (Strict counts 1.0 only; Graded averages all scores); <code>Unc / Cac / Out</code> denote mean uncached input, cached input, and output tokens per query (in K); <code>Peak KV</code> and <code>Preempt</code> track vLLM peak KV-cache utilization and memory-pressure preemptions; <code>R@K</code> is page recall at K, <code>Cov@4 / Full@4</code> is full-evidence coverage in Top-4, <code>Any@4</code> is hitting ≥1 gold page; <code>α</code> is the adaptive allocator's per-page scale, <code>π_k</code> is normalized Top-N score share, <code>r_k</code> is corpus-margin confidence, and <code>δ_k</code> is patch activation entropy (Section 5).
-          </div>
-        </div>
-      </details>
     </section>
 
-    <!-- Section 1: Zoom-in & 30-run Concurrency -->
-    <section id="zoom" class="article-section">
-      <div class="section-kicker">01 · Coarse-to-Fine Zoom-In &amp; Serving Scalability</div>
-      <h2 data-zh="1. 先看缩略图再 Zoom-in：并发吞吐慢 4.1×–5.5×" data-en="1. Coarse-to-Fine Zoom-In: 4.1×–5.5× Slower Under Real Concurrency">1. 先看缩略图再 Zoom-in：并发吞吐慢 4.1×–5.5×</h2>
+    <!-- Section 2: Reversal -->
+    <section id="reversal" class="article-section">
+      <div class="section-kicker">02 · The Reversal</div>
+      <h2 data-zh="2. 反转：+17.5 个百分点的涨点，换个对照组只剩 +1.7" data-en="2. The Reversal: +17.5 pp Shrinks to +1.7 pp Against a Fair Baseline">2. 反转：+17.5 个百分点的涨点，换个对照组只剩 +1.7</h2>
 
       <div class="lang-zh">
-        <p>先划清适用范围。<code>DeepEyes</code>（ICLR 2026）和 <code>Pixel Reasoner</code>（NeurIPS 2025）主要在 <code>V*Bench</code> 上评测，任务是在 4K 自然街景单图中定位极小目标。这类场景下，整图缩到 512px 后目标在物理上就已无法辨认，用 RL 训练模型框选放大是合理的专用方案。</p>
-        <p>问题出在把“先低清预览、再 Zoom 放大”的范式照搬到多页文档 Visual RAG 上，例如 <code>VRAG-RL</code>、<code>FocusVTC</code>、<code>ViRGo</code>。一来，这类评测常把 RL 多轮改写查询带来的召回提升和 Zoom 裁剪缩放的收益打包在一起，再去和较弱的 Vanilla RAG 比，很少单独对照“同样多轮检索、但固定 <code>Static-576/768</code>、不做 Zoom”的强基线；二来，它们几乎都不测高并发 Serving 下的吞吐和 Prefix Cache 开销。</p>
-        <p>我们在单张 NVIDIA H20 上用生产级 vLLM 跑了完整的 <strong>30 组稳态并发扫描</strong>：6 种策略 × 5 档并发 <code>C ∈ {1, 4, 8, 16, 32}</code>，开启 Prefix Caching，显存上限统一设为 <code>gpu-memory-utilization = 0.78</code>，50,885 页混合语料，模型 <code>Qwen3-VL-32B-FP8</code>，每组 <code>n = 70</code> 条查询（每题最多 <code>T = 5</code> 轮串行搜索与推理，P95 延迟包含完整多轮执行与高并发排队时间，<code>C = 32</code> 下约连续跑满两轮并发波次）：</p>
+        <p>很多自适应分辨率方案之所以能跑出惊艳的涨点，靠的是一个很容易被忽略的对照组陷阱：先固定塞进去 16 页，再把总预算均匀摊给这 16 页。</p>
+        <p>在总预算固定为 3,072 token 时，16 页平分下来每页只剩 192 token，文字直接糊成马赛克，准确率暴跌到 <strong>36.7%</strong>。这时候只要用自适应算法把前几页拉清晰，成绩立刻跳到 <strong>54.2%</strong>，账面上足足涨了 <strong>17.5 个百分点</strong>。</p>
+        <p>可只要换一个再朴素不过的对照组：<strong>同样 3,072 token，少看几页，但每页看清楚</strong>，只看排最前的 4 页、每页给足 768 token。结果静态基线直接拿到 <strong>52.5%</strong>，那 17.5 个百分点的巨大优势瞬间缩水成 <strong>1.7 个百分点</strong>。</p>
       </div>
       <div class="lang-en">
-        <p>First, let's draw a fair scope boundary. <code>DeepEyes</code> (ICLR 2026) and <code>Pixel Reasoner</code> (NeurIPS 2025) target <code>V*Bench</code>: locating tiny 15×15 px objects inside 4K natural photos. Resizing such images to 512px destroys the target physically, so RL-trained cropping is well motivated for that specific task.</p>
-        <p>The breakdown happens when coarse-to-fine zoom-in is ported to multi-page document Visual RAG (<code>VRAG-RL</code>, <code>FocusVTC</code>, <code>ViRGo</code>). First, evaluations routinely bundle multi-turn RL query-rewriting gains with zoom-in gains against weak vanilla RAG, rarely isolating an equal-retrieval <code>Static-576/768</code> baseline without zoom. Second, almost none measure real serving throughput or prefix-cache behavior under concurrency.</p>
-        <p>We ran a full <strong>30-point steady-state concurrency sweep</strong> on a single NVIDIA H20 running live vLLM with prefix caching and a unified <code>gpu-memory-utilization = 0.78</code> across 6 policies × <code>C ∈ {1, 4, 8, 16, 32}</code> on <code>Qwen3-VL-32B-FP8</code> (<code>n = 70</code> queries per run, up to <code>T = 5</code> serial search/reasoning turns per query; P95 latency includes full multi-turn execution and queueing across ~2.2 concurrency waves at <code>C = 32</code>):</p>
+        <p>Many adaptive-resolution gains come from a subtle baseline trap: fix a large page count like 16 pages, then spread a small total budget evenly across all 16.</p>
+        <p>At a fixed 3,072-token budget, spreading evenly leaves 192 tokens per page. Text turns unreadable and accuracy collapses to <strong>36.7%</strong>. Adaptive allocation restores top pages and jumps to <strong>54.2%</strong>, an eye-catching <strong>+17.5 percentage points</strong>.</p>
+        <p>Now test the simplest alternative at the exact same 3,072-token budget: <strong>read fewer pages, but read each page clearly</strong> (top 4 pages at 768 tokens each). That trivial static cap immediately hits <strong>52.5%</strong>, shrinking the +17.5-point leap down to just <strong>+1.7 points</strong>.</p>
       </div>
 
-      <!-- Inline SVG Chart 1: 3-Panel Concurrency Scaling C=1..32 -->
+      <!-- Simplified Figure 1: Mobile-friendly 3-point Reversal Chart -->
       <div class="chart-card">
-        <div class="chart-title" data-zh="图 1：Qwen3-VL-32B 30 组稳态并发扩展曲线（C = 1 → 32，n = 70，统一 0.78 KV 池）" data-en="Figure 1: 30-Point Steady-State Concurrency Scaling on Qwen3-VL-32B (C = 1 → 32, n = 70, Unified 0.78 KV Pool)">图 1：Qwen3-VL-32B 30 组稳态并发扩展曲线（C = 1 → 32，n = 70，统一 0.78 KV 池）</div>
-        <div class="chart-sub" data-zh="左：端到端吞吐 QPS；中：vLLM 系统 Prefix Cache 命中率；右：P95 尾延迟（对数坐标）。Full-Res 在 C=8 崩盘，Reactive-Zoom 在 C=32 崩盘，Static-576 线性扩展到 0.358 QPS" data-en="Left: Throughput (QPS); Center: System Prefix Cache Hit Rate; Right: P95 Tail Latency (log scale). Full-Res collapses by C=8, Reactive-Zoom collapses at C=32, while Static-576 scales cleanly to 0.358 QPS">左：端到端吞吐 QPS；中：vLLM 系统 Prefix Cache 命中率；右：P95 尾延迟（对数坐标）。Full-Res 在 C=8 崩盘，Reactive-Zoom 在 C=32 崩盘，Static-576 线性扩展到 0.358 QPS</div>
-        <svg class="chart-svg" viewBox="0 0 860 286" role="img" aria-label="3-panel concurrency scaling curves from C=1 to C=32">
-          <!-- Legend top bar -->
-          <g font-size="11" font-weight="600">
-            <line x1="65"  y1="14" x2="83"  y2="14" stroke="#2563eb" stroke-width="2.6"/><text x="88"  y="18" fill="#1e40af">Static-576</text>
-            <line x1="175" y1="14" x2="193" y2="14" stroke="#0d9488" stroke-width="2.4"/><text x="198" y="18" fill="#0f766e">Static-768</text>
-            <line x1="285" y1="14" x2="303" y2="14" stroke="#7c3aed" stroke-width="2.2" stroke-dasharray="4 2"/><text x="308" y="18" fill="#6d28d9">LookOnce</text>
-            <line x1="395" y1="14" x2="413" y2="14" stroke="#64748b" stroke-width="2" stroke-dasharray="2 2"/><text x="418" y="18" fill="#475569">InPlace-Uniform</text>
-            <line x1="538" y1="14" x2="556" y2="14" stroke="#d97706" stroke-width="2.4"/><text x="561" y="18" fill="#b45309">Reactive-Zoom</text>
-            <line x1="678" y1="14" x2="696" y2="14" stroke="#dc2626" stroke-width="2.4"/><text x="701" y="18" fill="#b91c1c">Full-Resolution</text>
+        <div class="chart-title" data-zh="图 1：同样 3,072 token 总预算，换个对照组后的真实差距" data-en="Figure 1: Same 3,072-Token Budget, Completely Different Story">图 1：同样 3,072 token 总预算，换个对照组后的真实差距</div>
+        <div class="chart-sub" data-zh="蓝线：少看几页但每页看清楚（静态均匀缩放）；右侧三点：固定 16 页均匀压缩 vs 自适应 vs 开卷考试" data-en="Blue curve: reading fewer pages clearly (static uniform caps); Right: fixed-16 uniform vs. adaptive vs. open-book ceiling">蓝线：少看几页但每页看清楚（静态均匀缩放）；右侧三点：固定 16 页均匀压缩 vs 自适应 vs 开卷考试</div>
+        <svg class="chart-svg" viewBox="0 0 760 290" role="img" aria-label="Same 3072-token budget comparison showing +17.5 pp illusion collapsing to +1.7 pp">
+          <!-- Grid -->
+          <line x1="72" y1="215" x2="715" y2="215" stroke="#e2e8f0" stroke-width="1"/>
+          <line x1="72" y1="172" x2="715" y2="172" stroke="#e2e8f0" stroke-width="1"/>
+          <line x1="72" y1="130" x2="715" y2="130" stroke="#e2e8f0" stroke-width="1"/>
+          <line x1="72" y1="88"  x2="715" y2="88"  stroke="#e2e8f0" stroke-width="1"/>
+          <line x1="72" y1="45"  x2="715" y2="45"  stroke="#e2e8f0" stroke-width="1"/>
+          <line x1="72" y1="26"  x2="72"  y2="236" stroke="#cbd5e1" stroke-width="1.2"/>
+          <line x1="72" y1="236" x2="715" y2="236" stroke="#cbd5e1" stroke-width="1.2"/>
+
+          <text x="64" y="219" font-size="11.5" fill="#64748b" text-anchor="end">35%</text>
+          <text x="64" y="176" font-size="11.5" fill="#64748b" text-anchor="end">40%</text>
+          <text x="64" y="134" font-size="11.5" fill="#64748b" text-anchor="end">45%</text>
+          <text x="64" y="92"  font-size="11.5" fill="#64748b" text-anchor="end">50%</text>
+          <text x="64" y="49"  font-size="11.5" fill="#64748b" text-anchor="end">55%</text>
+
+          <!-- Dashed peak line at 52.5% (y=66.5) -->
+          <line x1="72" y1="66" x2="715" y2="66" stroke="#2563eb" stroke-width="1.4" stroke-dasharray="6 4" opacity="0.65"/>
+
+          <!-- Static curve: K=2(51.7->73), K=3(52.5->66), K=4(52.5->66), K=6(50.4->84), K=8(48.8->98), K=12(41.3->162), K=16(36.7->201) -->
+          <polyline fill="none" stroke="#2563eb" stroke-width="2.8"
+                    points="120,73 205,66 295,66 395,84 490,98 585,162 675,201"/>
+          <circle cx="120" cy="73"  r="4" fill="#93c5fd"/>
+          <circle cx="205" cy="66"  r="4.5" fill="#2563eb"/>
+          <circle cx="295" cy="66"  r="7" fill="#2563eb" stroke="#ffffff" stroke-width="2"/>
+          <circle cx="395" cy="84"  r="4" fill="#93c5fd"/>
+          <circle cx="490" cy="98"  r="4" fill="#93c5fd"/>
+          <circle cx="585" cy="162" r="4" fill="#93c5fd"/>
+          <circle cx="675" cy="201" r="6.5" fill="#dc2626" stroke="#ffffff" stroke-width="1.8"/>
+
+          <!-- Key Label 1: Static K=4 (52.5%) -->
+          <rect x="194" y="28" width="202" height="24" rx="6" fill="#eff6ff" stroke="#bfdbfe"/>
+          <text x="295" y="44" font-size="12" font-weight="700" fill="#1d4ed8" text-anchor="middle">Static 4 页 × 768 tok：52.5%</text>
+
+          <!-- Key Label 2: Static K=16 (36.7%) -->
+          <text x="668" y="222" font-size="12" font-weight="700" fill="#b91c1c" text-anchor="end">16 页均匀压缩：36.7%</text>
+
+          <!-- Vertical illusion arrow -->
+          <line x1="675" y1="193" x2="675" y2="62" stroke="#d97706" stroke-width="2" stroke-dasharray="4 3"/>
+          <text x="664" y="132" font-size="12.5" font-weight="700" fill="#b45309" text-anchor="end">虚高 +17.5 分</text>
+          <text x="664" y="149" font-size="11.5" fill="#475569" text-anchor="end">对比 4 页静态只剩 +1.7 分</text>
+
+          <!-- Key Label 3: Adaptive & Oracle -->
+          <rect x="669" y="46" width="12" height="12" rx="2.5" fill="#7c3aed"/>
+          <text x="658" y="56" font-size="12" font-weight="700" fill="#6d28d9" text-anchor="end">自适应 16 页：54.2%</text>
+
+          <polygon points="675,31 682,43 668,43" fill="#0d9488"/>
+          <text x="658" y="39" font-size="12" font-weight="700" fill="#0f766e" text-anchor="end">开卷考试（Oracle）：55.0%</text>
+
+          <!-- X axis labels -->
+          <text x="120" y="256" font-size="11.5" fill="#64748b" text-anchor="middle">2 页</text>
+          <text x="205" y="256" font-size="11.5" fill="#64748b" text-anchor="middle">3 页</text>
+          <text x="295" y="256" font-size="12"   font-weight="700" fill="#1d4ed8" text-anchor="middle">4 页</text>
+          <text x="295" y="272" font-size="10.5" fill="#1d4ed8" text-anchor="middle">768 tok/页</text>
+          <text x="395" y="256" font-size="11.5" fill="#64748b" text-anchor="middle">6 页</text>
+          <text x="490" y="256" font-size="11.5" fill="#64748b" text-anchor="middle">8 页</text>
+          <text x="585" y="256" font-size="11.5" fill="#64748b" text-anchor="middle">12 页</text>
+          <text x="675" y="256" font-size="12"   font-weight="700" fill="#b91c1c" text-anchor="middle">16 页</text>
+          <text x="675" y="272" font-size="10.5" fill="#b91c1c" text-anchor="middle">192 tok/页</text>
+        </svg>
+      </div>
+
+      <div class="lang-zh">
+        <p>而且，只看单次跑分特别容易把运气当成创新。我们把同一套自适应配置在 <code>ViDoRe v3</code> 上连续跑了三次，准确率分别是 <strong>80.0%、73.1%、76.3%</strong>，单次波动标准差就高达 <strong>3.4 个百分点</strong>。</p>
+        <p>把预算砍半到 1,536 token、或者换成多轮搜索并做 3 次重复实验，结果一模一样：自适应和统一静态缩放几乎重合。即便在我们最严格的 480 题隔离测试集上，自适应也只高出约 <strong>2.8 个百分点</strong>，正好落在后面“开卷考试”测出来的极窄天花板里。</p>
+      </div>
+      <div class="lang-en">
+        <p>Single runs also make luck look like progress. Running the exact same adaptive config three times on <code>ViDoRe v3</code> gave <strong>80.0%, 73.1%, and 76.3%</strong>, a run-to-run SD of <strong>3.4 percentage points</strong>.</p>
+        <p>Cutting the budget in half to 1,536 tokens, or moving to multi-turn search with 3-run repeats, tells the same story: adaptive allocation sits right on top of simple static caps. Even on our cleanest 480-query disjoint holdout, it gains about <strong>+2.8 percentage points</strong>, sitting squarely inside the tight open-book ceiling below.</p>
+      </div>
+    </section>
+
+    <!-- Section 3: Tradeoffs -->
+    <section id="tradeoff" class="article-section">
+      <div class="section-kicker">03 · Counting the Full Bill</div>
+      <h2 data-zh="3. Zoom、裁剪、压缩历史：算总账为什么都不划算？" data-en="3. Zoom-In, Cropping, and History Compaction: Why None Pay Off">3. Zoom、裁剪、压缩历史：算总账为什么都不划算？</h2>
+
+      <div class="lang-zh">
+        <p>把其他三类常见路线拉到同一套生产环境里测完，每一条都有致命短板：</p>
+        <ul>
+          <li><strong>先低清再 Zoom（如 <code>VRAG-RL</code> 范式）：</strong>为了不让历史缓存失效，低清预览图不能删，放大后的高清图只能往后追加，同一页在显存里占两份。高并发下显存很快爆满并触发反复重算，吞吐比 <code>Static-576</code> 慢了 <strong>5.5 倍</strong>，而它账面上的单次精度差异仍落在预算差距与单次波动范围内。</li>
+          <li><strong>页面局部裁剪（如 <code>RegionRAG</code> 范式）：</strong>检索热力图盯的是问题里的关键词，不是真正放数字的单元格和表头单位。一剪就把表格结构切碎，<code>RegionRAG</code> 在 5 万页混合库上准确率直接跌到 <strong>49.6%</strong>；哪怕同时送一张低清全页再拼一张高清裁剪图，准确率照样掉 6.7 到 8.3 个百分点，累计输入还反涨了 18% 到 27%。</li>
+          <li><strong>事后压缩历史或拆多 Agent（如 <code>ViDoRAG</code> 范式）：</strong>只要改动之前轮次的图片、或者切换不同角色的提示词，推理引擎的历史缓存就会立刻失效，每轮都得从头重算。事后压缩历史页让缓存命中率从 <strong>68.9% 跌到 37.2%</strong>，并发吞吐只剩 83%，API 费用贵出 11% 到 17%，精度整体也没有优势；多 Agent 角色切换更是把 API 账单直接翻倍。</li>
+        </ul>
+      </div>
+      <div class="lang-en">
+        <p>Putting the other three popular paradigms onto the exact same production harness exposes a clear flaw in each:</p>
+        <ul>
+          <li><strong>Coarse-to-fine zoom-in:</strong> Keeping cache intact forces both the blurry preview and the zoomed crop to sit in GPU memory. Under concurrency, KV memory fills and thrashes, making zoom-in <strong>5.5× slower</strong> than <code>Static-576</code> while its single-run accuracy edge stays within budget and single-run variance.</li>
+          <li><strong>Intra-page region cropping:</strong> Heatmaps highlight query keywords rather than answer cells, headers, or units. Cropping shatters tables, dragging <code>RegionRAG</code> down to <strong>49.6%</strong> on our 50K-page corpus; pairing a coarse overview with a high-res crop still drops accuracy by 6.7–8.3 points while inflating prompt tokens by 18%–27%.</li>
+          <li><strong>History compaction &amp; multi-agent switching:</strong> Editing past images or switching agent prompts breaks KV caching, forcing the engine to recompute from scratch every turn. Compacting history drops cache hit rate from <strong>68.9% to 37.2%</strong>, leaves throughput at 83%, costs 11%–17% more on APIs, and offers no overall accuracy advantage; multi-agent switching doubles API bills outright.</li>
+        </ul>
+      </div>
+
+      <!-- Simplified Figure 2: Clean 2-Panel Concurrency SVG (Mobile-friendly) -->
+      <div class="chart-card">
+        <div class="chart-title" data-zh="图 2：vLLM 并发压测下的吞吐与历史缓存命中率（Qwen3-VL-32B，gpu-memory-utilization = 0.78）" data-en="Figure 2: Live vLLM Throughput &amp; Prefix Cache Hit Rate (Qwen3-VL-32B, gpu-memory-utilization = 0.78)">图 2：vLLM 并发压测下的吞吐与历史缓存命中率（Qwen3-VL-32B，gpu-memory-utilization = 0.78）</div>
+        <div class="chart-sub" data-zh="并发从 1 升到 32：原图在 C=8 崩盘，Zoom-in 在 C=32 崩盘，事后压缩历史全程缓存腰斩，只有静态缩放一路线性扩展" data-en="From C=1 to C=32: Full-Res collapses by C=8, Zoom-in collapses at C=32, history compaction halves cache hits, while Static-576 scales cleanly">并发从 1 升到 32：原图在 C=8 崩盘，Zoom-in 在 C=32 崩盘，事后压缩历史全程缓存腰斩，只有静态缩放一路线性扩展</div>
+        <svg class="chart-svg" viewBox="0 0 760 280" role="img" aria-label="2-panel concurrency throughput and cache hit rate curves from C=1 to C=32">
+          <!-- Legend -->
+          <g font-size="11.5" font-weight="600">
+            <line x1="56"  y1="15" x2="76"  y2="15" stroke="#2563eb" stroke-width="2.8"/><text x="82"  y="19" fill="#1e40af">Static-576</text>
+            <line x1="178" y1="15" x2="198" y2="15" stroke="#0d9488" stroke-width="2.4"/><text x="204" y="19" fill="#0f766e">Static-768</text>
+            <line x1="300" y1="15" x2="320" y2="15" stroke="#64748b" stroke-width="2.2" stroke-dasharray="3 2"/><text x="326" y="19" fill="#475569">事后压缩历史</text>
+            <line x1="448" y1="15" x2="468" y2="15" stroke="#d97706" stroke-width="2.6"/><text x="474" y="19" fill="#b45309">Zoom-in</text>
+            <line x1="564" y1="15" x2="584" y2="15" stroke="#dc2626" stroke-width="2.6"/><text x="590" y="19" fill="#b91c1c">原图输入</text>
           </g>
 
-          <!-- PANEL A: QPS (x: 48..268, y: 42..232; y range 0..0.40 -> 475px/QPS; x ticks C=1,4,8,16,32 at 60,110,160,210,260) -->
-          <text x="160" y="37" font-size="11.5" font-weight="700" fill="#0f172a" text-anchor="middle">(a) Throughput (QPS ↑)</text>
-          <line x1="48" y1="42" x2="48" y2="232" stroke="#cbd5e1" stroke-width="1"/>
-          <line x1="48" y1="232" x2="268" y2="232" stroke="#cbd5e1" stroke-width="1"/>
-          <line x1="48" y1="184.5" x2="268" y2="184.5" stroke="#e2e8f0" stroke-width="1"/>
-          <line x1="48" y1="137"   x2="268" y2="137"   stroke="#e2e8f0" stroke-width="1"/>
-          <line x1="48" y1="89.5"  x2="268" y2="89.5"  stroke="#e2e8f0" stroke-width="1"/>
-          <text x="43" y="235" font-size="10" fill="#64748b" text-anchor="end">0.0</text>
-          <text x="43" y="188" font-size="10" fill="#64748b" text-anchor="end">0.1</text>
-          <text x="43" y="140" font-size="10" fill="#64748b" text-anchor="end">0.2</text>
-          <text x="43" y="93"  font-size="10" fill="#64748b" text-anchor="end">0.3</text>
-          <text x="43" y="48"  font-size="10" fill="#64748b" text-anchor="end">0.4</text>
-          <!-- Static-576: 0.069, 0.187, 0.260, 0.320, 0.358 -->
-          <polyline fill="none" stroke="#2563eb" stroke-width="2.6" points="60,199 110,143 160,108 210,80 260,62"/>
-          <!-- Static-768: 0.065, 0.165, 0.232, 0.269, 0.268 -->
-          <polyline fill="none" stroke="#0d9488" stroke-width="2.3" points="60,201 110,154 160,122 210,104 260,105"/>
-          <!-- LookOnce: 0.065, 0.181, 0.220, 0.274, 0.266 -->
-          <polyline fill="none" stroke="#7c3aed" stroke-width="2.1" stroke-dasharray="4 2" points="60,201 110,146 160,127 210,102 260,106"/>
-          <!-- InPlace: 0.059, 0.170, 0.222, 0.242, 0.297 -->
-          <polyline fill="none" stroke="#64748b" stroke-width="1.9" stroke-dasharray="2 2" points="60,204 110,151 160,126 210,117 260,91"/>
-          <!-- Zoom: 0.060, 0.123, 0.139, 0.154, 0.065 -->
-          <polyline fill="none" stroke="#d97706" stroke-width="2.4" points="60,203 110,174 160,166 210,159 260,201"/>
-          <!-- Full: 0.030, 0.042, 0.029, 0.022, 0.017 -->
-          <polyline fill="none" stroke="#dc2626" stroke-width="2.4" points="60,218 110,212 160,218 210,222 260,224"/>
-          <circle cx="260" cy="62" r="3.5" fill="#2563eb"/><text x="256" y="54" font-size="10" font-weight="700" fill="#1e40af" text-anchor="end">0.358</text>
-          <circle cx="260" cy="201" r="3.5" fill="#d97706"/><text x="256" y="195" font-size="10" font-weight="700" fill="#b45309" text-anchor="end">0.065</text>
-          <circle cx="260" cy="224" r="3.5" fill="#dc2626"/><text x="256" y="218" font-size="9.5" font-weight="700" fill="#b91c1c" text-anchor="end">0.017</text>
-          <text x="60" y="247" font-size="10" fill="#64748b" text-anchor="middle">1</text>
-          <text x="110" y="247" font-size="10" fill="#64748b" text-anchor="middle">4</text>
-          <text x="160" y="247" font-size="10" fill="#64748b" text-anchor="middle">8</text>
-          <text x="210" y="247" font-size="10" fill="#64748b" text-anchor="middle">16</text>
-          <text x="260" y="247" font-size="10" fill="#64748b" text-anchor="middle">32</text>
-          <text x="160" y="264" font-size="10.5" fill="#475569" text-anchor="middle">Concurrency C</text>
+          <!-- Panel A: QPS (x: 56..346, y: 44..228; 0..0.40 -> 460px/QPS; x ticks: 72,137,202,267,332) -->
+          <text x="202" y="39" font-size="12.5" font-weight="700" fill="#0f172a" text-anchor="middle">并发吞吐 QPS（越高越好）</text>
+          <line x1="56" y1="44" x2="56" y2="228" stroke="#cbd5e1" stroke-width="1.2"/>
+          <line x1="56" y1="228" x2="346" y2="228" stroke="#cbd5e1" stroke-width="1.2"/>
+          <line x1="56" y1="182" x2="346" y2="182" stroke="#e2e8f0" stroke-width="1"/>
+          <line x1="56" y1="136" x2="346" y2="136" stroke="#e2e8f0" stroke-width="1"/>
+          <line x1="56" y1="90"  x2="346" y2="90"  stroke="#e2e8f0" stroke-width="1"/>
+          <text x="49" y="232" font-size="11" fill="#64748b" text-anchor="end">0.0</text>
+          <text x="49" y="186" font-size="11" fill="#64748b" text-anchor="end">0.1</text>
+          <text x="49" y="140" font-size="11" fill="#64748b" text-anchor="end">0.2</text>
+          <text x="49" y="94"  font-size="11" fill="#64748b" text-anchor="end">0.3</text>
+          <text x="49" y="50"  font-size="11" fill="#64748b" text-anchor="end">0.4</text>
 
-          <!-- PANEL B: Prefix Hit Rate (x: 338..558, y: 42..232; y range 0..80% -> 2.375px/%; x ticks 350,400,450,500,550) -->
-          <text x="450" y="37" font-size="11.5" font-weight="700" fill="#0f172a" text-anchor="middle">(b) Prefix Cache Hit Rate (% ↑)</text>
-          <line x1="338" y1="42" x2="338" y2="232" stroke="#cbd5e1" stroke-width="1"/>
-          <line x1="338" y1="232" x2="558" y2="232" stroke="#cbd5e1" stroke-width="1"/>
-          <line x1="338" y1="184.5" x2="558" y2="184.5" stroke="#e2e8f0" stroke-width="1"/>
-          <line x1="338" y1="137"   x2="558" y2="137"   stroke="#e2e8f0" stroke-width="1"/>
-          <line x1="338" y1="89.5"  x2="558" y2="89.5"  stroke="#e2e8f0" stroke-width="1"/>
-          <text x="333" y="235" font-size="10" fill="#64748b" text-anchor="end">0%</text>
-          <text x="333" y="188" font-size="10" fill="#64748b" text-anchor="end">20%</text>
-          <text x="333" y="140" font-size="10" fill="#64748b" text-anchor="end">40%</text>
-          <text x="333" y="93"  font-size="10" fill="#64748b" text-anchor="end">60%</text>
-          <text x="333" y="48"  font-size="10" fill="#64748b" text-anchor="end">80%</text>
-          <!-- Static-576: 68.2, 68.7, 68.7, 68.9, 68.9 -->
-          <polyline fill="none" stroke="#2563eb" stroke-width="2.6" points="350,70 400,69 450,69 500,68 550,68"/>
-          <!-- Static-768: 68.3, 68.0, 67.6, 67.8, 58.9 -->
-          <polyline fill="none" stroke="#0d9488" stroke-width="2.3" points="350,70 400,71 450,71 500,71 550,92"/>
-          <!-- LookOnce: 68.7, 68.8, 68.8, 69.2, 61.9 -->
-          <polyline fill="none" stroke="#7c3aed" stroke-width="2.1" stroke-dasharray="4 2" points="350,69 400,69 450,69 500,68 550,85"/>
-          <!-- InPlace: 37.2, 37.5, 37.5, 37.5, 37.2 -->
-          <polyline fill="none" stroke="#64748b" stroke-width="1.9" stroke-dasharray="2 2" points="350,144 400,143 450,143 500,143 550,144"/>
-          <!-- Zoom: 73.8, 71.6, 72.0, 66.0, 18.2 -->
-          <polyline fill="none" stroke="#d97706" stroke-width="2.4" points="350,57 400,62 450,61 500,75 550,189"/>
-          <!-- Full: 64.8, 65.0, 36.1, 5.3, 3.3 -->
-          <polyline fill="none" stroke="#dc2626" stroke-width="2.4" points="350,78 400,78 450,146 500,219 550,224"/>
-          <circle cx="550" cy="68" r="3.5" fill="#2563eb"/><text x="546" y="61" font-size="10" font-weight="700" fill="#1e40af" text-anchor="end">68.9%</text>
-          <circle cx="550" cy="189" r="3.5" fill="#d97706"/><text x="544" y="184" font-size="10" font-weight="700" fill="#b45309" text-anchor="end">18.2%</text>
-          <circle cx="550" cy="224" r="3.5" fill="#dc2626"/><text x="544" y="219" font-size="9.5" font-weight="700" fill="#b91c1c" text-anchor="end">3.3%</text>
-          <text x="350" y="247" font-size="10" fill="#64748b" text-anchor="middle">1</text>
-          <text x="400" y="247" font-size="10" fill="#64748b" text-anchor="middle">4</text>
-          <text x="450" y="247" font-size="10" fill="#64748b" text-anchor="middle">8</text>
-          <text x="500" y="247" font-size="10" fill="#64748b" text-anchor="middle">16</text>
-          <text x="550" y="247" font-size="10" fill="#64748b" text-anchor="middle">32</text>
-          <text x="450" y="264" font-size="10.5" fill="#475569" text-anchor="middle">Concurrency C</text>
+          <polyline fill="none" stroke="#2563eb" stroke-width="3" points="72,196 137,142 202,108 267,81 332,63"/>
+          <polyline fill="none" stroke="#0d9488" stroke-width="2.4" points="72,198 137,152 202,121 267,104 332,105"/>
+          <polyline fill="none" stroke="#64748b" stroke-width="2.2" stroke-dasharray="3 2" points="72,201 137,150 202,126 267,117 332,91"/>
+          <polyline fill="none" stroke="#d97706" stroke-width="2.6" points="72,200 137,171 202,164 267,157 332,198"/>
+          <polyline fill="none" stroke="#dc2626" stroke-width="2.6" points="72,214 137,209 202,215 267,218 332,220"/>
 
-          <!-- PANEL C: P95 Latency log10(s) (x: 628..848, y: 42..232; log10 range 1.3 (20s) to 3.6 (4000s) -> span 2.3 -> 82.61px/dec; x ticks 640,690,740,790,840) -->
-          <text x="740" y="37" font-size="11.5" font-weight="700" fill="#0f172a" text-anchor="middle">(c) P95 Tail Latency (s, log ↓)</text>
-          <line x1="628" y1="42" x2="628" y2="232" stroke="#cbd5e1" stroke-width="1"/>
-          <line x1="628" y1="232" x2="848" y2="232" stroke="#cbd5e1" stroke-width="1"/>
-          <!-- y ticks: 30s (log=1.477 -> 217), 100s (log=2.0 -> 174), 300s (log=2.477 -> 135), 1000s (log=3.0 -> 92), 3000s (log=3.477 -> 52) -->
-          <line x1="628" y1="174" x2="848" y2="174" stroke="#e2e8f0" stroke-width="1"/>
-          <line x1="628" y1="92"  x2="848" y2="92"  stroke="#e2e8f0" stroke-width="1"/>
-          <line x1="628" y1="52"  x2="848" y2="52"  stroke="#e2e8f0" stroke-width="1"/>
-          <text x="623" y="220" font-size="10" fill="#64748b" text-anchor="end">30s</text>
-          <text x="623" y="178" font-size="10" fill="#64748b" text-anchor="end">100s</text>
-          <text x="623" y="96"  font-size="10" fill="#64748b" text-anchor="end">1000s</text>
-          <text x="623" y="56"  font-size="10" fill="#64748b" text-anchor="end">3000s</text>
-          <!-- Full: 70.7(187), 201.4(149), 663.8(106), 1254.2(83), 3218.7(50) -->
-          <polyline fill="none" stroke="#dc2626" stroke-width="2.4" points="640,187 690,149 740,106 790,83 840,50"/>
-          <!-- Zoom: 50.3(199), 86.8(179), 130.7(165), 251.8(141), 897.1(95) -->
-          <polyline fill="none" stroke="#d97706" stroke-width="2.4" points="640,199 690,179 740,165 790,141 840,95"/>
-          <!-- Static-768: 26.7(222), 46.0(202), 67.2(189), 112.0(170), 205.3(148) -->
-          <polyline fill="none" stroke="#0d9488" stroke-width="2.3" points="640,222 690,202 740,189 790,170 840,148"/>
-          <!-- LookOnce: 28.1(220), 39.4(208), 71.8(186), 109.9(171), 217.4(146) -->
-          <polyline fill="none" stroke="#7c3aed" stroke-width="2.1" stroke-dasharray="4 2" points="640,220 690,208 740,186 790,171 840,146"/>
-          <!-- Static-576: 30.3(217), 42.6(205), 56.6(195), 94.1(176), 166.0(156) -->
-          <polyline fill="none" stroke="#2563eb" stroke-width="2.6" points="640,217 690,205 740,195 790,176 840,156"/>
-          <circle cx="840" cy="50"  r="3.5" fill="#dc2626"/><text x="834" y="47"  font-size="9.5" font-weight="700" fill="#b91c1c" text-anchor="end">3,219s</text>
-          <circle cx="840" cy="95"  r="3.5" fill="#d97706"/><text x="834" y="90"  font-size="10"  font-weight="700" fill="#b45309" text-anchor="end">897s</text>
-          <circle cx="840" cy="156" r="3.5" fill="#2563eb"/><text x="834" y="170" font-size="10"  font-weight="700" fill="#1e40af" text-anchor="end">166s</text>
-          <text x="640" y="247" font-size="10" fill="#64748b" text-anchor="middle">1</text>
-          <text x="690" y="247" font-size="10" fill="#64748b" text-anchor="middle">4</text>
-          <text x="740" y="247" font-size="10" fill="#64748b" text-anchor="middle">8</text>
-          <text x="790" y="247" font-size="10" fill="#64748b" text-anchor="middle">16</text>
-          <text x="840" y="247" font-size="10" fill="#64748b" text-anchor="middle">32</text>
-          <text x="740" y="264" font-size="10.5" fill="#475569" text-anchor="middle">Concurrency C</text>
+          <circle cx="332" cy="63"  r="4.5" fill="#2563eb"/><text x="324" y="56"  font-size="11.5" font-weight="700" fill="#1e40af" text-anchor="end">0.358</text>
+          <circle cx="332" cy="198" r="4.5" fill="#d97706"/><text x="324" y="191" font-size="11.5" font-weight="700" fill="#b45309" text-anchor="end">0.065</text>
+          <circle cx="332" cy="220" r="4.5" fill="#dc2626"/><text x="324" y="214" font-size="11"   font-weight="700" fill="#b91c1c" text-anchor="end">0.017</text>
+
+          <text x="72"  y="246" font-size="11" fill="#64748b" text-anchor="middle">1</text>
+          <text x="137" y="246" font-size="11" fill="#64748b" text-anchor="middle">4</text>
+          <text x="202" y="246" font-size="11" fill="#64748b" text-anchor="middle">8</text>
+          <text x="267" y="246" font-size="11" fill="#64748b" text-anchor="middle">16</text>
+          <text x="332" y="246" font-size="11" fill="#64748b" text-anchor="middle">32</text>
+          <text x="202" y="266" font-size="11.5" fill="#475569" text-anchor="middle">并发数 C</text>
+
+          <!-- Panel B: Prefix Hit Rate (x: 428..718, y: 44..228; 0..80% -> 2.3px/%; x ticks: 444,509,574,639,704) -->
+          <text x="574" y="39" font-size="12.5" font-weight="700" fill="#0f172a" text-anchor="middle">历史缓存命中率（越高越好）</text>
+          <line x1="428" y1="44" x2="428" y2="228" stroke="#cbd5e1" stroke-width="1.2"/>
+          <line x1="428" y1="228" x2="718" y2="228" stroke="#cbd5e1" stroke-width="1.2"/>
+          <line x1="428" y1="182" x2="718" y2="182" stroke="#e2e8f0" stroke-width="1"/>
+          <line x1="428" y1="136" x2="718" y2="136" stroke="#e2e8f0" stroke-width="1"/>
+          <line x1="428" y1="90"  x2="718" y2="90"  stroke="#e2e8f0" stroke-width="1"/>
+          <text x="421" y="232" font-size="11" fill="#64748b" text-anchor="end">0%</text>
+          <text x="421" y="186" font-size="11" fill="#64748b" text-anchor="end">20%</text>
+          <text x="421" y="140" font-size="11" fill="#64748b" text-anchor="end">40%</text>
+          <text x="421" y="94"  font-size="11" fill="#64748b" text-anchor="end">60%</text>
+          <text x="421" y="50"  font-size="11" fill="#64748b" text-anchor="end">80%</text>
+
+          <polyline fill="none" stroke="#2563eb" stroke-width="3" points="444,71 509,70 574,70 639,70 704,70"/>
+          <polyline fill="none" stroke="#0d9488" stroke-width="2.4" points="444,71 509,72 574,73 639,72 704,93"/>
+          <polyline fill="none" stroke="#64748b" stroke-width="2.2" stroke-dasharray="3 2" points="444,142 509,142 574,142 639,142 704,142"/>
+          <polyline fill="none" stroke="#d97706" stroke-width="2.6" points="444,58 509,63 574,62 639,76 704,186"/>
+          <polyline fill="none" stroke="#dc2626" stroke-width="2.6" points="444,79 509,78 574,145 639,216 704,220"/>
+
+          <circle cx="704" cy="70"  r="4.5" fill="#2563eb"/><text x="696" y="63"  font-size="11.5" font-weight="700" fill="#1e40af" text-anchor="end">68.9%</text>
+          <circle cx="704" cy="142" r="4"   fill="#64748b"/><text x="696" y="135" font-size="11"   font-weight="600" fill="#475569" text-anchor="end">37.2%</text>
+          <circle cx="704" cy="186" r="4.5" fill="#d97706"/><text x="696" y="180" font-size="11.5" font-weight="700" fill="#b45309" text-anchor="end">18.2%</text>
+          <circle cx="704" cy="220" r="4.5" fill="#dc2626"/><text x="696" y="214" font-size="11"   font-weight="700" fill="#b91c1c" text-anchor="end">3.3%</text>
+
+          <text x="444" y="246" font-size="11" fill="#64748b" text-anchor="middle">1</text>
+          <text x="509" y="246" font-size="11" fill="#64748b" text-anchor="middle">4</text>
+          <text x="574" y="246" font-size="11" fill="#64748b" text-anchor="middle">8</text>
+          <text x="639" y="246" font-size="11" fill="#64748b" text-anchor="middle">16</text>
+          <text x="704" y="246" font-size="11" fill="#64748b" text-anchor="middle">32</text>
+          <text x="574" y="266" font-size="11.5" fill="#475569" text-anchor="middle">并发数 C</text>
         </svg>
       </div>
+    </section>
 
-      <div class="table-card">
-        <div class="table-wrap">
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th data-zh="策略（C = 32，稳态 n = 70）" data-en="Policy (C = 32, n = 70)">策略（C = 32，稳态 n = 70）</th>
-                <th class="num" data-zh="吞吐 QPS" data-en="QPS">吞吐 QPS</th>
-                <th class="num" data-zh="P95 延迟" data-en="P95 Latency">P95 延迟</th>
-                <th class="num" data-zh="Prefix 命中率" data-en="Prefix Hit">Prefix 命中率</th>
-                <th class="num" data-zh="峰值 KV" data-en="Peak KV">峰值 KV</th>
-                <th class="num">Preempt</th>
-                <th class="num" data-zh="相对原图加速" data-en="vs. Full-Res">相对原图加速</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr class="row-warn">
-                <td><code>Full-Resolution</code> <span class="lang-zh">原图输入</span><span class="lang-en">Uncompressed</span></td>
-                <td class="num"><span class="val-bad">0.017</span></td><td class="num"><span class="val-bad">3,218.7 s</span></td><td class="num"><span class="val-bad">3.3%</span></td><td class="num">100.0%</td><td class="num">3</td><td class="num">1.0×</td>
-              </tr>
-              <tr class="row-warn">
-                <td><code>Reactive-Zoom</code> <span class="lang-zh">448 预览 + Zoom</span><span class="lang-en">448 preview + zoom</span></td>
-                <td class="num"><span class="val-bad">0.065</span></td><td class="num"><span class="val-bad">897.1 s</span></td><td class="num"><span class="val-bad">18.2%</span></td><td class="num">100.0%</td><td class="num"><span class="val-bad">4</span></td><td class="num">3.8×</td>
-              </tr>
-              <tr>
-                <td><code>InPlace-Uniform</code> <span class="lang-zh">事后压缩历史页</span><span class="lang-en">History compaction</span></td>
-                <td class="num">0.297</td><td class="num">204.1 s</td><td class="num">37.2%</td><td class="num"><strong>57.2%</strong></td><td class="num"><strong>0</strong></td><td class="num">17.5×</td>
-              </tr>
-              <tr>
-                <td><code>LookOnce</code> <span class="lang-zh">（α = 960）</span><span class="lang-en">(α = 960)</span></td>
-                <td class="num">0.266</td><td class="num">217.4 s</td><td class="num">61.9%</td><td class="num">100.0%</td><td class="num">1</td><td class="num">15.6×</td>
-              </tr>
-              <tr class="row-highlight">
-                <td><code>Static-768</code> <span class="lang-zh">统一缩放至 768 tok</span><span class="lang-en">Fixed 768 tok cap</span></td>
-                <td class="num">0.268</td><td class="num">205.3 s</td><td class="num">58.9%</td><td class="num">100.0%</td><td class="num">2</td><td class="num">15.8×</td>
-              </tr>
-              <tr class="row-highlight">
-                <td><code>Static-576</code> <span class="lang-zh">统一缩放至 576 tok</span><span class="lang-en">Fixed 576 tok cap</span></td>
-                <td class="num"><strong>0.358</strong></td><td class="num"><strong>166.0 s</strong></td><td class="num"><strong>68.9%</strong></td><td class="num">89.5%</td><td class="num"><strong>0</strong></td><td class="num"><strong>21.1×</strong></td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      <details class="data-details">
-        <summary data-zh="展开查看全部 30 组稳态并发明细表（C ∈ {1, 4, 8, 16, 32} × 6 种策略）" data-en="Expand full 30-run steady-state concurrency matrix (C ∈ {1, 4, 8, 16, 32} × 6 policies)">展开查看全部 30 组稳态并发明细表（C ∈ {1, 4, 8, 16, 32} × 6 种策略）</summary>
-        <div class="table-wrap">
-          <table class="data-table compact">
-            <thead>
-              <tr>
-                <th>Policy</th>
-                <th class="num">C=1<br/>QPS / P95 / Hit</th>
-                <th class="num">C=4<br/>QPS / P95 / Hit</th>
-                <th class="num">C=8<br/>QPS / P95 / Hit</th>
-                <th class="num">C=16<br/>QPS / P95 / Hit</th>
-                <th class="num">C=32<br/>QPS / P95 / Hit</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr><td><code>Full-Resolution</code></td><td class="num">0.030 / 70.7s / 64.8%</td><td class="num">0.042 / 201s / 65.0%</td><td class="num">0.029 / 664s / 36.1%</td><td class="num">0.022 / 1254s / 5.3%</td><td class="num">0.017 / 3219s / 3.3%</td></tr>
-              <tr><td><code>Reactive-Zoom</code></td><td class="num">0.060 / 50.3s / 73.8%</td><td class="num">0.123 / 86.8s / 71.6%</td><td class="num">0.139 / 131s / 72.0%</td><td class="num">0.154 / 252s / 66.0%</td><td class="num">0.065 / 897s / 18.2%</td></tr>
-              <tr><td><code>InPlace-Uniform</code></td><td class="num">0.059 / 34.8s / 37.2%</td><td class="num">0.170 / 42.6s / 37.5%</td><td class="num">0.222 / 74.6s / 37.5%</td><td class="num">0.242 / 119s / 37.5%</td><td class="num">0.297 / 204s / 37.2%</td></tr>
-              <tr><td><code>LookOnce (α=960)</code></td><td class="num">0.065 / 28.1s / 68.7%</td><td class="num">0.181 / 39.4s / 68.8%</td><td class="num">0.220 / 71.8s / 68.8%</td><td class="num">0.274 / 110s / 69.2%</td><td class="num">0.266 / 217s / 61.9%</td></tr>
-              <tr><td><code>Static-768</code></td><td class="num">0.065 / 26.7s / 68.3%</td><td class="num">0.165 / 46.0s / 68.0%</td><td class="num">0.232 / 67.2s / 67.6%</td><td class="num">0.269 / 112s / 67.8%</td><td class="num">0.268 / 205s / 58.9%</td></tr>
-              <tr class="row-highlight"><td><strong><code>Static-576</code></strong></td><td class="num">0.069 / 30.3s / 68.2%</td><td class="num">0.187 / 42.6s / 68.7%</td><td class="num">0.260 / 56.6s / 68.7%</td><td class="num">0.320 / 94.1s / 68.9%</td><td class="num"><strong>0.358 / 166s / 68.9%</strong></td></tr>
-            </tbody>
-          </table>
-        </div>
-      </details>
+    <!-- Section 4: Ceiling -->
+    <section id="ceiling" class="article-section">
+      <div class="section-kicker">04 · The Physical Ceiling</div>
+      <h2 data-zh="4. 连“开卷考试”都只多 2–4 个百分点，调分辨率本来就没多少油水" data-en="4. Even an Open-Book Test Adds Only 2–4 Points">4. 连“开卷考试”都只多 2–4 个百分点，调分辨率本来就没多少油水</h2>
 
       <div class="lang-zh">
-        <p>在真实系统里，Zoom-in 为什么比一行代码的 <code>Static-768</code> / <code>Static-576</code> 慢 <strong>4.1×–5.5×</strong>？原因有三：</p>
-        <ol>
-          <li><strong>KV 重复存储</strong>：为了不破坏 Prefix Cache，历史中的 448-tok 预览图不能删，放大后的高清图只能追加在后面，同一页在显存里占了两份，<code>C = 16</code> 时 KV 占用就达到 99.6%，<code>C = 32</code> 直接触发前缀驱逐，命中率从 73.8% 跌到 18.2%。</li>
-          <li><strong>串行轮数增加，挤占检索机会</strong>：每次 Zoom 都要多跑一轮完整的 Decode → 工具调用 → Prefill，P95 延迟被拖到 897 秒。如果总轮数有上限，模型把步数花在反复放大同一页上，留给搜索新页面的步数就少了。</li>
-          <li><strong>现代 VLM 在 576–768 tok 下已经看得清</strong>：在 <code>Qwen3-VL</code>、<code>DeepSeek-Flash</code>、<code>Qwen4</code> 上，标准 PDF 的表格和正文在 576–768 tokens 下基本可读，没有必要先看一遍模糊图、再花一轮看高清图。一次给足 576–768 tokens，在并发吞吐上快 4.1×–5.5×，而在对齐 Token 预算和多种子评测后（见第 4 节），精度也与 Zoom-in 或自适应方案基本打平。</li>
-        </ol>
+        <p>为什么我们自己的 <code>LookOnce</code> 也没能拉开差距？不是算法没调好，而是物理天花板本来就很低。</p>
+        <p>现代动态分辨率模型读标准 PDF 的饱和点远比大家想得低。只要前 4 页里包含答案，<code>Qwen3-VL-32B</code> 在每页 512 token 时准确率就达到 <strong>84.0%</strong>，拉到 768 token 也只是 <strong>86.7%</strong>。再往上加像素几乎不涨分，往下压太糊又直接看不清。</p>
+        <p>于是我们做了一个“开卷考试”测试：在已召回的 16 页里，提前告诉系统哪几页是标准答案页，把高分辨率全给它们，甚至把其余干扰页统统删光。结果相对最简单的静态截断，点估计上限也只有 <strong>2.4 到 4.4 个百分点</strong>。</p>
+        <p>在带思考链的 MoE 模型上（<code>Qwen4</code>、<code>Qwen3.6</code>），分辨率压得太狠甚至会适得其反：把上限压到 448 token 后，图像变糊反而诱发模型多搜几轮、多吐出 120 到 195 个思考 token，把省下的视觉成本抵消掉一截；自适应方案在 <code>Qwen4</code> 上直接输给 <code>Static-576</code>，在 <code>Qwen3.6</code> 上虽最高拿到 66.3%，但也仍在单次波动范围内。</p>
+        <p>放弃调分辨率之后，我们还顺手试了 3 个看起来很聪明的无训练点子：用多向量热力图熵猜页面清晰度（区分证据页和瞎猜差不多）、跨页次模重排补多页召回（召回率反而暴跌近 10 个百分点）、把检索从按页改成按整份文档取最高分（长财报反而把排序拉低 4.4 个百分点）。结果全都没用，完整数据都放在文末附录里。</p>
       </div>
       <div class="lang-en">
-        <p>Why is Zoom-in <strong>4.1×–5.5× slower</strong> than a simple <code>Static-768 / Static-576</code> cap in production serving?</p>
-        <ol>
-          <li><strong>Duplicate KV storage</strong>: Keeping prefixes intact means the 448-tok preview stays in KV cache when the zoomed crop is appended. KV hits 99.6% by <code>C = 16</code> and thrashes at <code>C = 32</code>, collapsing prefix hit rate from 73.8% to 18.2%.</li>
-          <li><strong>Extra serial turns and search starvation</strong>: Every zoom adds a full decode → tool call → prefill turn, dragging P95 latency to 897 seconds and consuming turn budgets that could have retrieved missing evidence pages.</li>
-          <li><strong>Modern VLMs already read 576–768 tok pages cleanly</strong>: Across <code>Qwen3-VL</code>, <code>DeepSeek-Flash</code>, and <code>Qwen4</code>, standard PDF tables and text are already legible at 576–768 tokens. Looking once is 4.1×–5.5× faster under concurrency while matching zoom-in once token budgets and multi-seed variance are controlled (Section 4).</li>
-        </ol>
+        <p>Why didn't our own <code>LookOnce</code> pull ahead? Not because of tuning, but because the physical ceiling itself is tiny.</p>
+        <p>Modern dynamic-resolution VLMs saturate readability surprisingly early. When the top 4 pages contain the evidence, <code>Qwen3-VL-32B</code> already scores <strong>84.0%</strong> at 512 tokens per page and <strong>86.7%</strong> at 768. Pushing higher yields almost nothing; pushing lower breaks text.</p>
+        <p>We ran an open-book ceiling check: cheat with ground-truth labels inside the recalled top 16 pages to allocate resolution perfectly, or delete every distractor page completely. Even then, the point-estimate gain over simple static truncation is only <strong>2.4 to 4.4 percentage points</strong>.</p>
+        <p>On thinking-enabled MoE models (<code>Qwen4</code>, <code>Qwen3.6</code>), squeezing pages down to 448 tokens even backfires: blurrier pages trigger extra search turns and 120–195 additional thinking tokens, offsetting visual savings. Adaptive allocation loses to <code>Static-576</code> on <code>Qwen4</code>, and its top score on <code>Qwen3.6</code> (66.3%) stays inside single-run noise.</p>
+        <p>Before moving on, we also tested three clever training-free multi-vector shortcuts: predicting page density from patch entropy (random chance), submodular cross-page reranking (dropped recall by nearly 10 points), and document-level max scoring (long reports dragged ranking down 4.4 points). All three failed; full tables are in the Appendix.</p>
       </div>
     </section>
 
-    <!-- Section 2: Cropping & 4-Benchmark End-to-End Pipelines -->
-    <section id="crop" class="article-section">
-      <div class="section-kicker">02 · Region Cropping &amp; 4-Benchmark Pipeline Reality Check</div>
-      <h2 data-zh="2. 区域裁剪与 4 大基准全景对照：精度掉 6.7–28 pp，成本反升" data-en="2. Region Cropping &amp; Full 4-Benchmark Pipeline Audit">2. 区域裁剪与 4 大基准全景对照：精度掉 6.7–28 pp，成本反升</h2>
+    <!-- Section 5: Practical Recipe -->
+    <section id="recipe" class="article-section">
+      <div class="section-kicker">05 · What Actually Works</div>
+      <h2 data-zh="5. 所以怎么做：统一缩放 + 只追加历史" data-en="5. The Practical Recipe: Fixed Cap + Append-Only History">5. 所以怎么做：统一缩放 + 只追加历史</h2>
 
       <div class="lang-zh">
-        <p>以 <code>RegionRAG</code>、<code>MV-VisRAG</code> 为代表的区域级方法认为：整页 PDF 里有大量空白和无关段落，用检索热力图或版面检测把相关区域切出来再送进 VLM，既能省 Token，又能保住清晰度。</p>
-        <p>先看同一套 <code>Qwen3-VL-32B</code> 和 120 题独立验证集上，用本地 Qwen4 作为裁判测出的页内裁剪与变形策略对比：</p>
+        <p>折腾完一圈，我们自己在系统里留下的做法极其简单：去掉 Zoom、局部裁剪、历史压缩和自适应公式。每页进模型前统一按固定 token 上限缩放一次，同时在 Agent 循环里严格保证历史图片只追加、不修改旧轮次。</p>
+        <p>档位按业务负载二选一：<strong>并发吃紧选 <code>576</code></strong>（高并发吞吐最高、零抢占，比 768 快 34%）；<strong>更看重单题准确率选 <code>768</code></strong>（在大规模隔离验证集上高出 2.7 个百分点）。</p>
       </div>
       <div class="lang-en">
-        <p>Region-level pipelines such as <code>RegionRAG</code> and <code>MV-VisRAG</code> argue that whole PDF pages waste tokens on whitespace and irrelevant paragraphs, so cropping salient strips or boxes via retrieval heatmaps should preserve sharpness at lower token cost.</p>
-        <p>First, on <code>Qwen3-VL-32B</code> and a 120-query validation split (judged by local Qwen4), intra-page cropping consistently hurts accuracy while inflating tokens:</p>
-      </div>
-
-      <div class="table-card">
-        <div class="table-wrap">
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th data-zh="页内裁剪 / 变形策略（Qwen3-VL-32B，n = 120）" data-en="Intra-Page Policy (Qwen3-VL-32B, n = 120)">页内裁剪 / 变形策略（Qwen3-VL-32B，n = 120）</th>
-                <th class="num">Strict Acc</th>
-                <th class="num">Graded Acc</th>
-                <th class="num" data-zh="平均总视觉 Token" data-en="Avg Visual Tokens">平均总视觉 Token</th>
-                <th data-zh="相对 Static-576 变化" data-en="vs. Static-576">相对 Static-576 变化</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr class="row-highlight">
-                <td><code>Static-576</code> <span class="lang-zh">整页缩放</span><span class="lang-en">Whole-page cap</span></td>
-                <td class="num">61.67%</td><td class="num">70.00%</td><td class="num"><strong>9.5K</strong></td>
-                <td data-zh="基准" data-en="Baseline">基准</td>
-              </tr>
-              <tr class="row-highlight">
-                <td><code>Static-768</code> <span class="lang-zh">整页缩放</span><span class="lang-en">Whole-page cap</span></td>
-                <td class="num"><strong>66.67%</strong></td><td class="num"><strong>77.50%</strong></td><td class="num">11.6K</td>
-                <td><code>+5.0 pp</code></td>
-              </tr>
-              <tr class="row-warn">
-                <td data-zh="水平条带裁剪：低清全页 + 高清条带" data-en="Horizontal strip crop: low-res page + high-res strip">水平条带裁剪：低清全页 + 高清条带</td>
-                <td class="num">55.00%</td><td class="num">64.58%</td><td class="num">11.2K</td>
-                <td><span class="val-bad" data-zh="-6.7 pp，Token +18%" data-en="-6.7 pp, +18% tokens">-6.7 pp，Token +18%</span></td>
-              </tr>
-              <tr class="row-warn">
-                <td data-zh="2D 焦点框裁剪：低清全页 + 高清框" data-en="2D focus box crop: low-res page + high-res box">2D 焦点框裁剪：低清全页 + 高清框</td>
-                <td class="num">53.33%</td><td class="num">64.58%</td><td class="num">12.0K</td>
-                <td><span class="val-bad" data-zh="-8.3 pp，Token +27%" data-en="-8.3 pp, +27% tokens">-8.3 pp，Token +27%</span></td>
-              </tr>
-              <tr>
-                <td data-zh="单图平滑非均匀行拉伸：不切图，压缩空白" data-en="Single-image smooth row warp (no crop)">单图平滑非均匀行拉伸：不切图，压缩空白</td>
-                <td class="num">60.00%</td><td class="num">70.42%</td><td class="num">9.7K</td>
-                <td data-zh="-1.7 pp，基本打平" data-en="-1.7 pp (tie)">-1.7 pp，基本打平</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      <h3 class="sub-heading" data-zh="商业 API 跨 4 大基准全景大表（DeepSeek-Flash，含真实美元成本）" data-en="Full 4-Benchmark End-to-End Matrix on Commercial API (DeepSeek-Flash, Real $/1K Queries)">商业 API 跨 4 大基准全景大表（DeepSeek-Flash，含真实美元成本）</h3>
-      <div class="lang-zh">
-        <p>把视角放大到商业闭源 API（<code>DeepSeek-Flash</code>）以及 4 个完整基准（<code>ViDoRe v3</code> 160 题、<code>Mixed-50K</code> 240 题、<code>ViDoSeek</code> 150 题、<code>SlideVQA</code> 150 题），我们把端到端主流管线 <code>RegionRAG</code>、<code>SV-HNSW</code>、<code>OCR-RAG</code>、<code>ViDoRAG</code>、<code>InPlace-Uniform</code>、<code>Reactive-Zoom</code>、<code>Full-Resolution</code>、<code>Static-576</code> 与 <code>LookOnce</code> 全部拉到同一套 OpenAI Agents 框架下实测（计费按官方峰值价 $0.30 / $0.006 / $1.20 每百万 Token）：</p>
-      </div>
-      <div class="lang-en">
-        <p>Expanding to a frontier commercial API (<code>DeepSeek-Flash</code>) across all four benchmarks (<code>ViDoRe v3</code> 160q, <code>Mixed-50K</code> 240q, <code>ViDoSeek</code> 150q, and <code>SlideVQA</code> 150q) gives the complete end-to-end cost and accuracy picture under the exact same OpenAI Agents SDK harness (billed at $0.30 / $0.006 / $1.20 per 1M uncached / cached / output tokens):</p>
-      </div>
-
-      <div class="table-card">
-        <div class="table-wrap">
-          <table class="data-table compact">
-            <thead>
-              <tr>
-                <th data-zh="端到端管线（DeepSeek-Flash，K=2）" data-en="Pipeline (DeepSeek-Flash, K=2)">端到端管线（DeepSeek-Flash，K=2）</th>
-                <th class="num">ViDoRe v3<br/>Strict / $/1K</th>
-                <th class="num">Mixed-50K<br/>Strict / $/1K</th>
-                <th class="num">ViDoSeek<br/>Strict / $/1K</th>
-                <th class="num">SlideVQA<br/>Strict / $/1K</th>
-                <th class="num">Mixed-50K<br/>Unc / Cac / Out</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr class="row-warn">
-                <td><code>RegionRAG</code></td>
-                <td class="num"><span class="val-bad">51.88%</span> / $5.09</td><td class="num"><span class="val-bad">49.58%</span> / $4.73</td><td class="num"><span class="val-bad">36.00%</span> / $3.55</td><td class="num"><span class="val-bad">68.67%</span> / $3.76</td><td class="num">5.44 / 9.25 / 2.53 K</td>
-              </tr>
-              <tr>
-                <td><code>SV-HNSW</code> <span class="lang-zh">（单向量）</span><span class="lang-en">(single-vec)</span></td>
-                <td class="num">53.75% / $4.62</td><td class="num">55.42% / $3.92</td><td class="num">74.67% / $2.09</td><td class="num">86.67% / $1.77</td><td class="num">4.25 / 7.71 / 2.16 K</td>
-              </tr>
-              <tr>
-                <td><code>OCR-RAG</code></td>
-                <td class="num">67.50% / $4.00</td><td class="num">65.83% / $3.66</td><td class="num">74.00% / $1.99</td><td class="num">82.67% / $1.88</td><td class="num">4.66 / 7.82 / 1.85 K</td>
-              </tr>
-              <tr class="row-warn">
-                <td><code>ViDoRAG</code> <span class="lang-zh">（多 Agent，0% 缓存）</span><span class="lang-en">(0% cache hit)</span></td>
-                <td class="num">66.25% / <span class="val-bad">$8.74</span></td><td class="num">70.00% / <span class="val-bad">$7.42</span></td><td class="num">89.33% / $2.93</td><td class="num">91.33% / $2.42</td><td class="num">3.82 / <span class="val-bad">0.25</span> / <span class="val-bad">5.23 K</span></td>
-              </tr>
-              <tr>
-                <td><code>InPlace-Uniform</code></td>
-                <td class="num">71.25% / $4.84</td><td class="num">73.33% / $4.02</td><td class="num">92.67% / $1.75</td><td class="num">94.67% / $1.33</td><td class="num">4.04 / 3.45 / 2.33 K</td>
-              </tr>
-              <tr class="row-highlight">
-                <td><code>Static-Uniform (576)</code></td>
-                <td class="num">71.88% / $4.14</td><td class="num">78.33% / $3.62</td><td class="num">87.33% / $1.52</td><td class="num">94.00% / $1.26</td><td class="num">3.06 / 5.83 / 2.23 K</td>
-              </tr>
-              <tr>
-                <td><code>LookOnce (α=960)</code></td>
-                <td class="num">79.38% / $4.17</td><td class="num">77.92% / $3.45</td><td class="num">91.33% / $1.59</td><td class="num">96.67% / $1.14</td><td class="num">3.74 / 6.36 / 1.90 K</td>
-              </tr>
-              <tr>
-                <td><code>LookOnce (α=1280)</code></td>
-                <td class="num">75.62% / $4.24</td><td class="num">82.92% / $3.56</td><td class="num">90.00% / $1.54</td><td class="num">94.00% / $1.22</td><td class="num">4.47 / 7.38 / 1.82 K</td>
-              </tr>
-              <tr>
-                <td><code>Reactive-Zoom</code></td>
-                <td class="num">79.38% / $4.89</td><td class="num">82.92% / $4.06</td><td class="num">92.00% / $1.64</td><td class="num">94.67% / $1.32</td><td class="num">4.58 / 11.43 / 2.19 K</td>
-              </tr>
-              <tr>
-                <td><code>Full-Resolution</code></td>
-                <td class="num">75.62% / $5.38</td><td class="num">85.00% / $4.51</td><td class="num">90.00% / $1.49</td><td class="num">97.33% / $1.50</td><td class="num">7.68 / 9.88 / 1.79 K</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-        <div class="table-note" data-zh="注：全部 1,680 条 Mixed-50K DeepSeek-Flash 预测经本地独立裁判 Qwen4-35B-A3B 复评，双裁判一致率达 94.3%（Cohen's κ = 0.830），所有方法排序完全不变。" data-en="Note: Re-grading all 1,680 Mixed-50K DeepSeek-Flash predictions with an independent local Qwen4-35B-A3B judge yields 94.3% agreement (Cohen's κ = 0.830) with identical method rankings.">注：全部 1,680 条 Mixed-50K DeepSeek-Flash 预测经本地独立裁判 Qwen4-35B-A3B 复评，双裁判一致率达 94.3%（Cohen's κ = 0.830），所有方法排序完全不变。</div>
-      </div>
-
-      <div class="callout">
-        <div class="lang-zh">
-          <strong>读表提示：为什么上表里 <code>Reactive-Zoom</code>、<code>LookOnce</code> 和 <code>Full-Resolution</code> 在部分基准上高于 <code>Static-576</code>？</strong> 原因有二：其一，这里 <code>Static-576</code> 的未缓存输入只有 <code>3.06K</code>，比 <code>LookOnce (α=1280)</code>（<code>4.47K</code>）少 32%、比 <code>Reactive-Zoom</code>（<code>4.58K</code>）少 33%、比 <code>Full-Resolution</code>（<code>7.68K</code>）少 60%，预算并未对齐；其二，这是单次运行结果，160 题上的单次波动标准差可达 3.44 pp。当我们把预算对齐到 <code>Static-768</code> 并补齐 3 种子重复实验后（详见<a href="#adaptive">第 4 节 3 种子表</a>），<code>Static-768</code> 在 <code>Mixed-50K</code>（<code>82.50%</code>）与 <code>ViDoRe v3</code>（<code>79.38%</code>）上便与 <code>LookOnce</code>（<code>83.19%</code> / <code>76.46%</code>）完全打平。
-        </div>
-        <div class="lang-en">
-          <strong>Reading note: why do <code>Reactive-Zoom</code>, <code>LookOnce</code>, and <code>Full-Resolution</code> score higher than <code>Static-576</code> on single runs here?</strong> Two reasons: first, budgets are not matched in this table (<code>Static-576</code> uses <code>3.06K</code> uncached tokens vs. <code>4.47K</code> for <code>LookOnce α=1280</code>, <code>4.58K</code> for <code>Reactive-Zoom</code>, and <code>7.68K</code> for <code>Full-Resolution</code>); second, these are single runs where 160-query variance reaches ±3.44 pp. Once budgets are matched with <code>Static-768</code> across 3 seeds (<a href="#adaptive">Section 4</a>), <code>Static-768</code> (<code>82.50%</code> / <code>79.38%</code>) ties <code>LookOnce</code> (<code>83.19%</code> / <code>76.46%</code>).
-        </div>
-      </div>
-
-      <div class="lang-zh">
-        <p>两张表放在一起，区域裁剪失效的根源非常清楚：</p>
-        <ol>
-          <li><strong>查询词的位置不等于答案的位置</strong>：检索热力图高亮的是查询里出现的词，比如表头左侧的 <code>"Revenue 2023"</code>；而真正的数值往往在同一行右侧几列之外，还要依赖表格顶部的单位 <code>"in millions"</code> 和底部的脚注。局部裁剪直接切断了表头、单位和列对齐关系，导致 <code>RegionRAG</code> 在 <code>Mixed-50K</code> 上跌到 49.58%（比 <code>Static-576</code> 低 28.8 pp）。</li>
-          <li><strong>双图开销反噬</strong>：为了保留全局结构而同时输入低清全页和高清裁剪图，反而使总视觉 Token 上涨 18%–27%，精度还掉了 6.7–8.3 pp。</li>
-        </ol>
-      </div>
-      <div class="lang-en">
-        <p>Both tables converge on why local cropping fails on enterprise documents:</p>
-        <ol>
-          <li><strong>Query terms are not where the answer cell sits</strong>: Retrieval heatmaps highlight query terms (e.g., <code>"Revenue 2023"</code>), while the target value sits columns away and relies on top headers, units, and footnotes. Cropping severs table structure, dragging <code>RegionRAG</code> down to 49.58% on <code>Mixed-50K</code> (-28.8 pp vs. <code>Static-576</code>).</li>
-          <li><strong>Dual-image token overhead</strong>: Passing a coarse overview alongside a high-res crop inflates visual tokens by 18–27% while dropping accuracy by 6.7–8.3 pp.</li>
-        </ol>
-      </div>
-    </section>
-
-    <!-- Section 3: Compaction -->
-    <section id="compaction" class="article-section">
-      <div class="section-kicker">03 · Post-Hoc History Compaction</div>
-      <h2 data-zh="3. 事后压缩历史页与多 Agent 分角色：打破 Prefix Cache，又慢又掉分" data-en="3. History Compaction &amp; Multi-Agent Role Switching: Breaking Prefix Caching">3. 事后压缩历史页与多 Agent 分角色：打破 Prefix Cache，又慢又掉分</h2>
-
-      <div class="lang-zh">
-        <p>另一类常见做法是在多轮对话中动态改写旧页面：比如每过一轮就把历史图片降采样或直接删掉；或者像 <code>ViDoRAG</code>、<code>MDocAgent</code> 那样，拆成多个 System Prompt 各不相同的 Agent 角色，彼此传递文本摘要。</p>
-        <p>这类设计忽视了现代推理引擎最核心的优化之一：Prefix Caching。在 vLLM、SGLang 以及主流商业 API 中，KV Cache 复用要求历史前缀严格只追加、不可变。一旦改动了早期轮次中的任何一张图片，或者把上下文切换到另一个角色：</p>
-        <ul>
-          <li>前缀匹配立刻失效，累计 Prefill 计算量从线性 <code>Θ(T)</code> 退化为平方级 <code>Θ(T²)</code>。上表中的 <code>ViDoRAG</code> 就是典型例子：跨角色切换让它的缓存输入几乎清零（仅 <code>0.25K</code>，接近 0% 命中率），加上多轮文本摘要输出膨胀到 <code>5.23K</code>，单千题 API 费用飙到 <strong>$7.42–$8.74</strong>，是 <code>Static-576</code> 的两倍以上，精度反而落后 8.3 pp；</li>
-          <li>在 <code>C = 32</code> 稳态压测中，<code>InPlace-Uniform</code> 的 Prefix Cache 命中率从 <code>Static-576</code> 的 <strong>68.9% 跌到 37.2%</strong>，吞吐只有后者的 <strong>83%</strong>（<code>0.297</code> vs <code>0.358 QPS</code>）；</li>
-          <li>同时，后续推理仍需回看的关键页被强行压糊，成本和精度双输：在上表的 <code>Mixed-50K</code> 中，<code>InPlace-Uniform</code>（<code>73.33%</code>，<code>$4.02/1K</code>）不仅比 <code>Static-576</code>（<code>78.33%</code>，<code>$3.62/1K</code>）低 <strong>5.0 pp</strong> 且贵 11%，对比同预算附近的 <code>LookOnce (α=1280)</code> 与 <code>Reactive-Zoom</code>（均为 <code>82.92%</code>）更是低了 <strong>9.6 pp</strong>；在 <code>ViDoRe v3</code> 上虽与 <code>Static-576</code> 持平（<code>71.25%</code> vs <code>71.88%</code>），但单千题花费高出 17%（<code>$4.84</code> vs <code>$4.14</code>），且比 <code>LookOnce (α=960)</code> 低 <strong>8.1 pp</strong>。</li>
-        </ul>
-        <p>吞吐、API 费用和精度三头都亏。</p>
-      </div>
-      <div class="lang-en">
-        <p>Another popular strategy mutates visual history across turns, either downsampling earlier pages in place or splitting exploration, summarization, and reflection across separate system-prompted agents (<code>ViDoRAG</code>, <code>MDocAgent</code>).</p>
-        <p>Both shatter prefix caching, the single biggest systems optimization in vLLM, SGLang, and commercial APIs:</p>
-        <ul>
-          <li>Cumulative prefill reverts from linear <code>Θ(T)</code> to quadratic <code>Θ(T²)</code>. In the 4-benchmark table above, <code>ViDoRAG</code>'s role switching leaves cached tokens near zero (<code>0.25K/q</code>) while bloating output summaries to <code>5.23K/q</code>, driving API cost to <strong>$7.42–$8.74 / 1K queries</strong> (over 2× <code>Static-576</code>) at 8.3 pp lower accuracy.</li>
-          <li>At <code>C = 32</code>, <code>InPlace-Uniform</code> drops prefix cache hit rate from <strong>68.9% to 37.2%</strong> and runs at only <strong>83%</strong> of <code>Static-576</code>'s throughput (<code>0.297</code> vs. <code>0.358 QPS</code>).</li>
-          <li>Degrading earlier pages hurts both cost and accuracy: on <code>Mixed-50K</code>, <code>InPlace-Uniform</code> (<code>73.33%</code>, <code>$4.02/1K</code>) trails <code>Static-576</code> (<code>78.33%</code>, <code>$3.62/1K</code>) by <strong>5.0 pp</strong> at 11% higher cost, and trails <code>LookOnce (α=1280)</code> / <code>Reactive-Zoom</code> (<code>82.92%</code>) by <strong>9.6 pp</strong>; on <code>ViDoRe v3</code> it matches <code>Static-576</code> (<code>71.25%</code> vs. <code>71.88%</code>) at 17% higher cost (<code>$4.84</code> vs. <code>$4.14</code>).</li>
-        </ul>
-        <p>It loses on throughput, API cost, and accuracy simultaneously.</p>
-      </div>
-    </section>
-
-    <!-- Section 4: Adaptive, 3-Seed Noise, Confirmatory 480q, Thinking MoEs & Signal Ablation -->
-    <section id="adaptive" class="article-section">
-      <div class="section-kicker">04 · Adaptive Resolution, Multi-Seed Noise &amp; Architecture Generalization</div>
-      <h2 data-zh="4. 自适应分辨率分配：单轮包络、多种子噪声、跨架构实测与自省" data-en="4. Adaptive Resolution Allocation: Envelopes, 3-Seed Noise &amp; Cross-VLM Audit">4. 自适应分辨率分配：单轮包络、多种子噪声、跨架构实测与自省</h2>
-
-      <div class="lang-zh">
-        <p>这一节也把我们自己拉出来检讨。<code>LookOnce</code> 的设计严格遵守只追加原则，不破坏 Prefix Cache：每页进入上下文之前，直接用多向量检索的晚交互矩阵算出重要度 <code>I_k = K · π_k · r_k</code>（<code>π_k</code> 为页 k 在 Top-N 候选中的相对份额，<code>r_k</code> 为相对语料背景的置信裕度），再按目标尺度 <code>α</code> 做水填充分配：重要页给高分辨率，无关页给低分辨率。</p>
-        <p>如果沿用论文里最常见的对比方式，即固定一个较大的召回页数 <code>K</code>、只和同 <code>K</code> 的均匀压缩比，结果会非常漂亮：</p>
-        <ul>
-          <li>总视觉预算锁定 <code>B = 3,072</code> tokens、固定 <code>K = 16</code> 页，在 240 题上测 <code>Qwen3-VL-32B</code>：<code>Static-Uniform</code> 每页只分到 192 tokens，Strict 精度仅 <strong>36.67%</strong>；我们的多向量自适应水填充拿到 <strong>54.17%</strong>，高出 <strong><code>+17.50 pp</code></strong>（<code>p &lt; 0.0001</code>）。</li>
-          <li>预算砍半到 <code>B = 1,536</code> tokens、固定 <code>K = 8</code> 页：<code>Static-Uniform</code> 每页 192 tokens，仅 <strong>37.08%</strong>；多向量自适应拿到 <strong>49.17%</strong>，高出 <strong><code>+12.08 pp</code></strong>（<code>p &lt; 0.0001</code>）。</li>
-        </ul>
-        <p><strong>但只要补上同预算下的静态截断包络，也就是减少 <code>K</code>、保住单页清晰度（比如 <code>B = 3,072</code> 时只看前 4 页、每页固定 768 tokens），那 <code>+17.50 pp</code> 的优势就立刻消失：</strong></p>
-      </div>
-      <div class="lang-en">
-        <p>Now we put our own method, <code>LookOnce</code>, under the exact same microscope. <code>LookOnce</code> is strictly append-only and training-free: before VLM encoding, it computes <code>I_k = K · π_k · r_k</code> from the multi-vector match matrix to assign higher resolution to key pages and lower resolution to distractors.</p>
-        <p>If evaluated the way many adaptive-resolution papers are evaluated (fixing a large <code>K</code> and comparing only against uniform compression at that same <code>K</code>), the numbers look extraordinary:</p>
-        <ul>
-          <li>At exact total budget <code>B = 3,072</code> tokens and <code>K = 16</code> (<code>n = 240</code>, <code>Qwen3-VL-32B</code>): <code>Static-Uniform</code> (192 tok/page) scores <strong>36.67%</strong>; adaptive water-filling hits <strong>54.17%</strong>, a <strong><code>+17.50 pp</code></strong> jump (<code>p &lt; 0.0001</code>).</li>
-          <li>At half budget <code>B = 1,536</code> and <code>K = 8</code>: <code>Static-Uniform</code> (192 tok/page) scores <strong>37.08%</strong> vs. adaptive <strong>49.17%</strong> (<strong><code>+12.08 pp</code></strong>, <code>p &lt; 0.0001</code>).</li>
-        </ul>
-        <p><strong>Plot the trivial static truncation envelope at the exact same budget, simply returning fewer pages at higher resolution such as <code>Static(K=4, 768 tok/page)</code>, and the entire +17.5 pp illusion evaporates:</strong></p>
-      </div>
-
-      <!-- Inline SVG Chart 2: B=3072 (K, cap) Envelope vs Adaptive vs Oracle -->
-      <div class="chart-card">
-        <div class="chart-title" data-zh="图 2：单轮严格同预算 B = 3,072 下的 (K, cap) 静态包络 vs 自适应 vs 分辨率分配 Oracle（n = 240）" data-en="Figure 2: Single-Turn Exact-Budget (B = 3,072) Static (K, cap) Envelope vs. Adaptive vs. Resolution Oracle (n = 240)">图 2：单轮严格同预算 B = 3,072 下的 (K, cap) 静态包络 vs 自适应 vs 分辨率分配 Oracle（n = 240）</div>
-        <div class="chart-sub" data-zh="蓝线为静态截断包络（顶峰在 K=3 × 1024 与 K=4 × 768 持平于 52.50%）；固定 K=16 的 +17.5 pp 优势对比静态包络顶点后仅剩 +1.67 pp" data-en="Blue curve: static truncation envelope plateauing at 52.50% for K=3 × 1024 and K=4 × 768; the +17.5 pp gain over K=16 uniform shrinks to +1.67 pp (p=0.62) vs. K=4">蓝线为静态截断包络（顶峰在 K=3 × 1024 与 K=4 × 768 持平于 52.50%）；固定 K=16 的 +17.5 pp 优势对比静态包络顶点后仅剩 +1.67 pp</div>
-        <svg class="chart-svg" viewBox="0 0 820 310" role="img" aria-label="B=3072 Static (K, cap) envelope vs adaptive and oracle chart">
-          <line x1="85" y1="223" x2="770" y2="223" stroke="#e2e8f0" stroke-width="1"/>
-          <line x1="85" y1="182" x2="770" y2="182" stroke="#e2e8f0" stroke-width="1"/>
-          <line x1="85" y1="140" x2="770" y2="140" stroke="#e2e8f0" stroke-width="1"/>
-          <line x1="85" y1="99"  x2="770" y2="99"  stroke="#e2e8f0" stroke-width="1"/>
-          <line x1="85" y1="57"  x2="770" y2="57"  stroke="#e2e8f0" stroke-width="1"/>
-          <line x1="85" y1="32"  x2="85"  y2="248" stroke="#cbd5e1" stroke-width="1.2"/>
-          <line x1="85" y1="248" x2="770" y2="248" stroke="#cbd5e1" stroke-width="1.2"/>
-
-          <text x="76" y="227" font-size="11" fill="#64748b" text-anchor="end">35%</text>
-          <text x="76" y="186" font-size="11" fill="#64748b" text-anchor="end">40%</text>
-          <text x="76" y="144" font-size="11" fill="#64748b" text-anchor="end">45%</text>
-          <text x="76" y="103" font-size="11" fill="#64748b" text-anchor="end">50%</text>
-          <text x="76" y="61"  font-size="11" fill="#64748b" text-anchor="end">55%</text>
-
-          <line x1="85" y1="78" x2="770" y2="78" stroke="#2563eb" stroke-width="1.2" stroke-dasharray="5 4" opacity="0.55"/>
-          <text x="515" y="71" font-size="10.5" font-weight="600" fill="#2563eb">Static Peak: 52.50% (K=3/4)</text>
-
-          <polyline fill="none" stroke="#2563eb" stroke-width="2.6"
-                    points="135,85 225,78 315,78 420,95 525,109 635,171 735,209"/>
-
-          <circle cx="135" cy="85"  r="4.5" fill="#2563eb"/>
-          <circle cx="225" cy="78"  r="5.5" fill="#2563eb" stroke="#ffffff" stroke-width="1.5"/>
-          <circle cx="315" cy="78"  r="6"   fill="#2563eb" stroke="#ffffff" stroke-width="2"/>
-          <circle cx="420" cy="95"  r="4.5" fill="#2563eb"/>
-          <circle cx="525" cy="109" r="4.5" fill="#2563eb"/>
-          <circle cx="635" cy="171" r="4.5" fill="#2563eb"/>
-          <circle cx="735" cy="209" r="5"   fill="#dc2626"/>
-
-          <text x="135" y="103" font-size="10.5" fill="#334155" text-anchor="middle">51.7%</text>
-          <text x="225" y="65"  font-size="11"   font-weight="700" fill="#1d4ed8" text-anchor="middle">52.5%</text>
-          <text x="315" y="65"  font-size="11.5" font-weight="700" fill="#1d4ed8" text-anchor="middle">52.5%</text>
-          <text x="420" y="113" font-size="10.5" fill="#334155" text-anchor="middle">50.4%</text>
-          <text x="525" y="127" font-size="10.5" fill="#334155" text-anchor="middle">48.8%</text>
-          <text x="635" y="189" font-size="10.5" fill="#334155" text-anchor="middle">41.3%</text>
-          <text x="735" y="228" font-size="11"   font-weight="700" fill="#b91c1c" text-anchor="middle">36.7%</text>
-
-          <line x1="735" y1="201" x2="735" y2="73" stroke="#d97706" stroke-width="1.8" stroke-dasharray="3 3"/>
-          <text x="728" y="145" font-size="11" font-weight="700" fill="#b45309" text-anchor="end">+17.5 pp vs K=16</text>
-          <text x="728" y="160" font-size="10.5" fill="#64748b" text-anchor="end">(only +1.7 pp vs K=4!)</text>
-
-          <rect x="629" y="89" width="12" height="12" rx="2" fill="#7c3aed"/>
-          <text x="635" y="115" font-size="10.5" font-weight="600" fill="#6d28d9" text-anchor="middle">Adapt K=12: 50.4%</text>
-          <rect x="729" y="58" width="12" height="12" rx="2" fill="#7c3aed"/>
-          <text x="716" y="67" font-size="11" font-weight="700" fill="#6d28d9" text-anchor="end">Adapt K=16: 54.2%</text>
-
-          <polygon points="735,44 742,57 728,57" fill="#0d9488"/>
-          <text x="718" y="50" font-size="11" font-weight="700" fill="#0f766e" text-anchor="end">Oracle K=16: 55.0% (+2.5 pp, p=0.36)</text>
-
-          <text x="135" y="268" font-size="11" fill="#334155" text-anchor="middle">K=2</text>
-          <text x="135" y="282" font-size="10" fill="#64748b" text-anchor="middle">1536 tok</text>
-          <text x="225" y="268" font-size="11" fill="#334155" text-anchor="middle">K=3</text>
-          <text x="225" y="282" font-size="10" fill="#64748b" text-anchor="middle">1024 tok</text>
-          <text x="315" y="268" font-size="11" font-weight="700" fill="#1d4ed8" text-anchor="middle">K=4</text>
-          <text x="315" y="282" font-size="10" font-weight="600" fill="#1d4ed8" text-anchor="middle">768 tok</text>
-          <text x="420" y="268" font-size="11" fill="#334155" text-anchor="middle">K=6</text>
-          <text x="420" y="282" font-size="10" fill="#64748b" text-anchor="middle">512 tok</text>
-          <text x="525" y="268" font-size="11" fill="#334155" text-anchor="middle">K=8</text>
-          <text x="525" y="282" font-size="10" fill="#64748b" text-anchor="middle">384 tok</text>
-          <text x="635" y="268" font-size="11" fill="#334155" text-anchor="middle">K=12</text>
-          <text x="635" y="282" font-size="10" fill="#64748b" text-anchor="middle">256 tok</text>
-          <text x="735" y="268" font-size="11" fill="#334155" text-anchor="middle">K=16</text>
-          <text x="735" y="282" font-size="10" fill="#64748b" text-anchor="middle">192 tok</text>
-        </svg>
-      </div>
-
-      <div class="table-card">
-        <div class="table-wrap">
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th data-zh="单轮策略（B = 3,072 与紧预算 B = 1,536，n = 240）" data-en="Single-Turn Policy (B = 3,072 &amp; Tight B = 1,536, n = 240)">单轮策略（B = 3,072 与紧预算 B = 1,536，n = 240）</th>
-                <th class="num">K</th>
-                <th class="num">R@K</th>
-                <th class="num">Prompt</th>
-                <th class="num" data-zh="证据页均值" data-en="Gold Tok">证据页均值</th>
-                <th class="num">Strict Acc</th>
-                <th class="num">Graded Acc</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr class="row-warn">
-                <td><code>[B=3072] Static</code> K=16, 192 tok/页</td>
-                <td class="num">16</td><td class="num">65.1%</td><td class="num">2.76K</td><td class="num">189</td><td class="num"><span class="val-bad">36.67%</span></td><td class="num">47.71%</td>
-              </tr>
-              <tr>
-                <td><code>[B=3072] Static</code> K=12, 256 tok/页</td>
-                <td class="num">12</td><td class="num">60.1%</td><td class="num">2.65K</td><td class="num">251</td><td class="num">41.25%</td><td class="num">51.67%</td>
-              </tr>
-              <tr>
-                <td><code>[B=3072] Static</code> K=3, 1024 tok/页</td>
-                <td class="num">3</td><td class="num">40.0%</td><td class="num">2.38K</td><td class="num">983</td><td class="num">52.50%</td><td class="num">63.75%</td>
-              </tr>
-              <tr class="row-highlight">
-                <td><code>[B=3072] Static</code> K=4, 768 tok/页 <span class="lang-zh">（并列最优静态）</span><span class="lang-en">(Tied Best Static)</span></td>
-                <td class="num">4</td><td class="num">43.9%</td><td class="num">2.47K</td><td class="num">754</td><td class="num">52.50%</td><td class="num">63.75%</td>
-              </tr>
-              <tr>
-                <td data-zh="[B=3072] 多向量自适应 K=12" data-en="[B=3072] MV Adaptive K=12">[B=3072] 多向量自适应 K=12</td>
-                <td class="num">12</td><td class="num">60.1%</td><td class="num">2.69K</td><td class="num">475</td><td class="num">50.42%</td><td class="num">62.08%</td>
-              </tr>
-              <tr>
-                <td data-zh="[B=3072] 多向量自适应 K=16" data-en="[B=3072] MV Adaptive K=16">[B=3072] 多向量自适应 K=16</td>
-                <td class="num">16</td><td class="num">65.1%</td><td class="num">3.02K</td><td class="num">417</td><td class="num">54.17%</td><td class="num">65.62%</td>
-              </tr>
-              <tr class="row-oracle">
-                <td><strong data-zh="[B=3072] 分辨率 Oracle K=16（全集 n=240）" data-en="[B=3072] Resolution Oracle K=16 (all n=240)">[B=3072] 分辨率 Oracle K=16（全集 n=240）</strong></td>
-                <td class="num">16</td><td class="num">65.1%</td><td class="num">3.21K</td><td class="num">744</td><td class="num">55.00%</td><td class="num">67.50%</td>
-              </tr>
-              <tr>
-                <td><code>[B=3072] Static K=4</code> <span class="lang-zh">（R@16&gt;0 同子集对照，n=204）</span><span class="lang-en">(same R@16&gt;0 subset, n=204)</span></td>
-                <td class="num">4</td><td class="num">51.6%</td><td class="num">2.49K</td><td class="num">754</td><td class="num">55.88%</td><td class="num">67.65%</td>
-              </tr>
-              <tr class="row-oracle">
-                <td><strong data-zh="[B=3072] 仅金标页 Oracle（R@16>0 子集，零干扰页）" data-en="[B=3072] Gold-Only Oracle (R@16>0 subset, 0 distractors)">[B=3072] 仅金标页 Oracle（R@16&gt;0 子集，零干扰页）</strong></td>
-                <td class="num">2.0</td><td class="num">76.6%*</td><td class="num">1.79K</td><td class="num">898</td><td class="num">60.29%</td><td class="num">70.10%</td>
-              </tr>
-              <tr class="row-warn">
-                <td><code>[B=1536] Static</code> K=8, 192 tok/页</td>
-                <td class="num">8</td><td class="num">54.8%</td><td class="num">1.42K</td><td class="num">189</td><td class="num"><span class="val-bad">37.08%</span></td><td class="num">47.29%</td>
-              </tr>
-              <tr class="row-highlight">
-                <td><code>[B=1536] Static</code> K=3, 512 tok/页 <span class="lang-zh">（最优静态）</span><span class="lang-en">(Best Static)</span></td>
-                <td class="num">3</td><td class="num">40.0%</td><td class="num">1.34K</td><td class="num">499</td><td class="num">48.33%</td><td class="num">58.96%</td>
-              </tr>
-              <tr>
-                <td data-zh="[B=1536] 多向量自适应 K=8" data-en="[B=1536] MV Adaptive K=8">[B=1536] 多向量自适应 K=8</td>
-                <td class="num">8</td><td class="num">54.8%</td><td class="num">1.52K</td><td class="num">332</td><td class="num">49.17%</td><td class="num">59.17%</td>
-              </tr>
-              <tr>
-                <td><code>[B=1536] Static K=3</code> <span class="lang-zh">（R@16&gt;0 同子集对照，n=204）</span><span class="lang-en">(same R@16&gt;0 subset, n=204)</span></td>
-                <td class="num">3</td><td class="num">47.0%</td><td class="num">1.35K</td><td class="num">499</td><td class="num">52.45%</td><td class="num">62.99%</td>
-              </tr>
-              <tr class="row-oracle">
-                <td><strong data-zh="[B=1536] 仅金标页 Oracle（R@16>0 子集，零干扰页）" data-en="[B=1536] Gold-Only Oracle (R@16>0 subset, 0 distractors)">[B=1536] 仅金标页 Oracle（R@16&gt;0 子集，零干扰页）</strong></td>
-                <td class="num">2.0</td><td class="num">76.6%*</td><td class="num">1.24K</td><td class="num">593</td><td class="num">54.90%</td><td class="num">65.93%</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-        <div class="table-note" data-zh="注：Oracle 仅限“在已召回的 Top-16 页内重新分配分辨率（或剔除干扰页）”，不改变上游检索召回上限（R@16 = 65.1%）；表中 * 指送入 Top-16 内已召回的全部金标页。即使只看点估计，天花板也只有 +2.45 至 +4.41 pp（在 n=240 下 95% 置信区间约 ±5–6 pp，均未达显著）：B=3,072 下自适应 K=16 vs Static K=4 为 +1.67 pp [-2.92, +6.67]（p=0.62），Oracle K=16 为 +2.50 pp [-1.7, +7.1]（p=0.36），R@16>0 仅金标 Oracle vs 同子集 Static K=4 为 +4.41 pp（p=0.22）；B=1,536 下自适应 K=8 vs Static K=3 为 +0.83 pp（p=0.86），仅金标 Oracle vs 同子集 Static K=3 为 +2.45 pp（p=0.57）。" data-en="Note: Oracles only reallocate resolution (or drop distractors) within recalled Top-16 pages (upstream R@16 = 65.1%); * denotes feeding all recalled gold pages in Top-16. Even looking purely at point estimates, headroom is only +2.45 to +4.41 pp (and with n=240 giving ~±5–6 pp 95% CIs, none clear significance): at B=3,072, Adapt K=16 vs. Static K=4 is +1.67 pp [-2.92, +6.67] (p=0.62), Oracle K=16 is +2.50 pp [-1.7, +7.1] (p=0.36), and Gold-Only Oracle vs. same-subset Static K=4 is +4.41 pp (p=0.22); at B=1,536, Adapt K=8 vs. Static K=3 is +0.83 pp (p=0.86), and Gold-Only Oracle vs. same-subset Static K=3 is +2.45 pp (p=0.57).">注：Oracle 仅限“在已召回的 Top-16 页内重新分配分辨率（或剔除干扰页）”，不改变上游检索召回上限（R@16 = 65.1%）；表中 * 指送入 Top-16 内已召回的全部金标页。即使只看点估计，天花板也只有 +2.45 至 +4.41 pp（在 n=240 下 95% 置信区间约 ±5–6 pp，均未达显著）：B=3,072 下自适应 K=16 vs Static K=4 为 +1.67 pp [-2.92, +6.67]（p=0.62），Oracle K=16 为 +2.50 pp [-1.7, +7.1]（p=0.36），R@16&gt;0 仅金标 Oracle vs 同子集 Static K=4 为 +4.41 pp（p=0.22）；B=1,536 下自适应 K=8 vs Static K=3 为 +0.83 pp（p=0.86），仅金标 Oracle vs 同子集 Static K=3 为 +2.45 pp（p=0.57）。</div>
-      </div>
-
-      <!-- Subsection 4.2: 3-Seed DeepSeek Repeats & 480q Holdout -->
-      <h3 class="sub-heading" data-zh="为什么单次跑分最容易产生“涨点幻觉”：3 种子重复与 480 题严格验证" data-en="Why Single Runs Create Mirage Gains: 3-Seed Repeats &amp; 480-Query Disjoint Holdout">为什么单次跑分最容易产生“涨点幻觉”：3 种子重复与 480 题严格验证</h3>
-      <div class="lang-zh">
-        <p>很多视觉 RAG 论文只在 150–240 题上跑一次就报“提升 +3 pp”。我们在 DeepSeek-Flash 上用默认采样随机性做了完整的 <strong>3 次独立重复实验（<code>K = 2</code> 与 <code>K = 4</code>，共 400 题 × 3 次）</strong>，发现 160 题 ViDoRe v3 单次运行的标准差就高达 <strong>3.44 pp</strong>。将 <code>Mixed-50K</code>（240 题）与 <code>ViDoRe v3</code>（160 题）按题量合并、并对每个 <code>LookOnce</code> 档位与线性插值的 <code>Static-Uniform</code> 等 Token 曲线求配对差值，<code>K = 4</code> 下 <code>α = 960</code>（与 <code>Static-768</code> 预算最接近，Unc 略低）汇总差值为 <code>-0.18 pp [-2.1, +1.8]</code>，<code>α = 1280</code>（Unc 比 <code>Static-768</code> 多 7%–9%）相对插值静态曲线的汇总差值也仅为 <code>+0.77 pp [-1.0, +2.5]</code>，统计上与静态基线完全不可区分：</p>
-      </div>
-      <div class="lang-en">
-        <p>Many Visual RAG papers report a +3 pp gain from a single run on 150–240 queries. Running <strong>3 independent stochastic API repeats on DeepSeek-Flash (<code>K=2</code> and <code>K=4</code>, 400q × 3)</strong> reveals run-to-run SD up to <strong>3.44 pp</strong> on 160-query ViDoRe v3. Pooling <code>Mixed-50K</code> (240q) and <code>ViDoRe v3</code> (160q) by query count and comparing each operating point against the linearly interpolated <code>Static-Uniform</code> iso-token frontier gives <code>-0.18 pp [-2.1, +1.8]</code> for token-matched <code>α=960</code> and <code>+0.77 pp [-1.0, +2.5]</code> for <code>α=1280</code> (which uses 7%–9% more uncached tokens than <code>Static-768</code>), statistically indistinguishable from static caps:</p>
-      </div>
-
-      <div class="table-card">
-        <div class="table-wrap">
-          <table class="data-table compact">
-            <thead>
-              <tr>
-                <th data-zh="基准与设置" data-en="Benchmark &amp; Split">基准与设置</th>
-                <th data-zh="方法" data-en="Method">方法</th>
-                <th class="num">Rep 1 / 2 / 3 (%)</th>
-                <th class="num">Strict<br/>Mean ± SD</th>
-                <th class="num">Graded<br/>Mean ± SD</th>
-                <th class="num">Unc<br/>(K/q)</th>
-                <th class="num">$/1K</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td rowspan="3"><strong>Mixed-50K</strong> (K=4, 240q)</td>
-                <td><code>Static-Uniform (768)</code></td><td class="num">82.08 / 83.75 / 81.67</td><td class="num">82.50 ± 1.10</td><td class="num">87.29 ± 0.55</td><td class="num">6.46</td><td class="num">$4.56</td>
-              </tr>
-              <tr>
-                <td><code>LookOnce (α=960)</code></td><td class="num">83.75 / 83.75 / 82.08</td><td class="num">83.19 ± 0.96</td><td class="num">88.06 ± 1.03</td><td class="num">6.20</td><td class="num">$4.65</td>
-              </tr>
-              <tr>
-                <td><code>LookOnce (α=1280)</code></td><td class="num">85.42 / 84.17 / 81.25</td><td class="num">83.61 ± 2.14</td><td class="num">88.19 ± 1.67</td><td class="num">6.91</td><td class="num">$4.65</td>
-              </tr>
-              <tr>
-                <td rowspan="3"><strong>ViDoRe v3</strong> (K=4, 160q)</td>
-                <td><code>Static-Uniform (768)</code></td><td class="num">80.62 / 78.75 / 78.75</td><td class="num">79.38 ± 1.08</td><td class="num">85.42 ± 0.95</td><td class="num">7.22</td><td class="num">$5.59</td>
-              </tr>
-              <tr>
-                <td><code>LookOnce (α=960)</code></td><td class="num">80.00 / 73.12 / 76.25</td><td class="num">76.46 ± <span class="val-bad">3.44</span></td><td class="num">83.54 ± 2.13</td><td class="num">6.85</td><td class="num">$5.41</td>
-              </tr>
-              <tr>
-                <td><code>LookOnce (α=1280)</code></td><td class="num">83.75 / 84.38 / 78.75</td><td class="num">82.29 ± 3.08</td><td class="num">86.35 ± 2.26</td><td class="num">7.88</td><td class="num">$5.53</td>
-              </tr>
-              <tr>
-                <td rowspan="2"><strong>ViDoRe v3</strong> (K=2, 160q)</td>
-                <td><code>Static-Uniform (768)</code></td><td class="num">73.12 / 75.62 / 76.88</td><td class="num">75.21 ± 1.91</td><td class="num">81.88 ± 0.83</td><td class="num">4.00</td><td class="num">$4.23</td>
-              </tr>
-              <tr>
-                <td><code>LookOnce (α=960)</code></td><td class="num">79.38 / 78.12 / 76.88</td><td class="num">78.12 ± 1.25</td><td class="num">83.85 ± 1.30</td><td class="num">4.17</td><td class="num">$4.22</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      <!-- Subsection 4.3: Cross-VLM Architecture & Thinking Offset -->
-      <h3 class="sub-heading" data-zh="跨 VLM 架构实测：在 Thinking MoE 模型上，压缩分辨率反而触发额外思考 Token" data-en="Cross-Architecture Reality: Tighter Caps on Thinking MoEs Trigger Extra Thinking Tokens">跨 VLM 架构实测：在 Thinking MoE 模型上，压缩分辨率反而触发额外思考 Token</h3>
-      <div class="lang-zh">
-        <p>我们还在 H20 上横向测试了三类开源 VLM 架构：标准注意力的 <code>Qwen3-VL-32B</code>（含 240 题测试集、480 题严格隔离验证集与 <code>K = 4</code> 扩展），以及带思考链的混合线性注意力 MoE 模型 <code>Qwen4-35B-A3B</code> 和 <code>Qwen3.6-35B-A3B</code>。结果暴露出一个社区很少提及的现象：<strong>在 Thinking MoE 模型上，把每页上限压到过糊的 448 tokens 时，模型反而会多发起搜索、生成更多思考 Token（相对 <code>Static-768</code>，<code>Qwen4</code> 多生成 <code>+195</code> tokens，<code>Qwen3.6</code> 多生成 <code>+120</code> tokens 且相比最低点 <code>Static-576</code> 反弹 <code>+215</code> tokens），部分抵消视觉压缩收益；而 <code>Static-576</code> 在 <code>Qwen4</code> 上直接高过两档 <code>LookOnce</code>。</strong></p>
-      </div>
-      <div class="lang-en">
-        <p>We also benchmarked across open-weight architectures on H20: standard-attention <code>Qwen3-VL-32B</code> (240q test, 480q strictly disjoint holdout, and <code>K = 4</code>) alongside thinking-enabled hybrid linear-attention MoEs (<code>Qwen4-35B-A3B</code> and <code>Qwen3.6-35B-A3B</code>). This surfaced an under-reported phenomenon: <strong>on thinking MoEs, squeezing caps down to 448 tokens increases LLM turns and extra thinking output (relative to <code>Static-768</code>: <code>+195</code> tokens on <code>Qwen4</code> and <code>+120</code> on <code>Qwen3.6</code>, where generation bottoms out at <code>Static-576</code> and rebounds <code>+215</code> at 448), partially offsetting visual savings while <code>Static-576</code> outright beats both <code>LookOnce</code> settings on Qwen4.</strong></p>
-      </div>
-
-      <div class="table-card">
-        <div class="table-wrap">
-          <table class="data-table compact">
-            <thead>
-              <tr>
-                <th data-zh="模型与评测集（H20 vLLM）" data-en="Model &amp; Split (H20 vLLM)">模型与评测集（H20 vLLM）</th>
-                <th data-zh="方法" data-en="Method">方法</th>
-                <th class="num">Strict /<br/>Graded</th>
-                <th class="num">Prompt<br/>(K/q)</th>
-                <th class="num" data-zh="平均生成 Tok" data-en="Avg Gen Tok">平均生成 Tok</th>
-                <th class="num">Peak<br/>KV</th>
-                <th class="num">QPS</th>
-                <th class="num">Avg<br/>E2E</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td rowspan="4"><strong>Qwen3-VL-32B</strong><br/><small>480q Disjoint Holdout (C=8)</small></td>
-                <td><code>Static-448</code></td><td class="num">53.96 / 63.75%</td><td class="num">8.5</td><td class="num">454</td><td class="num">23.9%</td><td class="num">0.468</td><td class="num">—</td>
-              </tr>
-              <tr class="row-highlight">
-                <td><code>Static-576</code></td><td class="num">56.67 / 66.25%</td><td class="num">10.0</td><td class="num">437</td><td class="num">29.4%</td><td class="num">0.415</td><td class="num">—</td>
-              </tr>
-              <tr class="row-highlight">
-                <td><code>Static-768</code></td><td class="num"><strong>59.38 / 69.38%</strong></td><td class="num">12.1</td><td class="num">438</td><td class="num">37.5%</td><td class="num">0.365</td><td class="num">—</td>
-              </tr>
-              <tr>
-                <td><code>LookOnce (α=640)</code></td><td class="num">58.12 / 67.40%</td><td class="num">9.2</td><td class="num">445</td><td class="num">25.7%</td><td class="num">0.449</td><td class="num">—</td>
-              </tr>
-              <tr>
-                <td rowspan="5"><strong>Qwen4-35B-A3B</strong><br/><small>Hybrid MoE, Thinking (240q)</small></td>
-                <td><code>Static-448</code></td><td class="num">69.17 / 75.62%</td><td class="num">7.0</td><td class="num"><span class="val-bad">1,373</span> (+195 vs 768)</td><td class="num">11.3%</td><td class="num">—</td><td class="num">14.7 s</td>
-              </tr>
-              <tr class="row-highlight">
-                <td><code>Static-576</code></td><td class="num"><strong>74.58 / 79.79%</strong></td><td class="num">7.3</td><td class="num">1,246</td><td class="num">10.8%</td><td class="num">—</td><td class="num">14.0 s</td>
-              </tr>
-              <tr>
-                <td><code>Static-768</code></td><td class="num">73.75 / 79.17%</td><td class="num">8.5</td><td class="num">1,178</td><td class="num">11.5%</td><td class="num">—</td><td class="num">14.3 s</td>
-              </tr>
-              <tr>
-                <td><code>LookOnce (α=640)</code></td><td class="num">72.92 / 78.96%</td><td class="num">6.9</td><td class="num">1,168</td><td class="num">9.8%</td><td class="num">—</td><td class="num">13.0 s</td>
-              </tr>
-              <tr>
-                <td><code>LookOnce (α=960)</code></td><td class="num">70.83 / 77.71%</td><td class="num">7.9</td><td class="num">1,017</td><td class="num">11.6%</td><td class="num">—</td><td class="num">9.4 s</td>
-              </tr>
-              <tr>
-                <td rowspan="5"><strong>Qwen3.6-35B-A3B</strong><br/><small>Hybrid MoE, Thinking (240q)</small></td>
-                <td><code>Static-448</code></td><td class="num">61.25 / 70.83%</td><td class="num">8.4</td><td class="num"><span class="val-bad">1,929</span> (+120 vs 768)</td><td class="num">6.5%</td><td class="num">—</td><td class="num">13.2 s</td>
-              </tr>
-              <tr class="row-highlight">
-                <td><code>Static-576</code></td><td class="num">64.58 / 72.92%</td><td class="num">8.2</td><td class="num">1,714</td><td class="num">6.9%</td><td class="num">—</td><td class="num">11.4 s</td>
-              </tr>
-              <tr>
-                <td><code>Static-768</code></td><td class="num">65.00 / 74.58%</td><td class="num">10.1</td><td class="num">1,809</td><td class="num">7.1%</td><td class="num">—</td><td class="num">12.2 s</td>
-              </tr>
-              <tr>
-                <td><code>LookOnce (α=640)</code></td><td class="num">62.08 / 70.83%</td><td class="num">8.7</td><td class="num">1,817</td><td class="num">6.6%</td><td class="num">—</td><td class="num">12.3 s</td>
-              </tr>
-              <tr>
-                <td><code>LookOnce (α=960)</code></td><td class="num">66.25 / 73.75%</td><td class="num">10.4</td><td class="num">1,786</td><td class="num">6.9%</td><td class="num">—</td><td class="num">12.4 s</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-        <div class="table-note" data-zh="注：在 480 题严格隔离验证集上，LookOnce (α=640) 对齐插值静态曲线仅高 +2.78 pp [-0.05, +5.57]（未通过双向 95% 显著性检验）；直接配对 McNemar 对比 Static-576 为 p=0.457，对比 Static-768 为 -1.25 pp（p=0.519）。" data-en="Note: On the 480-query disjoint holdout, LookOnce (α=640) sits +2.78 pp [-0.05, +5.57] above the interpolated static frontier (not clearing the two-sided 95% gate); direct McNemar tests give p=0.457 vs. Static-576 and -1.25 pp (p=0.519) vs. Static-768.">注：在 480 题严格隔离验证集上，LookOnce (α=640) 对齐插值静态曲线仅高 +2.78 pp [-0.05, +5.57]（未通过双向 95% 显著性检验）；直接配对 McNemar 对比 Static-576 为 p=0.457，对比 Static-768 为 -1.25 pp（p=0.519）。</div>
-      </div>
-
-      <details class="data-details">
-        <summary data-zh="展开查看等预算信号消融表（Qwen3-VL-32B，n = 240，Qwen4 &amp; DeepSeek 双裁判）" data-en="Expand iso-token signal ablation table (Qwen3-VL-32B, n = 240, Dual Judges: Qwen4 &amp; DeepSeek)">展开查看等预算信号消融表（Qwen3-VL-32B，n = 240，Qwen4 &amp; DeepSeek 双裁判）</summary>
-        <div class="table-wrap">
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th>Allocator Variant (12.3–12.5K iso-token)</th><th class="num">Qwen4 Str / Grd</th><th class="num">DeepSeek Str / Grd</th><th class="num">Prompt</th><th class="num">Peak KV</th><th class="num">QPS</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr><td>Rank Heuristic (1280 / 288)</td><td class="num">60.0 / 68.3%</td><td class="num">57.9 / 68.1%</td><td class="num">12.3K</td><td class="num">37.3%</td><td class="num">0.244</td></tr>
-              <tr><td><code>π_k</code> only (token share)</td><td class="num">59.6 / 67.7%</td><td class="num">57.5 / 69.8%</td><td class="num">12.3K</td><td class="num">36.1%</td><td class="num">0.236</td></tr>
-              <tr><td><code>r_k</code> only (corpus margin)</td><td class="num">62.5 / 71.7%</td><td class="num">61.2 / 72.7%</td><td class="num">12.3K</td><td class="num">38.9%</td><td class="num">0.241</td></tr>
-              <tr><td>Legacy 3-signal additive (with <code>δ_k</code>, patch entropy §5)</td><td class="num">61.2 / 69.8%</td><td class="num">60.4 / 71.5%</td><td class="num">14.7K</td><td class="num">45.3%</td><td class="num">0.212</td></tr>
-              <tr class="row-highlight"><td><code>Static-Uniform (768)</code></td><td class="num">61.7 / 70.0%</td><td class="num">62.1 / 71.5%</td><td class="num">12.5K</td><td class="num">34.8%</td><td class="num">0.241</td></tr>
-              <tr><td><code>LookOnce (K·π_k·r_k, α=960)</code></td><td class="num">64.6 / 72.7%</td><td class="num">62.9 / 73.3%</td><td class="num">12.5K</td><td class="num">34.5%</td><td class="num">0.251</td></tr>
-            </tbody>
-          </table>
-        </div>
-      </details>
-
-      <div class="callout">
-        <div class="lang-zh">
-          <strong>为什么连分辨率分配 Oracle 都拉不开差距？</strong> 因为现代动态分辨率 VLM 读标准文档页面时，可读性饱和点很低。在前 4 页已包含全部证据的子集上，<code>Qwen3-VL-32B</code> 每页 512 tokens 时准确率已达 <strong>84.0%</strong>，升到 768 tokens 也只有 <strong>86.7%</strong>。高于 768 tokens 后边际收益极小，低于 384 tokens 则明显失真。换句话说，在已召回页面之间重新分配分辨率，能挖的精度空间本来就只有 2.4–4.4 个百分点。
-        </div>
-        <div class="lang-en">
-          <strong>Why can't even a resolution-allocation Oracle beat simple static caps by much?</strong> Modern dynamic-resolution VLMs saturate document readability very early. When all gold pages are present in Top-4, <code>Qwen3-VL-32B</code> already hits <strong>84.0%</strong> at 512 tok/page and <strong>86.7%</strong> at 768 tok/page. Above 768 tokens yields diminishing returns; below 384 tokens degrades text sharply. Reallocating resolution across recalled whole pages has only a 2.4–4.4 pp physical ceiling.
-        </div>
-      </div>
-    </section>
-
-    <!-- Section 5: Multi-vector post-processing with full tables -->
-    <section id="multivector" class="article-section">
-      <div class="section-kicker">05 · Falsified Multi-Vector Shortcuts</div>
-      <h2 data-zh="5. 顺手证伪的三条“复用多向量矩阵”捷径" data-en="5. Three Training-Free Multi-Vector Shortcuts We Quickly Falsified">5. 顺手证伪的三条“复用多向量矩阵”捷径</h2>
-
-      <div class="lang-zh">
-        <p>放弃整页调分辨率之后，我们又用离线检索快速验证了社区常提的三条无训练多向量后处理思路，结果无一成立：</p>
-        <ol>
-          <li><strong>用 Patch 激活熵 <code>δ_k</code> 或像素边缘密度预测页面所需分辨率</strong>：<code>δ_k</code> 区分证据页的 AUROC 只有 <strong>0.47–0.50</strong>，和随机猜测没有区别；Sobel 梯度密度与单页最优饱和分辨率的 Spearman 相关系数为 <strong>0.011</strong>（<code>p = 0.92</code>），几乎不相关。</li>
-          <li><strong>用多向量词级匹配做跨页次模覆盖（<code>Set-MaxSim</code>），提升多页召回</strong>：目标函数 <code>∑_i max_{k ∈ S} m_k(i)</code> 在纸面上很漂亮，但在 1,000 条标准查询（含 625 条多页题）上实测，纯 <code>Set-MaxSim</code> 让 <code>R@4</code> 从 <code>44.89%</code> <strong>跌到 <code>35.19%</code></strong>（-9.7 pp）。原因是同一份 PDF 中的多个证据页共享同一批主题关键词，彼此高度正相关；强行追求词覆盖的边际增益，反而把排在第 40–50 名的噪声页拉进了前 4。</li>
-          <li><strong>把多向量检索从页面粒度改为文档粒度（<code>Doc-MaxSim</code>）</strong>：在 <code>ViDoRe v3</code> 全部 8 个官方领域、共 1,200 题上，标准的单页 <code>Page-MaxSim</code> 找对文档的 <strong><code>Doc-Recall@1</code> 本就高达 80.1%</strong>（<code>Doc-Recall@2</code> 达 88.0%）。直接对整份文档取 <code>max</code>，反而因为 490 页长财报带来的长度膨胀，让 <code>NDCG@5</code> 从 <code>50.29%</code> 跌到 <code>45.94%</code>。唯一略有正收益的变体是把单页结果与封面第 0–1 页取并集（<code>+1.60 pp</code>）。</li>
-        </ol>
-      </div>
-      <div class="lang-en">
-        <p>Before closing the book, we ran fast offline falsification probes on three other tempting training-free multi-vector heuristics. All three failed:</p>
-        <ol>
-          <li><strong>Patch entropy <code>δ_k</code> or pixel edge density to predict page density</strong>: <code>δ_k</code> separates gold from peripheral pages at <strong>0.47–0.50 AUROC</strong> (random chance), and Sobel edge density correlates with oracle per-page saturation budgets at Spearman <strong><code>ρ = 0.011</code></strong> (<code>p = 0.92</code>).</li>
-          <li><strong>Greedy submodular cross-page coverage (<code>Set-MaxSim</code>) for multi-page recall</strong>: Across 1,000 standard queries (625 multi-page), pure <code>Set-MaxSim</code> drops <code>R@4</code> by <strong>-9.7 pp</strong> (<code>44.89% → 35.19%</code>). Multiple gold pages within the same PDF share correlated topic keywords, so chasing marginal token gain pulls rank-45 distractors into Top-4.</li>
-          <li><strong>Document-granularity <code>Doc-MaxSim</code></strong>: Across 1,200 queries spanning all 8 official <code>ViDoRe v3</code> domains, standard page-level <code>Page-MaxSim</code> already achieves <strong>80.1% <code>Doc-Recall@1</code></strong> (88.0% <code>Doc-Recall@2</code>). Taking <code>max</code> across 490-page annual reports triggers severe length inflation, dropping <code>NDCG@5</code> from <code>50.29%</code> to <code>45.94%</code>; anchoring each page to its cover pages (p. 0–1) adds only <code>+1.60 pp</code>.</li>
-        </ol>
-      </div>
-
-      <div class="table-card">
-        <div class="table-wrap">
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th data-zh="跨页集合重排 Set-MaxSim 实测（50,885 页，n = 1,000）" data-en="Cross-Page Set-MaxSim Probe (50,885 pages, n = 1,000)">跨页集合重排 Set-MaxSim 实测（50,885 页，n = 1,000）</th>
-                <th class="num">All R@4</th>
-                <th class="num">All R@8</th>
-                <th class="num" data-zh="多页题 R@4" data-en="Multi-Page R@4">多页题 R@4</th>
-                <th class="num" data-zh="多页 Full@4" data-en="Multi Full@4">多页 Full@4</th>
-                <th class="num">Any@4</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr class="row-highlight">
-                <td><code>Standard Top-K</code> <span class="lang-zh">（单页 MaxSim 基线）</span><span class="lang-en">(Page MaxSim baseline)</span></td>
-                <td class="num">44.89%</td><td class="num"><strong>56.51%</strong></td><td class="num"><strong>33.11%</strong></td><td class="num">11.52%</td><td class="num">70.40%</td>
-              </tr>
-              <tr>
-                <td><code>MMR (λ = 0.70)</code> <span class="lang-zh">（单向量去重）</span><span class="lang-en">(single-vec)</span></td>
-                <td class="num">44.99%</td><td class="num">55.34%</td><td class="num">32.46%</td><td class="num">11.20%</td><td class="num">71.20%</td>
-              </tr>
-              <tr class="row-warn">
-                <td><code>Set-MaxSim</code> <span class="lang-zh">（纯次模覆盖，pool=60）</span><span class="lang-en">(pure submodular)</span></td>
-                <td class="num"><span class="val-bad">35.19%</span></td><td class="num"><span class="val-bad">43.05%</span></td><td class="num"><span class="val-bad">23.66%</span></td><td class="num"><span class="val-bad">5.92%</span></td><td class="num"><span class="val-bad">62.80%</span></td>
-              </tr>
-              <tr>
-                <td><code>Set-MaxSim Hybrid (β = 0.3)</code></td>
-                <td class="num">45.48%</td><td class="num">54.81%</td><td class="num">33.08%</td><td class="num">11.68%</td><td class="num">73.10%</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      <div class="table-card">
-        <div class="table-wrap">
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th data-zh="文档粒度多向量 Doc-MaxSim 实测（8 领域 ViDoRe v3，n = 1,200）" data-en="Document-Granularity Doc-MaxSim Probe (8 ViDoRe v3 Domains, n = 1,200)">文档粒度多向量 Doc-MaxSim 实测（8 领域 ViDoRe v3，n = 1,200）</th>
-                <th class="num">R@1</th>
-                <th class="num">R@4</th>
-                <th class="num">R@8</th>
-                <th class="num">Full@4</th>
-                <th class="num">NDCG@5</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr class="row-highlight">
-                <td><code>Page-MaxSim</code> <span class="lang-zh">（标准单页基线，Doc-R@1 = 80.1%）</span><span class="lang-en">(Baseline, Doc-R@1 = 80.1%)</span></td>
-                <td class="num">21.09%</td><td class="num">42.34%</td><td class="num">54.73%</td><td class="num">24.83%</td><td class="num">50.29%</td>
-              </tr>
-              <tr>
-                <td><code>Cover-MaxSim (p ∪ p0..1)</code></td>
-                <td class="num"><strong>21.97%</strong></td><td class="num"><strong>43.05%</strong></td><td class="num">55.76%</td><td class="num"><strong>25.25%</strong></td><td class="num"><strong>51.89%</strong> (+1.60)</td>
-              </tr>
-              <tr>
-                <td><code>Page + ScalarDocMax (0.5)</code></td>
-                <td class="num">20.69%</td><td class="num">42.56%</td><td class="num"><strong>55.92%</strong></td><td class="num">24.75%</td><td class="num">50.91%</td>
-              </tr>
-              <tr>
-                <td><code>Window-MaxSim (p ± 1)</code></td>
-                <td class="num">20.66%</td><td class="num">41.31%</td><td class="num">54.09%</td><td class="num">23.58%</td><td class="num">49.60%</td>
-              </tr>
-              <tr class="row-warn">
-                <td><code>DocCtx-MaxSim (γ = 0.85)</code></td>
-                <td class="num">19.18%</td><td class="num">37.97%</td><td class="num">49.83%</td><td class="num">21.50%</td><td class="num"><span class="val-bad">45.94%</span> (-4.35)</td>
-              </tr>
-              <tr class="row-warn">
-                <td><code>Hier DocMax → Page (Top-1 Doc)</code></td>
-                <td class="num">19.04%</td><td class="num">37.80%</td><td class="num">49.65%</td><td class="num">21.00%</td><td class="num">47.02%</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </section>
-
-    <!-- Section 6: Real Bottlenecks & 50K Index Comparison -->
-    <section id="bottlenecks" class="article-section">
-      <div class="section-kicker">06 · Where the Real Bottlenecks Live</div>
-      <h2 data-zh="6. 视觉 RAG 真正的瓶颈在哪？" data-en="6. Where the Real Bottlenecks Actually Are">6. 视觉 RAG 真正的瓶颈在哪？</h2>
-
-      <div class="lang-zh">
-        <p>既然调分辨率和后处理重排都没多少空间，那标准视觉 RAG 剩下约 40% 的误差（例如 <code>Qwen3-VL-32B</code> 在 480 题隔离验证集上 Strict 精度约 57%–59%，端到端误差约 41%–43%）究竟卡在哪里？我们抽查了 <code>ViDoRe v3</code> 中“文档找对了、证据页却漏了”的真实错例，发现了三个更本质的问题：</p>
-        <ol>
-          <li><strong>目录页与概述页抢走高分</strong>：在文档找对但 Top-1 排错的题目里，<code>finance_en</code> 有 <strong>21.1%</strong>、<code>energy</code> 更是高达 <strong>39.3%</strong> 的 Top-1 错页是目录页或开篇概述页。举个例子：一条关于花旗 2024 年报中 Banking 与 Wealth 业绩对比的查询，排第 1 的是第 6 页的一段概况介绍：<em>“Citigroup is managed pursuant to five operating segments: Services, Markets, Banking, Wealth and U.S. Personal Banking...”</em>。关键词全中，却没有任何数据；真正包含数据的第 225 页明细表，被排到了第 267 名。</li>
-          <li><strong>扁平检索接口缺少文档结构导航</strong>：人读 490 页财报时，看到目录写着某章节在第 84 页，会直接翻过去；而传统的扁平检索式视觉 RAG 只暴露 <code>search(query)</code>，最多再加一个 <code>crop/zoom</code>，既没有 <code>read_toc</code>，也没有 <code>goto_page</code>。这正是 2025–2026 年开始出现 <code>PageIndex</code>、<code>VISOR</code> 这类显式提供目录大纲树和按页跳转能力的文档 Agent 的原因。不过，这已经是文档结构导航的问题，与调像素分辨率无关。</li>
-          <li><strong>多向量真正亟待解决的是底层索引系统</strong>：需要明确的是，多向量检索本身在召回质量上确实大幅领先单向量（下表在 50,885 页混合语料、896 题上实测：多向量比单向量 FAISS HNSW 的 <code>R@4</code> 高出 <strong>+24.1 pp</strong>，在 ViDoRe v3 上的完整覆盖率 <code>Cov@4</code> 是单向量的 <strong>4.00×</strong>）。但代价是存储膨胀约两个数量级：单向量每页只需 1 个向量约 2 KB，ColPali / ColQwen 按版面长宽比平均每页约 730 个（最高 1,024 个）128 维 FP16 向量，约占 180–256 KB。50,885 页就占 <strong>9.25 GB</strong> 显存；到 500 万乃至 5,000 万页规模，如何在内存和 SSD 上存得下、查得快、还不掉召回，才是实打实的 10× 级系统难题。</li>
-        </ol>
-      </div>
-      <div class="lang-en">
-        <p>If resolution allocation and training-free reranking have little headroom, where does the remaining ~40% end-to-end error in standard Visual RAG (e.g., 41%–43% error on the <code>Qwen3-VL-32B</code> 480q holdout) actually come from? Forensic inspection of <code>ViDoRe v3</code> same-document misses reveals three far deeper bottlenecks:</p>
-        <ol>
-          <li><strong>Tables of contents and overview pages hijack Top-1</strong>: When the retriever finds the right PDF but misses at Rank 1, <strong>21.1%</strong> of Top-1 errors in <code>finance_en</code> and <strong>39.3%</strong> in <code>energy</code> are tables of contents or opening overviews. On a Citigroup 2024 query comparing Banking and Wealth, Rank 1 was Page 6's generic intro (<em>"Citigroup is managed pursuant to five operating segments: Services, Markets, Banking, Wealth and U.S. Personal Banking..."</em>), matching every keyword with zero numbers, while the actual data table on Page 225 ranked #267.</li>
-          <li><strong>Flat retrieval lacks document-structure navigation</strong>: Humans seeing a table of contents jump directly to Page 84. Flat retrieval-centric visual RAG agents expose only <code>search(query)</code> (plus optional <code>crop/zoom</code>), with no <code>read_toc</code> or <code>goto_page</code>. This is why newer 2025–2026 agents like <code>PageIndex</code> and <code>VISOR</code> moved to explicit outline trees and page jumping: it is a navigation problem, not a pixel-budget problem.</li>
-          <li><strong>Multi-vector's true 10× problem is index storage and serving</strong>: To be clear, multi-vector retrieval itself genuinely crushes single-vector retrieval on recall (table below on 50,885 pages, 896 queries: <strong>+24.1 pp <code>R@4</code></strong> overall and <strong>4.00×</strong> <code>Full-Cov@4</code> on ViDoRe v3 vs. FAISS HNSW). The real bottleneck is its ~100× storage footprint: ~730 vectors/page on average (up to 1,024 at max resolution, ~180–256 KB/page vs. ~2 KB/page for single-vector). Just 50,885 pages already take <strong>9.25 GB</strong> of FP16 GPU RAM, making 5M–50M-page RAM/SSD indexing the genuine 10× systems wall.</li>
-        </ol>
-      </div>
-
-      <div class="table-card">
-        <div class="table-wrap">
-          <table class="data-table compact">
-            <thead>
-              <tr>
-                <th data-zh="检索索引（50,885 页，896 题）" data-en="Index (50,885 Pages, 896 Queries)">检索索引（50,885 页，896 题）</th>
-                <th class="num">Overall<br/>R@4 / R@10</th>
-                <th class="num">ViDoRe v3<br/>R@10 / Cov@4</th>
-                <th class="num">ViDoSeek<br/>R@10</th>
-                <th class="num">SlideVQA<br/>R@10 / Cov@4</th>
-                <th class="num">MRR@10</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td><code>Exact FP16 GPU MaxSim</code> (9.25 GB HBM)</td>
-                <td class="num">56.84 / 70.85%</td><td class="num">55.90 / 27.03%</td><td class="num">59.00%</td><td class="num">97.33 / 93.67%</td><td class="num">58.48%</td>
-              </tr>
-              <tr class="row-highlight">
-                <td><code>FastPlaid CPU 4-bit</code> (2.2 GB RAM)</td>
-                <td class="num">56.79 / 70.80%</td><td class="num">55.86 / 27.03%</td><td class="num">59.00%</td><td class="num">97.33 / 93.33%</td><td class="num">58.44%</td>
-              </tr>
-              <tr class="row-warn">
-                <td><code>FAISS HNSW</code> <span class="lang-zh">（单向量，0.54 ms）</span><span class="lang-en">(single-vec, 0.54 ms)</span></td>
-                <td class="num"><span class="val-bad">32.74 / 40.23%</span></td><td class="num"><span class="val-bad">18.74 / 6.76%</span></td><td class="num"><span class="val-bad">31.00%</span></td><td class="num">70.67 / 57.33%</td><td class="num"><span class="val-bad">31.57%</span></td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </section>
-
-    <!-- Section 7: Closing Notes -->
-    <section id="takeaways" class="article-section">
-      <div class="section-kicker">07 · Closing Notes</div>
-      <h2 data-zh="7. 小结：现在怎么配，以及这次踩坑的教训" data-en="7. Closing Notes: Our Current Setup and What We Learned">7. 小结：现在怎么配，以及这次踩坑的教训</h2>
-
-      <div class="lang-zh">
-        <p>这套实验跑完后，我们自己在系统里留下的做法很简单：去掉 Zoom、历史压缩和自适应分配，页面进 VLM 前统一缩放，同时在 Agent 框架里保证图片历史只追加、不改写旧轮次。档位按负载选，并发吃紧用 <code>576</code>（<code>C=32</code> 下 <code>0.358 QPS</code>、0 抢占，吞吐比 <code>768</code> 高 34%），更看重单题准确率用 <code>768</code>（480 题隔离集高 +2.7 pp，120 题验证集高 +5.0 pp）。实际用到的缩放代码就这几行：</p>
-      </div>
-      <div class="lang-en">
-        <p>After all these runs, what we actually kept in our own stack is simple: drop zoom-in, history compaction, and adaptive allocation, resize every page uniformly before it enters the VLM, and keep image history strictly append-only in the agent loop. The cap choice follows the workload: <code>576</code> when concurrency throughput matters most (<code>0.358 QPS</code>, 0 preemptions, +34% QPS over <code>768</code> at <code>C=32</code>), and <code>768</code> when per-query accuracy matters most (+2.7 pp on the 480q holdout, +5.0 pp on the 120q validation split). The resize helper itself is just a few lines:</p>
+        <p>What we actually kept in our own stack is dead simple: drop zoom-in, cropping, history compaction, and adaptive formulas. Resize every page once to a fixed cap before entering the VLM, and keep image history strictly append-only across turns.</p>
+        <p>Pick between two caps based on your bottleneck: <strong><code>576</code> for high concurrency</strong> (highest QPS, zero preemptions, +34% faster than 768) or <strong><code>768</code> for per-query accuracy</strong> (+2.7 points on our 480-query holdout).</p>
       </div>
 
       <div class="code-card">
         <div class="code-card-head">
-          <span data-zh="Static-576 / Static-768 统一缩放实现（Qwen-VL 28×28 patch 单位，同样适用于商业 API）" data-en="Static-576 / Static-768 resize helper (Qwen-VL 28×28 patch grid; also used before API upload)">Static-576 / Static-768 统一缩放实现（Qwen-VL 28×28 patch 单位，同样适用于商业 API）</span>
+          <span data-zh="Static-576 / Static-768 缩放与 vLLM 配置（注意不同模型 patch 尺寸不同）" data-en="Static-576 / Static-768 resize &amp; vLLM setup (note model-specific patch sizes)">Static-576 / Static-768 缩放与 vLLM 配置（注意不同模型 patch 尺寸不同）</span>
           <span>Python</span>
         </div>
-        <pre><code># 1. Qwen-VL / vLLM 原生限制（按 28x28 像素 = 1 visual token 换算）：
-#    576 tok ≈ 451,584 px (约 588×756 A4)；768 tok ≈ 602,112 px (约 672×896 A4)
-max_pixels = target_tokens * 28 * 28  # target_tokens = 576 (高并发) 或 768 (高精度)
+        <pre><code># 1. vLLM 原生限制（不同模型 1 个视觉 token 对应的像素网格不同）：
+#    Qwen3-VL：patch=16, merge=2 -> 32x32 px/token
+#    Qwen2.5-VL：patch=14, merge=2 -> 28x28 px/token
+unit = 32  # Qwen3-VL 用 32；Qwen2.5-VL 用 28
+target_tokens = 768  # 高并发吞吐选 576，高精度选 768
 
-# 2. 通用客户端等比缩放（适用于 DeepSeek-Flash 等黑盒商业 API 及 vLLM）：
+# vLLM 启动或调用时通过 mm_processor_kwargs 传入：
+mm_processor_kwargs = {"max_pixels": target_tokens * unit * unit}
+
+# 2. 客户端预先等比缩放（使用 math.floor 保证严格不超过预算；
+#    商业 API 各家视觉计费换算不同，实际可将 A4 页缩至约 45–60 万像素）：
 import math
 from PIL import Image
 
-def resize_to_token_cap(img: Image.Image, target_tokens: int = 768, unit: int = 28) -&gt; Image.Image:
+def resize_to_token_cap(img: Image.Image, target_tokens: int = 768, unit: int = 32) -&gt; Image.Image:
     w, h = img.size
     scale = min(1.0, math.sqrt((target_tokens * unit * unit) / max(w * h, 1)))
-    nw = max(unit, round(w * scale / unit) * unit)
-    nh = max(unit, round(h * scale / unit) * unit)
+    nw = max(unit, math.floor(w * scale / unit) * unit)
+    nh = max(unit, math.floor(h * scale / unit) * unit)
     return img.resize((nw, nh), Image.Resampling.BICUBIC) if (nw, nh) != (w, h) else img
 
-# 3. Agent 历史约束（需要框架配合，不止一行）：
-#    每次 search() 返回的图片缩放一次后直接追加到 messages，后续轮次不修改、不删除历史图片消息。</code></pre>
+# 3. Agent 框架侧配合（不止一行，但最关键）：
+#    每轮检索返回的图片缩放后直接追加到 messages，后续轮次绝不改写或删除历史图片。</code></pre>
       </div>
+    </section>
+
+    <!-- Section 6: Real Bottleneck -->
+    <section id="bottleneck" class="article-section">
+      <div class="section-kicker">06 · The Real Bottleneck</div>
+      <h2 data-zh="6. 真正卡住效果的不是分辨率，而是目录导航和检索索引" data-en="6. The Real Wall Is Navigation and Indexing, Not Pixels">6. 真正卡住效果的不是分辨率，而是目录导航和检索索引</h2>
 
       <div class="lang-zh">
-        <p>这次折腾了这么久才发现路线本身空间有限，复盘下来问题其实很简单：一开始只盯着原图和固定 <code>K</code> 的均匀压缩看，没有在第一周就把同预算下的最简截断包络 <code>Static(K, cap)</code>、多种子波动，以及分辨率分配的 Oracle 上界先跑出来。把这三项补齐之后，结论往往在两天内就会很清楚。后面再评估类似的视觉 RAG 效率方案时，我们大概率也会先看这两组数字，再去判断复杂的分配机制到底值不值得做。</p>
+        <p>既然调像素只有 2 到 4 个百分点的空间，那标准视觉 RAG 剩下约 40% 的错题究竟错在哪？我们抽查了“文档找对了、证据页却漏了”的真实错例，画面非常扎心。</p>
+        <p>一条问花旗 2024 年报里 Banking 和 Wealth 业绩对比的题目，排第 1 的是第 6 页的概况介绍：<em>“Citigroup is managed pursuant to five operating segments: Services, Markets, Banking, Wealth...”</em>。关键词全中，一个数字都没有。而真正放明细表的第 225 页，被排到了 <strong>第 267 名</strong>。</p>
+        <p>这不是个例。在找对文档却排错榜首的题目里，金融领域有 <strong>21.1%</strong>、能源领域高达 <strong>39.3%</strong> 的榜首错页都是目录页或开篇概述页。</p>
+        <p>人读 490 页财报，看到目录写着某章在第 225 页，会直接翻过去；而大多数视觉 RAG Agent 只给模型一个扁平的 <code>search(query)</code>，既不能读目录树，也不能按页号跳转。真正值得投入的，是像 <code>PageIndex</code>、<code>VISOR</code> 那样的<strong>文档结构导航</strong>，以及多向量检索在 500 万到 5,000 万页规模下的底层索引存储（光 5 万页就已经吃掉 9.25 GB 显存）。这些才是 10 倍级的问题。</p>
       </div>
       <div class="lang-en">
-        <p>Looking back, the reason this detour took weeks is straightforward: early on we compared only against uncompressed pages and fixed-<code>K</code> uniform downsampling, instead of measuring the token-matched static truncation envelope <code>Static(K, cap)</code>, multi-seed variance, and the resolution-allocation Oracle in week one. Once those three checks are in place, the picture usually becomes clear within two days. Going forward, whenever we evaluate a new visual RAG token-efficiency idea, those are the first numbers we plan to run before building anything complex.</p>
+        <p>If pixel allocation only has 2–4 points of headroom, where does the remaining ~40% error come from? Inspecting misses where the right PDF was found but the right page was missed makes the answer obvious.</p>
+        <p>On a query comparing Banking and Wealth in Citigroup's 2024 annual report, Rank #1 was Page 6's boilerplate intro: <em>"Citigroup is managed pursuant to five operating segments: Services, Markets, Banking, Wealth..."</em> Every keyword matched, zero numbers inside. The real data table on Page 225 ranked <strong>#267</strong>.</p>
+        <p>This happens constantly. Among same-document Top-1 misses, <strong>21.1%</strong> in finance and <strong>39.3%</strong> in energy are tables of contents or opening overviews.</p>
+        <p>Humans see a table of contents and jump straight to Page 225; flat visual RAG agents only expose <code>search(query)</code> with no <code>read_toc</code> or <code>goto_page</code>. The real 10× problems are <strong>document-structure navigation</strong> (as explored by <code>PageIndex</code> and <code>VISOR</code>) and scaling multi-vector index storage to 5M–50M pages (just 50K pages already consume 9.25 GB of GPU memory).</p>
       </div>
+    </section>
+
+    <!-- Section 7: Lesson -->
+    <section id="lesson" class="article-section">
+      <div class="section-kicker">07 · Lesson Learned</div>
+      <h2 data-zh="7. 这次踩坑记下的教训" data-en="7. What This Detour Taught Us">7. 这次踩坑记下的教训</h2>
+
+      <div class="lang-zh">
+        <p>回头复盘，我们之所以折腾了好几周才发现路线空间有限，是因为一开始只盯着原图和固定大 <code>K</code> 的均匀压缩看，没有在动手第一周就把三件事跑齐：<strong>同样预算下“少看几页、每页看清”的最简对照组、多次运行的随机波动幅度，以及这个子问题的“开卷考试”天花板</strong>。</p>
+        <p>把这三项补齐，往往两天内就能看清一条优化路线到底值不值得做。以后再碰类似方向，这三项一定是我们先跑出来的第一组数字。</p>
+      </div>
+      <div class="lang-en">
+        <p>Looking back, the reason this detour took weeks is simple: we started by comparing against full-resolution pages and fixed large-<code>K</code> uniform downsampling, instead of spending two days in week one measuring three things: <strong>the simplest token-matched baseline (reading fewer pages clearly), multi-run variance, and the open-book ceiling for the sub-problem</strong>.</p>
+        <p>With those three checks in place, you usually know within 48 hours whether a fancy mechanism is worth building. Going forward, those three numbers come first.</p>
+      </div>
+    </section>
+
+    <!-- Section 8: Collapsible Full Data Appendix (Zero data deleted, all P0-fixed) -->
+    <section id="appendix" class="article-section">
+      <div class="section-kicker">08 · Full Experimental Appendix</div>
+      <h2 data-zh="附录：全部实验数据、统计检验与复现细节（折叠备查）" data-en="Appendix: Full Data Tables, Statistical Tests &amp; Setup Details">附录：全部实验数据、统计检验与复现细节（折叠备查）</h2>
+
+      <div class="lang-zh">
+        <p>正文为了可读性省去了统计检验、完整表格和实验细节。下面 7 个折叠区保留了全部原始数据与口径说明，方便同行逐项核查。</p>
+      </div>
+      <div class="lang-en">
+        <p>To keep the main essay readable, all full tables, statistical tests, and protocol details are archived in the 7 collapsible sections below for full auditability.</p>
+      </div>
+
+      <!-- Appendix A: Setup, Mixed-50K, Scope, Glossary -->
+      <details class="data-details">
+        <summary data-zh="附录 A：实验总览表、Mixed-50K 语料构成、复现范围与术语表" data-en="Appendix A: Experiment Overview, Mixed-50K Corpus, Reproduction Scope &amp; Glossary">附录 A：实验总览表、Mixed-50K 语料构成、复现范围与术语表</summary>
+        <div class="details-body">
+          <div class="lang-zh">
+            <p><strong>复现范围说明：</strong>本文并非逐一运行所有论文官方仓库，而是在同一套 OpenAI Agents 框架与统一检索器下，对 5 类代表性范式做可控复现与对比（<code>Reactive-Zoom</code>、<code>RegionRAG</code> 式裁剪与端到端复现、<code>ViDoRAG</code> 多 Agent、<code>InPlace-Uniform</code>、<code>OCR-RAG</code>、<code>SV-HNSW</code> 及自研 <code>LookOnce</code>）。另注：<code>DocPrune</code> 属于 VLM 模型内部视觉 token 剪枝，与输入侧缩放正交，本文未直接评测白盒内部剪枝。</p>
+          </div>
+          <div class="lang-en">
+            <p><strong>Reproduction scope:</strong> Rather than running every paper's official codebase verbatim, we evaluate controlled implementations of the five paradigms under a unified OpenAI Agents harness and fixed retriever. Note that <code>DocPrune</code> performs internal VLM token pruning orthogonal to input resizing and is not directly benchmarked here.</p>
+          </div>
+          <div class="table-card">
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th data-zh="实验组" data-en="Experiment">实验组</th>
+                    <th data-zh="模型与引擎" data-en="Model / Engine">模型与引擎</th>
+                    <th data-zh="评测集与样本量" data-en="Benchmark &amp; n">评测集与样本量</th>
+                    <th data-zh="交互形态 / K" data-en="Turns / K">交互形态 / K</th>
+                    <th data-zh="评分裁判" data-en="Judge">评分裁判</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr><td>并发压测（附录 C）</td><td><code>Qwen3-VL-32B-FP8</code> (vLLM, H20)</td><td>Mixed-50K (<code>n=70</code> × 30 组)</td><td>多轮 T≤5, K=2</td><td>系统指标 (QPS/P95/KV)</td></tr>
+                  <tr><td>页内裁剪（附录 D）</td><td><code>Qwen3-VL-32B-FP8</code> (vLLM, H20)</td><td>Mixed-50K 独立验证集 (<code>n=120</code>)</td><td>多轮 T≤5, K=2</td><td>本地 <code>Qwen4-35B-A3B</code></td></tr>
+                  <tr><td>4 基准大表（附录 D）</td><td><code>DeepSeek-Flash</code> (API)</td><td>ViDoRe v3(160) / Mixed-50K(240) / ViDoSeek(150) / SlideVQA(150)</td><td>多轮 T≤5, K=2</td><td><code>DeepSeek-Chat</code> (Qwen4 复评 94.3%)</td></tr>
+                  <tr><td>单轮包络/Oracle（附录 E）</td><td><code>Qwen3-VL-32B-FP8</code> (vLLM, H20)</td><td>Mixed-50K 测试集 (<code>n=240</code>)</td><td>单轮, K∈{2..16}</td><td>本地 <code>Qwen4-35B-A3B</code></td></tr>
+                  <tr><td>3 种子重复（附录 F）</td><td><code>DeepSeek-Flash</code> (API)</td><td>Mixed-50K(240) + ViDoRe v3(160), ×3 次</td><td>多轮 T≤5, K=2/4</td><td><code>DeepSeek-Chat</code></td></tr>
+                  <tr><td>跨架构 &amp; 480q（附录 F）</td><td><code>Qwen3-VL</code> / <code>Qwen4</code> / <code>Qwen3.6</code></td><td>Mixed-50K 480q 隔离集 / 240q 测试集</td><td>多轮 T≤5, K=2</td><td>本地 <code>Qwen4-35B-A3B</code></td></tr>
+                  <tr><td>离线检索（附录 G）</td><td>ColQwen2.5 / FastPlaid / HNSW</td><td>1,000q (Set-MaxSim) / 1,200q (8 域) / 896q (50K 索引)</td><td>离线纯检索</td><td>金标页 qrels 召回指标</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="table-note">
+              <div class="lang-zh">
+                <strong>Mixed-50K 语料：</strong>合并 <code>ViDoRe v3</code>（8 领域，19,252 页）、<code>ViDoSeek</code>（5,349 页）、<code>SlideVQA</code>（1,284 页）与 25,000 页 ColPali 干扰页共 <strong>50,885 页</strong>，分层抽取 240 题测试集、120 题验证集与 480 题零重叠隔离集。<br/>
+                <strong>术语表：</strong><code>Strict / Graded Acc</code> 按 1.0 / 0.5 / 0.0 打分（Strict 仅计 1.0，Graded 计均值）；<code>Unc / Cac / Out</code> 为单题平均未缓存输入、缓存命中输入、输出 token（单位 K）；<code>Peak KV / Preempt</code> 为 vLLM 峰值 KV 占用与抢占次数；<code>R@K / Cov@4 / Full@4 / Any@4</code> 分别为前 K 页召回率、前 4 页集齐全部金标页比例、至少命中 1 页比例；<code>LookOnce</code> 重要度 <code>I_k = K·π_k·r_k</code> 中 <code>π_k</code> 为 Top-N 内相对得分份额、<code>r_k</code> 为相对语料置信裕度、<code>α</code> 为目标每页尺度，<code>δ_k</code> 为 patch 激活熵。
+              </div>
+              <div class="lang-en">
+                <strong>Mixed-50K Corpus:</strong> Merges <code>ViDoRe v3</code> (19,252p), <code>ViDoSeek</code> (5,349p), <code>SlideVQA</code> (1,284p), and 25,000 ColPali distractor pages (<strong>50,885 pages</strong> total), with zero-overlap 240q test, 120q dev, and 480q holdout splits.<br/>
+                <strong>Glossary:</strong> <code>Strict / Graded Acc</code> scores answers 1.0 / 0.5 / 0.0; <code>Unc / Cac / Out</code> are mean uncached, cached, and output tokens (K/q); <code>R@K / Cov@4 / Full@4 / Any@4</code> measure page recall, full-evidence coverage, and hitting ≥1 gold page; <code>I_k = K·π_k·r_k</code> uses normalized Top-N share <code>π_k</code>, corpus margin <code>r_k</code>, scale <code>α</code>, and patch entropy <code>δ_k</code>.
+              </div>
+            </div>
+          </div>
+        </div>
+      </details>
+
+      <!-- Appendix B: 7 Related Papers -->
+      <details class="data-details">
+        <summary data-zh="附录 B：相关代表工作清单（7 篇视觉文档 RAG 论文 + LookOnce）" data-en="Appendix B: 7 Related Visual Document RAG Papers + LookOnce">附录 B：相关代表工作清单（7 篇视觉文档 RAG 论文 + LookOnce）</summary>
+        <div class="details-body">
+          <div class="table-card">
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th data-zh="代表论文" data-en="Paper">代表论文</th>
+                    <th data-zh="发表状态" data-en="Venue / Status">发表状态</th>
+                    <th data-zh="Pipeline 形态" data-en="Pipeline / Harness">Pipeline 形态</th>
+                    <th data-zh="核心做法" data-en="Core Mechanism">核心做法</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr><td><strong>VRAG-RL</strong></td><td><span class="venue-pill">NeurIPS 2025</span></td><td data-zh="多轮 Agent，仅 search 与 crop/scale" data-en="Multi-turn agent (search + crop/scale)">多轮 Agent，仅 search 与 crop/scale</td><td data-zh="RL 训练模型先看低清、再裁剪缩放" data-en="RL-trained coarse-to-fine crop and scaling">RL 训练模型先看低清、再裁剪缩放</td></tr>
+                  <tr><td><strong>Doc-REFRAG</strong></td><td><span class="venue-pill">EMNLP 2026 Main</span></td><td data-zh="单轮 Top-K 管线" data-en="Single-turn Top-K">单轮 Top-K 管线</td><td data-zh="粗粒度视觉块 + 轻量 RL 选择性展开" data-en="Coarse visual chunks + RL selective expansion">粗粒度视觉块 + 轻量 RL 选择性展开</td></tr>
+                  <tr><td><strong>RegionRAG</strong></td><td><span class="venue-pill">AAAI 2026</span></td><td data-zh="单轮区域级 Top-K" data-en="Single-turn region Top-K">单轮区域级 Top-K</td><td data-zh="检索并裁剪语义区域输入 VLM" data-en="Retrieves and crops semantic page regions">检索并裁剪语义区域输入 VLM</td></tr>
+                  <tr><td><strong>DocPrune</strong></td><td><span class="venue-pill">CVPR 2026</span></td><td data-zh="单轮 Top-K (M3DocRAG)" data-en="Single-turn Top-K (M3DocRAG)">单轮 Top-K (M3DocRAG)</td><td data-zh="模型内部无训练剪枝背景视觉 Token（正交，未直测）" data-en="Training-free internal visual token pruning (orthogonal, not directly run)">模型内部无训练剪枝背景视觉 Token（正交，未直测）</td></tr>
+                  <tr><td><strong>MV-VisRAG</strong></td><td><span class="venue-pill arxiv">arXiv:2611.27542</span></td><td data-zh="单轮区域级多向量 Top-K" data-en="Single-turn region multi-vector">单轮区域级多向量 Top-K</td><td data-zh="用晚交互分数在生成前删减冗余 Token" data-en="Trims redundant tokens via late-interaction scores">用晚交互分数在生成前删减冗余 Token</td></tr>
+                  <tr><td><strong>FocusVTC</strong></td><td><span class="venue-pill arxiv">arXiv 2026.09</span></td><td data-zh="单文档低 DPI + 局部放大" data-en="Low-DPI + local zoom">单文档低 DPI + 局部放大</td><td data-zh="低 DPI 全局概览 + 相关区域提高分辨率" data-en="Low-DPI overview + adaptive high-DPI focus">低 DPI 全局概览 + 相关区域提高分辨率</td></tr>
+                  <tr><td><strong>ViRGo</strong></td><td><span class="venue-pill arxiv">arXiv 2026.06</span></td><td data-zh="单轮自适应路由" data-en="Single-turn adaptive routing">单轮自适应路由</td><td data-zh="在全局看图与局部放大间动态路由" data-en="Training-free global vs. local zoom routing">在全局看图与局部放大间动态路由</td></tr>
+                  <tr class="row-highlight"><td><code>LookOnce</code></td><td><span class="venue-pill self" data-zh="自研方案，主动止损" data-en="In-house prototype">自研方案，主动止损</span></td><td data-zh="多轮 Agent + 单轮全包络" data-en="Multi-turn + single-turn envelope">多轮 Agent + 单轮全包络</td><td data-zh="用多向量信号在进入 VLM 前一次性分配每页分辨率" data-en="One-shot per-page resolution allocation via multi-vector scores">用多向量信号在进入 VLM 前一次性分配每页分辨率</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </details>
+
+      <!-- Appendix C: 30-run Concurrency -->
+      <details class="data-details">
+        <summary data-zh="附录 C：30 组 vLLM 并发压测完整数据（C = 1 → 32，Qwen3-VL-32B，n = 70）" data-en="Appendix C: Full 30-Run vLLM Concurrency Matrix (C = 1 → 32, Qwen3-VL-32B, n = 70)">附录 C：30 组 vLLM 并发压测完整数据（C = 1 → 32，Qwen3-VL-32B，n = 70）</summary>
+        <div class="details-body">
+          <div class="table-card">
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th data-zh="策略（C = 32，n = 70，约 2.2 个并发波次）" data-en="Policy (C = 32, n = 70, ~2.2 waves)">策略（C = 32，n = 70，约 2.2 个并发波次）</th>
+                    <th class="num">QPS</th>
+                    <th class="num">P95</th>
+                    <th class="num" data-zh="缓存命中率" data-en="Prefix Hit">缓存命中率</th>
+                    <th class="num">Peak KV</th>
+                    <th class="num">Preempt</th>
+                    <th class="num" data-zh="相对原图" data-en="vs Full-Res">相对原图</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr class="row-warn"><td><code>Full-Resolution</code></td><td class="num"><span class="val-bad">0.017</span></td><td class="num"><span class="val-bad">3,218.7 s</span></td><td class="num"><span class="val-bad">3.3%</span></td><td class="num">100.0%</td><td class="num">3</td><td class="num">1.0×</td></tr>
+                  <tr class="row-warn"><td><code>Reactive-Zoom</code></td><td class="num"><span class="val-bad">0.065</span></td><td class="num"><span class="val-bad">897.1 s</span></td><td class="num"><span class="val-bad">18.2%</span></td><td class="num">100.0%</td><td class="num"><span class="val-bad">4</span></td><td class="num">3.8×</td></tr>
+                  <tr><td><code>InPlace-Uniform</code></td><td class="num">0.297</td><td class="num">204.1 s</td><td class="num">37.2%</td><td class="num"><strong>57.2%</strong></td><td class="num"><strong>0</strong></td><td class="num">17.5×</td></tr>
+                  <tr><td><code>LookOnce (α=960)</code></td><td class="num">0.266</td><td class="num">217.4 s</td><td class="num">61.9%</td><td class="num">100.0%</td><td class="num">1</td><td class="num">15.6×</td></tr>
+                  <tr class="row-highlight"><td><code>Static-768</code></td><td class="num">0.268</td><td class="num">205.3 s</td><td class="num">58.9%</td><td class="num">100.0%</td><td class="num">2</td><td class="num">15.8×</td></tr>
+                  <tr class="row-highlight"><td><code>Static-576</code></td><td class="num"><strong>0.358</strong></td><td class="num"><strong>166.0 s</strong></td><td class="num"><strong>68.9%</strong></td><td class="num">89.5%</td><td class="num"><strong>0</strong></td><td class="num"><strong>21.1×</strong></td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="table-note" data-zh="注：单张 NVIDIA H20、vLLM 开启 --enable-prefix-caching 与 gpu-memory-utilization = 0.78；每题最多 T=5 轮串行检索推理，P95 包含完整多轮执行与并发排队时间。C=1 时 Static-576 相对原图加速约 2.3×。" data-en="Note: Single NVIDIA H20, vLLM with --enable-prefix-caching and gpu-memory-utilization = 0.78; up to T=5 turns per query; P95 includes full multi-turn wall time and queueing. At C=1, Static-576 speedup vs. Full-Res is ~2.3×.">注：单张 NVIDIA H20、vLLM 开启 --enable-prefix-caching 与 gpu-memory-utilization = 0.78；每题最多 T=5 轮串行检索推理，P95 包含完整多轮执行与并发排队时间。C=1 时 Static-576 相对原图加速约 2.3×。</div>
+          </div>
+
+          <div class="table-card">
+            <div class="table-wrap">
+              <table class="data-table compact">
+                <thead>
+                  <tr>
+                    <th>Policy</th>
+                    <th class="num">C=1<br/>QPS / P95 / Hit</th>
+                    <th class="num">C=4<br/>QPS / P95 / Hit</th>
+                    <th class="num">C=8<br/>QPS / P95 / Hit</th>
+                    <th class="num">C=16<br/>QPS / P95 / Hit</th>
+                    <th class="num">C=32<br/>QPS / P95 / Hit</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr><td><code>Full-Resolution</code></td><td class="num">0.030 / 70.7s / 64.8%</td><td class="num">0.042 / 201s / 65.0%</td><td class="num">0.029 / 664s / 36.1%</td><td class="num">0.022 / 1254s / 5.3%</td><td class="num">0.017 / 3219s / 3.3%</td></tr>
+                  <tr><td><code>Reactive-Zoom</code></td><td class="num">0.060 / 50.3s / 73.8%</td><td class="num">0.123 / 86.8s / 71.6%</td><td class="num">0.139 / 131s / 72.0%</td><td class="num">0.154 / 252s / 66.0%</td><td class="num">0.065 / 897s / 18.2%</td></tr>
+                  <tr><td><code>InPlace-Uniform</code></td><td class="num">0.059 / 34.8s / 37.2%</td><td class="num">0.170 / 42.6s / 37.5%</td><td class="num">0.222 / 74.6s / 37.5%</td><td class="num">0.242 / 119s / 37.5%</td><td class="num">0.297 / 204s / 37.2%</td></tr>
+                  <tr><td><code>LookOnce (α=960)</code></td><td class="num">0.065 / 28.1s / 68.7%</td><td class="num">0.181 / 39.4s / 68.8%</td><td class="num">0.220 / 71.8s / 68.8%</td><td class="num">0.274 / 110s / 69.2%</td><td class="num">0.266 / 217s / 61.9%</td></tr>
+                  <tr><td><code>Static-768</code></td><td class="num">0.065 / 26.7s / 68.3%</td><td class="num">0.165 / 46.0s / 68.0%</td><td class="num">0.232 / 67.2s / 67.6%</td><td class="num">0.269 / 112s / 67.8%</td><td class="num">0.268 / 205s / 58.9%</td></tr>
+                  <tr class="row-highlight"><td><code>Static-576</code></td><td class="num">0.069 / 30.3s / 68.2%</td><td class="num">0.187 / 42.6s / 68.7%</td><td class="num">0.260 / 56.6s / 68.7%</td><td class="num">0.320 / 94.1s / 68.9%</td><td class="num"><strong>0.358 / 166s / 68.9%</strong></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </details>
+
+      <!-- Appendix D: Intra-page Cropping (n=120) & 4-Benchmark DeepSeek-Flash Table -->
+      <details class="data-details">
+        <summary data-zh="附录 D：页内裁剪对比（n = 120）与 DeepSeek-Flash 4 基准全景大表（含成本）" data-en="Appendix D: Intra-Page Cropping (n = 120) &amp; 4-Benchmark DeepSeek-Flash Matrix">附录 D：页内裁剪对比（n = 120）与 DeepSeek-Flash 4 基准全景大表（含成本）</summary>
+        <div class="details-body">
+          <div class="table-card">
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th data-zh="页内裁剪 / 变形策略（Qwen3-VL-32B，n = 120）" data-en="Intra-Page Policy (Qwen3-VL-32B, n = 120)">页内裁剪 / 变形策略（Qwen3-VL-32B，n = 120）</th>
+                    <th class="num">Strict Acc</th>
+                    <th class="num">Graded Acc</th>
+                    <th class="num" data-zh="累计 Prompt Tok" data-en="Cum. Prompt Tok">累计 Prompt Tok</th>
+                    <th class="num" data-zh="独立视觉 Tok" data-en="Unique Vis Tok">独立视觉 Tok</th>
+                    <th data-zh="相对 Static-576" data-en="vs. Static-576">相对 Static-576</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr class="row-highlight"><td><code>Static-576</code> <span class="lang-zh">整页缩放</span><span class="lang-en">Whole-page</span></td><td class="num">61.67%</td><td class="num">70.00%</td><td class="num"><strong>9.5K</strong></td><td class="num"><strong>3.27K</strong></td><td data-zh="基准" data-en="Baseline">基准</td></tr>
+                  <tr class="row-highlight"><td><code>Static-768</code> <span class="lang-zh">整页缩放</span><span class="lang-en">Whole-page</span></td><td class="num"><strong>66.67%</strong></td><td class="num"><strong>77.50%</strong></td><td class="num">11.6K</td><td class="num">4.36K</td><td><code>+5.0 pp</code></td></tr>
+                  <tr class="row-warn"><td data-zh="水平条带裁剪（低清全页 + 高清条带）" data-en="Horizontal strip crop (overview + strip)">水平条带裁剪（低清全页 + 高清条带）</td><td class="num">55.00%</td><td class="num">64.58%</td><td class="num">11.2K</td><td class="num">3.62K</td><td><span class="val-bad" data-zh="-6.7 pp，Prompt +18%" data-en="-6.7 pp, +18% prompt">-6.7 pp，Prompt +18%</span></td></tr>
+                  <tr class="row-warn"><td data-zh="2D 焦点框裁剪（低清全页 + 高清框）" data-en="2D focus box crop (overview + box)">2D 焦点框裁剪（低清全页 + 高清框）</td><td class="num">53.33%</td><td class="num">64.58%</td><td class="num">12.0K</td><td class="num">3.77K</td><td><span class="val-bad" data-zh="-8.3 pp，Prompt +27%" data-en="-8.3 pp, +27% prompt">-8.3 pp，Prompt +27%</span></td></tr>
+                  <tr><td data-zh="单图平滑非均匀行拉伸（不切图）" data-en="Single-image smooth row warp">单图平滑非均匀行拉伸（不切图）</td><td class="num">60.00%</td><td class="num">70.42%</td><td class="num">9.7K</td><td class="num">3.36K</td><td data-zh="-1.7 pp，基本打平" data-en="-1.7 pp (tie)">-1.7 pp，基本打平</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="table-note" data-zh="注：累计 Prompt Tok 为多轮对话每次请求输入之和；独立视觉 Tok 为每题去重后的页面视觉 token 总量。" data-en="Note: Cum. Prompt Tok sums input tokens across all multi-turn API calls; Unique Vis Tok counts unique retrieved page visual tokens per query.">注：累计 Prompt Tok 为多轮对话每次请求输入之和；独立视觉 Tok 为每题去重后的页面视觉 token 总量。</div>
+          </div>
+
+          <div class="table-card">
+            <div class="table-wrap">
+              <table class="data-table compact">
+                <thead>
+                  <tr>
+                    <th data-zh="端到端管线（DeepSeek-Flash，K=2，单次运行）" data-en="Pipeline (DeepSeek-Flash, K=2, Single Run)">端到端管线（DeepSeek-Flash，K=2，单次运行）</th>
+                    <th class="num">ViDoRe v3<br/>Strict / $/1K</th>
+                    <th class="num">Mixed-50K<br/>Strict / $/1K</th>
+                    <th class="num">ViDoSeek<br/>Strict / $/1K</th>
+                    <th class="num">SlideVQA<br/>Strict / $/1K</th>
+                    <th class="num">Mixed-50K<br/>Unc / Cac / Out</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr class="row-warn"><td><code>RegionRAG</code></td><td class="num"><span class="val-bad">51.88%</span> / $5.09</td><td class="num"><span class="val-bad">49.58%</span> / $4.73</td><td class="num"><span class="val-bad">36.00%</span> / $3.55</td><td class="num"><span class="val-bad">68.67%</span> / $3.76</td><td class="num">5.44 / 9.25 / 2.53 K</td></tr>
+                  <tr><td><code>SV-HNSW</code> <span class="lang-zh">（单向量）</span><span class="lang-en">(single-vec)</span></td><td class="num">53.75% / $4.62</td><td class="num">55.42% / $3.92</td><td class="num">74.67% / $2.09</td><td class="num">86.67% / $1.77</td><td class="num">4.25 / 7.71 / 2.16 K</td></tr>
+                  <tr><td><code>OCR-RAG</code></td><td class="num">67.50% / $4.00</td><td class="num">65.83% / $3.66</td><td class="num">74.00% / $1.99</td><td class="num">82.67% / $1.88</td><td class="num">4.66 / 7.82 / 1.85 K</td></tr>
+                  <tr class="row-warn"><td><code>ViDoRAG</code> <span class="lang-zh">（多 Agent）</span><span class="lang-en">(Multi-agent)</span></td><td class="num">66.25% / <span class="val-bad">$8.74</span></td><td class="num">70.00% / <span class="val-bad">$7.42</span></td><td class="num">89.33% / $2.93</td><td class="num">91.33% / $2.42</td><td class="num">3.82 / <span class="val-bad">0.25</span> / <span class="val-bad">5.23 K</span></td></tr>
+                  <tr><td><code>InPlace-Uniform</code></td><td class="num">71.25% / $4.84</td><td class="num">73.33% / $4.02</td><td class="num">92.67% / $1.75</td><td class="num">94.67% / $1.33</td><td class="num">4.04 / 3.45 / 2.33 K</td></tr>
+                  <tr class="row-highlight"><td><code>Static-Uniform (576)</code></td><td class="num">71.88% / $4.14</td><td class="num">78.33% / $3.62</td><td class="num">87.33% / $1.52</td><td class="num">94.00% / $1.26</td><td class="num">3.06 / 5.83 / 2.23 K</td></tr>
+                  <tr><td><code>LookOnce (α=960)</code></td><td class="num">79.38% / $4.17</td><td class="num">77.92% / $3.45</td><td class="num">91.33% / $1.59</td><td class="num">96.67% / $1.14</td><td class="num">3.74 / 6.36 / 1.90 K</td></tr>
+                  <tr><td><code>LookOnce (α=1280)</code></td><td class="num">75.62% / $4.24</td><td class="num">82.92% / $3.56</td><td class="num">90.00% / $1.54</td><td class="num">94.00% / $1.22</td><td class="num">4.47 / 7.38 / 1.82 K</td></tr>
+                  <tr><td><code>Reactive-Zoom</code></td><td class="num">79.38% / $4.89</td><td class="num">82.92% / $4.06</td><td class="num">92.00% / $1.64</td><td class="num">94.67% / $1.32</td><td class="num">4.58 / 11.43 / 2.19 K</td></tr>
+                  <tr><td><code>Full-Resolution</code></td><td class="num">75.62% / $5.38</td><td class="num">85.00% / $4.51</td><td class="num">90.00% / $1.49</td><td class="num">97.33% / $1.50</td><td class="num">7.68 / 9.88 / 1.79 K</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="table-note" data-zh="读表说明：计费按官方峰值价 $0.30 / $0.006 / $1.20 每百万 Token；全部 1,680 条 Mixed-50K 预测经本地 Qwen4 复评一致率 94.3%（κ=0.830）。表中 Static-576 未缓存输入（3.06K）比 LookOnce/Zoom 少 25%–33%，且单次运行波动可达 SD 3.44 pp；在附录 F 的 3 种子等预算对照中，LookOnce (K=4) 相对插值 Static 曲线的合并差值仅为 -0.18 pp（α=960）与 +0.77 pp（α=1280）。" data-en="Note: Billed at $0.30 / $0.006 / $1.20 per 1M uncached/cached/output tokens; local Qwen4 re-grading of all 1,680 Mixed-50K predictions gives 94.3% agreement (κ=0.830). Here Static-576 uses 25%–33% fewer uncached tokens than LookOnce/Zoom on single runs (SD up to 3.44 pp); in Appendix F's 3-seed iso-token repeats, pooled K=4 deltas vs. interpolated Static are just -0.18 pp (α=960) and +0.77 pp (α=1280).">读表说明：计费按官方峰值价 $0.30 / $0.006 / $1.20 每百万 Token；全部 1,680 条 Mixed-50K 预测经本地 Qwen4 复评一致率 94.3%（κ=0.830）。表中 Static-576 未缓存输入（3.06K）比 LookOnce/Zoom 少 25%–33%，且单次运行波动可达 SD 3.44 pp；在附录 F 的 3 种子等预算对照中，LookOnce (K=4) 相对插值 Static 曲线的合并差值仅为 -0.18 pp（α=960）与 +0.77 pp（α=1280）。</div>
+          </div>
+        </div>
+      </details>
+
+      <!-- Appendix E: Single-turn B=3072 / B=1536 Envelope & Oracles -->
+      <details class="data-details">
+        <summary data-zh="附录 E：单轮 B=3,072 与 B=1,536 包络表及开卷考试（Oracle）配对检验（n = 240）" data-en="Appendix E: Single-Turn B=3,072 &amp; B=1,536 Envelopes and Open-Book Oracle Paired Tests (n = 240)">附录 E：单轮 B=3,072 与 B=1,536 包络表及开卷考试（Oracle）配对检验（n = 240）</summary>
+        <div class="details-body">
+          <div class="table-card">
+            <div class="table-wrap">
+              <table class="data-table compact">
+                <thead>
+                  <tr>
+                    <th data-zh="单轮策略（Qwen3-VL-32B，n = 240）" data-en="Single-Turn Policy (Qwen3-VL-32B, n = 240)">单轮策略（Qwen3-VL-32B，n = 240）</th>
+                    <th class="num">K</th>
+                    <th class="num">R@K</th>
+                    <th class="num" data-html-zh="分配视觉 Tok<br/>(28px 单位)" data-html-en="Alloc Vis<br/>(28px unit)">分配视觉 Tok<br/>(28px 单位)</th>
+                    <th class="num" data-html-zh="实测 vLLM<br/>Prompt" data-html-en="Actual vLLM<br/>Prompt">实测 vLLM<br/>Prompt</th>
+                    <th class="num" data-html-zh="证据页均分<br/>Tok (28px)" data-html-en="Gold Page<br/>Tok (28px)">证据页均分<br/>Tok (28px)</th>
+                    <th class="num">Strict Acc</th>
+                    <th class="num">Graded Acc</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr class="row-warn"><td><code>[B=3072] Static</code> K=16, 192 tok/页</td><td class="num">16</td><td class="num">65.1%</td><td class="num">3.03K</td><td class="num">2.76K</td><td class="num">189</td><td class="num"><span class="val-bad">36.67%</span></td><td class="num">47.71%</td></tr>
+                  <tr><td><code>[B=3072] Static</code> K=12, 256 tok/页</td><td class="num">12</td><td class="num">60.1%</td><td class="num">3.00K</td><td class="num">2.65K</td><td class="num">251</td><td class="num">41.25%</td><td class="num">51.67%</td></tr>
+                  <tr><td><code>[B=3072] Static</code> K=3, 1024 tok/页</td><td class="num">3</td><td class="num">40.0%</td><td class="num">2.87K</td><td class="num">2.38K</td><td class="num">983</td><td class="num">52.50%</td><td class="num">63.75%</td></tr>
+                  <tr class="row-highlight"><td><code>[B=3072] Static</code> K=4, 768 tok/页 <span class="lang-zh">（并列最优）</span><span class="lang-en">(Tied best)</span></td><td class="num">4</td><td class="num">43.9%</td><td class="num">2.96K</td><td class="num">2.47K</td><td class="num">754</td><td class="num">52.50%</td><td class="num">63.75%</td></tr>
+                  <tr><td data-zh="[B=3072] 多向量自适应 K=12" data-en="[B=3072] MV Adaptive K=12">[B=3072] 多向量自适应 K=12</td><td class="num">12</td><td class="num">60.1%</td><td class="num">3.00K</td><td class="num">2.69K</td><td class="num">475</td><td class="num">50.42%</td><td class="num">62.08%</td></tr>
+                  <tr><td data-zh="[B=3072] 多向量自适应 K=16" data-en="[B=3072] MV Adaptive K=16">[B=3072] 多向量自适应 K=16</td><td class="num">16</td><td class="num">65.1%</td><td class="num">3.00K</td><td class="num">3.02K</td><td class="num">417</td><td class="num">54.17%</td><td class="num">65.62%</td></tr>
+                  <tr class="row-oracle"><td><strong data-zh="[B=3072] 分辨率 Oracle K=16（全集 n=240）" data-en="[B=3072] Resolution Oracle K=16 (all n=240)">[B=3072] 分辨率 Oracle K=16（全集 n=240）</strong></td><td class="num">16</td><td class="num">65.1%</td><td class="num">3.02K</td><td class="num">3.21K</td><td class="num">744</td><td class="num">55.00%</td><td class="num">67.50%</td></tr>
+                  <tr><td><code>[B=3072] Static K=4</code> <span class="lang-zh">（R@16&gt;0 同子集，n=204）</span><span class="lang-en">(same R@16&gt;0 subset, n=204)</span></td><td class="num">4</td><td class="num">51.6%</td><td class="num">2.96K</td><td class="num">2.49K</td><td class="num">754</td><td class="num">55.88%</td><td class="num">67.65%</td></tr>
+                  <tr class="row-oracle"><td><strong data-zh="[B=3072] 仅金标页 Oracle（R@16>0 子集，零干扰页）" data-en="[B=3072] Gold-Only Oracle (R@16>0 subset, 0 distractors)">[B=3072] 仅金标页 Oracle（R@16&gt;0 子集，零干扰页）</strong></td><td class="num">2.0</td><td class="num">76.6%*</td><td class="num">2.13K</td><td class="num">1.79K</td><td class="num">898</td><td class="num">60.29%</td><td class="num">70.10%</td></tr>
+                  <tr class="row-warn"><td><code>[B=1536] Static</code> K=8, 192 tok/页</td><td class="num">8</td><td class="num">54.8%</td><td class="num">1.51K</td><td class="num">1.42K</td><td class="num">189</td><td class="num"><span class="val-bad">37.08%</span></td><td class="num">47.29%</td></tr>
+                  <tr class="row-highlight"><td><code>[B=1536] Static</code> K=3, 512 tok/页 <span class="lang-zh">（最优静态）</span><span class="lang-en">(Best Static)</span></td><td class="num">3</td><td class="num">40.0%</td><td class="num">1.49K</td><td class="num">1.34K</td><td class="num">499</td><td class="num">48.33%</td><td class="num">58.96%</td></tr>
+                  <tr><td data-zh="[B=1536] 多向量自适应 K=8" data-en="[B=1536] MV Adaptive K=8">[B=1536] 多向量自适应 K=8</td><td class="num">8</td><td class="num">54.8%</td><td class="num">1.50K</td><td class="num">1.52K</td><td class="num">332</td><td class="num">49.17%</td><td class="num">59.17%</td></tr>
+                  <tr><td><code>[B=1536] Static K=3</code> <span class="lang-zh">（R@16&gt;0 同子集，n=204）</span><span class="lang-en">(same R@16&gt;0 subset, n=204)</span></td><td class="num">3</td><td class="num">47.0%</td><td class="num">1.49K</td><td class="num">1.35K</td><td class="num">499</td><td class="num">52.45%</td><td class="num">62.99%</td></tr>
+                  <tr class="row-oracle"><td><strong data-zh="[B=1536] 仅金标页 Oracle（R@16>0 子集，零干扰页）" data-en="[B=1536] Gold-Only Oracle (R@16>0 subset, 0 distractors)">[B=1536] 仅金标页 Oracle（R@16&gt;0 子集，零干扰页）</strong></td><td class="num">2.0</td><td class="num">76.6%*</td><td class="num">1.40K</td><td class="num">1.24K</td><td class="num">593</td><td class="num">54.90%</td><td class="num">65.93%</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="table-note" data-zh="核查说明：（1）所有缩放预算按统一 28×28 px 单位分配（分配视觉 Tok 均严格 ≤ 3,072 / ≤ 1,536）；实测 vLLM Prompt 低于 28px 分配值是因为 Qwen3-VL 实际按 32×32 px 切 patch（约 0.77×），而 Oracle K=16 实测 3.21K 包含 16 张图的文本标题与图像封装 token 开销。（2）Static K=3 与 K=4 并非复制笔误：两者在 240 题中有 42 题预测不同，但总计恰好同为 126 题 Strict / 54 题 0.5 分。（3）“证据页均分 Tok”指所有已召回证据页分到的平均缩放预算。（4）配对检验（n=240 下 95% CI 约 ±4.5 pp）：B=3,072 下 Adapt K=16 vs Static K=4 为 +1.67 pp [-2.92, +6.67] (p=0.62)，Oracle K=16 为 +2.50 pp [-1.7, +7.1] (p=0.36)，Gold-Only Oracle vs 同子集 Static K=4 为 +4.41 pp (p=0.22)；B=1,536 下 Adapt K=8 vs Static K=3 为 +0.83 pp (p=0.86)，Gold-Only Oracle vs 同子集 Static K=3 为 +2.45 pp (p=0.57)。" data-en="Audit notes: (1) Budgets were allocated in a unified 28×28 px grid (all Alloc Vis strictly ≤ 3,072 / ≤ 1,536); actual vLLM Prompt is lower for small K because Qwen3-VL tokenizes at 32×32 px (~0.77×), while Oracle K=16's 3.21K includes 16-image text/framing overhead. (2) Static K=3 and K=4 are not a typo: 42/240 queries differ, yet both sum to exactly 126 strict + 54 partial. (3) Gold Page Tok averages allocated 28px tokens over recalled gold pages. (4) Paired tests (~±4.5 pp 95% CIs at n=240): B=3,072 Adapt K=16 +1.67 pp [-2.92, +6.67] (p=0.62), Oracle K=16 +2.50 pp [-1.7, +7.1] (p=0.36), Gold-Only +4.41 pp (p=0.22); B=1,536 Adapt K=8 +0.83 pp (p=0.86), Gold-Only +2.45 pp (p=0.57).">核查说明：（1）所有缩放预算按统一 28×28 px 单位分配（分配视觉 Tok 均严格 ≤ 3,072 / ≤ 1,536）；实测 vLLM Prompt 低于 28px 分配值是因为 Qwen3-VL 实际按 32×32 px 切 patch（约 0.77×），而 Oracle K=16 实测 3.21K 包含 16 张图的文本标题与图像封装 token 开销。（2）Static K=3 与 K=4 并非复制笔误：两者在 240 题中有 42 题预测不同，但总计恰好同为 126 题 Strict / 54 题 0.5 分。（3）“证据页均分 Tok”指所有已召回证据页分到的平均缩放预算。（4）配对检验（n=240 下 95% CI 约 ±4.5 pp）：B=3,072 下 Adapt K=16 vs Static K=4 为 +1.67 pp [-2.92, +6.67] (p=0.62)，Oracle K=16 为 +2.50 pp [-1.7, +7.1] (p=0.36)，Gold-Only Oracle vs 同子集 Static K=4 为 +4.41 pp (p=0.22)；B=1,536 下 Adapt K=8 vs Static K=3 为 +0.83 pp (p=0.86)，Gold-Only Oracle vs 同子集 Static K=3 为 +2.45 pp (p=0.57)。</div>
+          </div>
+        </div>
+      </details>
+
+      <!-- Appendix F: 3-Seed Repeats, 480q Holdout, Thinking MoEs, Signal Ablation -->
+      <details class="data-details">
+        <summary data-zh="附录 F：3 种子重复实验、480 题隔离集、Thinking MoE 跨架构与信号消融表" data-en="Appendix F: 3-Seed Repeats, 480q Disjoint Holdout, Thinking MoEs &amp; Signal Ablation">附录 F：3 种子重复实验、480 题隔离集、Thinking MoE 跨架构与信号消融表</summary>
+        <div class="details-body">
+          <div class="table-card">
+            <div class="table-wrap">
+              <table class="data-table compact">
+                <thead>
+                  <tr>
+                    <th data-zh="DeepSeek-Flash 3 次独立重复" data-en="DeepSeek-Flash 3 Repeats">DeepSeek-Flash 3 次独立重复</th>
+                    <th data-zh="方法" data-en="Method">方法</th>
+                    <th class="num">Rep 1 / 2 / 3 (%)</th>
+                    <th class="num">Strict<br/>Mean ± SD</th>
+                    <th class="num">Graded<br/>Mean ± SD</th>
+                    <th class="num">Unc<br/>(K/q)</th>
+                    <th class="num">$/1K</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr><td rowspan="3"><strong>Mixed-50K</strong> (K=4, 240q)</td><td><code>Static-Uniform (768)</code></td><td class="num">82.08 / 83.75 / 81.67</td><td class="num">82.50 ± 1.10</td><td class="num">87.29 ± 0.55</td><td class="num">6.46</td><td class="num">$4.56</td></tr>
+                  <tr><td><code>LookOnce (α=960)</code></td><td class="num">83.75 / 83.75 / 82.08</td><td class="num">83.19 ± 0.96</td><td class="num">88.06 ± 1.03</td><td class="num">6.20</td><td class="num">$4.65</td></tr>
+                  <tr><td><code>LookOnce (α=1280)</code></td><td class="num">85.42 / 84.17 / 81.25</td><td class="num">83.61 ± 2.14</td><td class="num">88.19 ± 1.67</td><td class="num">6.91</td><td class="num">$4.65</td></tr>
+                  <tr><td rowspan="3"><strong>ViDoRe v3</strong> (K=4, 160q)</td><td><code>Static-Uniform (768)</code></td><td class="num">80.62 / 78.75 / 78.75</td><td class="num">79.38 ± 1.08</td><td class="num">85.42 ± 0.95</td><td class="num">7.22</td><td class="num">$5.59</td></tr>
+                  <tr><td><code>LookOnce (α=960)</code></td><td class="num">80.00 / 73.12 / 76.25</td><td class="num">76.46 ± <span class="val-bad">3.44</span></td><td class="num">83.54 ± 2.13</td><td class="num">6.85</td><td class="num">$5.41</td></tr>
+                  <tr><td><code>LookOnce (α=1280)</code></td><td class="num">83.75 / 84.38 / 78.75</td><td class="num">82.29 ± 3.08</td><td class="num">86.35 ± 2.26</td><td class="num">7.88</td><td class="num">$5.53</td></tr>
+                  <tr><td rowspan="2"><strong>ViDoRe v3</strong> (K=2, 160q)</td><td><code>Static-Uniform (768)</code></td><td class="num">73.12 / 75.62 / 76.88</td><td class="num">75.21 ± 1.91</td><td class="num">81.88 ± 0.83</td><td class="num">4.00</td><td class="num">$4.23</td></tr>
+                  <tr><td><code>LookOnce (α=960)</code></td><td class="num">79.38 / 78.12 / 76.88</td><td class="num">78.12 ± 1.25</td><td class="num">83.85 ± 1.30</td><td class="num">4.17</td><td class="num">$4.22</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="table-note" data-zh="注：按题量合并 Mixed-50K(240q) + ViDoRe v3(160q) 相对线性插值 Static 曲线的 3 次重复差值：K=4 下 α=960（预算最接近）为 -0.18 pp [-2.1, +1.8]，α=1280（Unc 多 7%–9%）为 +0.77 pp [-1.0, +2.5]。" data-en="Note: Query-weighted pooled 3-repeat differences vs. linearly interpolated Static curve (400q × 3): K=4 α=960 (token-matched) is -0.18 pp [-2.1, +1.8]; α=1280 (+7%–9% Unc) is +0.77 pp [-1.0, +2.5].">注：按题量合并 Mixed-50K(240q) + ViDoRe v3(160q) 相对线性插值 Static 曲线的 3 次重复差值：K=4 下 α=960（预算最接近）为 -0.18 pp [-2.1, +1.8]，α=1280（Unc 多 7%–9%）为 +0.77 pp [-1.0, +2.5]。</div>
+          </div>
+
+          <div class="table-card">
+            <div class="table-wrap">
+              <table class="data-table compact">
+                <thead>
+                  <tr>
+                    <th data-zh="模型与评测集（H20 vLLM，Qwen4 裁判）" data-en="Model &amp; Split (H20 vLLM, Qwen4 Judge)">模型与评测集（H20 vLLM，Qwen4 裁判）</th>
+                    <th data-zh="方法" data-en="Method">方法</th>
+                    <th class="num">Strict /<br/>Graded</th>
+                    <th class="num">Prompt<br/>(K/q)</th>
+                    <th class="num" data-zh="平均生成 Tok" data-en="Avg Gen Tok">平均生成 Tok</th>
+                    <th class="num">Peak<br/>KV</th>
+                    <th class="num">QPS</th>
+                    <th class="num">Avg<br/>E2E</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr><td rowspan="4"><strong>Qwen3-VL-32B</strong><br/><small>480q Disjoint Holdout (C=8)</small></td><td><code>Static-448</code></td><td class="num">53.96 / 63.75%</td><td class="num">8.5</td><td class="num">454</td><td class="num">23.9%</td><td class="num">0.468</td><td class="num">—</td></tr>
+                  <tr class="row-highlight"><td><code>Static-576</code></td><td class="num">56.67 / 66.25%</td><td class="num">10.0</td><td class="num">437</td><td class="num">29.4%</td><td class="num">0.415</td><td class="num">—</td></tr>
+                  <tr class="row-highlight"><td><code>Static-768</code></td><td class="num"><strong>59.38 / 69.38%</strong></td><td class="num">12.1</td><td class="num">438</td><td class="num">37.5%</td><td class="num">0.365</td><td class="num">—</td></tr>
+                  <tr><td><code>LookOnce (α=640)</code></td><td class="num">58.12 / 67.40%</td><td class="num">9.2</td><td class="num">445</td><td class="num">25.7%</td><td class="num">0.449</td><td class="num">—</td></tr>
+                  <tr><td rowspan="5"><strong>Qwen4-35B-A3B</strong><br/><small>Hybrid MoE, Thinking (240q)</small></td><td><code>Static-448</code></td><td class="num">69.17 / 75.62%</td><td class="num">7.0</td><td class="num"><span class="val-bad">1,373</span> (+195 vs 768)</td><td class="num">11.3%</td><td class="num">—</td><td class="num">14.7 s</td></tr>
+                  <tr class="row-highlight"><td><code>Static-576</code></td><td class="num"><strong>74.58 / 79.79%</strong></td><td class="num">7.3</td><td class="num">1,246</td><td class="num">10.8%</td><td class="num">—</td><td class="num">14.0 s</td></tr>
+                  <tr><td><code>Static-768</code></td><td class="num">73.75 / 79.17%</td><td class="num">8.5</td><td class="num">1,178</td><td class="num">11.5%</td><td class="num">—</td><td class="num">14.3 s</td></tr>
+                  <tr><td><code>LookOnce (α=640)</code></td><td class="num">72.92 / 78.96%</td><td class="num">6.9</td><td class="num">1,168</td><td class="num">9.8%</td><td class="num">—</td><td class="num">13.0 s</td></tr>
+                  <tr><td><code>LookOnce (α=960)</code></td><td class="num">70.83 / 77.71%</td><td class="num">7.9</td><td class="num">1,017</td><td class="num">11.6%</td><td class="num">—</td><td class="num">9.4 s</td></tr>
+                  <tr><td rowspan="5"><strong>Qwen3.6-35B-A3B</strong><br/><small>Hybrid MoE, Thinking (240q)</small></td><td><code>Static-448</code></td><td class="num">61.25 / 70.83%</td><td class="num">8.4</td><td class="num"><span class="val-bad">1,929</span> (+120 vs 768)</td><td class="num">6.5%</td><td class="num">—</td><td class="num">13.2 s</td></tr>
+                  <tr class="row-highlight"><td><code>Static-576</code></td><td class="num">64.58 / 72.92%</td><td class="num">8.2</td><td class="num">1,714</td><td class="num">6.9%</td><td class="num">—</td><td class="num">11.4 s</td></tr>
+                  <tr><td><code>Static-768</code></td><td class="num">65.00 / 74.58%</td><td class="num">10.1</td><td class="num">1,809</td><td class="num">7.1%</td><td class="num">—</td><td class="num">12.2 s</td></tr>
+                  <tr><td><code>LookOnce (α=640)</code></td><td class="num">62.08 / 70.83%</td><td class="num">8.7</td><td class="num">1,817</td><td class="num">6.6%</td><td class="num">—</td><td class="num">12.3 s</td></tr>
+                  <tr><td><code>LookOnce (α=960)</code></td><td class="num">66.25 / 73.75%</td><td class="num">10.4</td><td class="num">1,786</td><td class="num">6.9%</td><td class="num">—</td><td class="num">12.4 s</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="table-note" data-zh="注：480 题严格隔离集上 LookOnce (α=640) 相对插值静态曲线约 +2.78 pp [-0.05, +5.57]（正好落在 2.4–4.4 pp 天花板以内；配对 McNemar 对比 Static-576 p=0.457，对比 Static-768 -1.25 pp p=0.519）。Qwen3.6 上 LookOnce α=960 达到 66.25%（比 Static-768 高 1.25 pp，在单次噪声内）。" data-en="Note: On the 480q disjoint holdout, LookOnce (α=640) sits +2.78 pp [-0.05, +5.57] above the interpolated static curve (squarely within the 2.4–4.4 pp ceiling; McNemar p=0.457 vs. Static-576, -1.25 pp p=0.519 vs. Static-768). On Qwen3.6, LookOnce α=960 reaches 66.25% (+1.25 pp vs. Static-768, within single-run noise).">注：480 题严格隔离集上 LookOnce (α=640) 相对插值静态曲线约 +2.78 pp [-0.05, +5.57]（正好落在 2.4–4.4 pp 天花板以内；配对 McNemar 对比 Static-576 p=0.457，对比 Static-768 -1.25 pp p=0.519）。Qwen3.6 上 LookOnce α=960 达到 66.25%（比 Static-768 高 1.25 pp，在单次噪声内）。</div>
+          </div>
+
+          <div class="table-card">
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Iso-Token Signal Ablation (Qwen3-VL-32B, n=240)</th>
+                    <th class="num">Qwen4 Str / Grd</th>
+                    <th class="num">DeepSeek Str / Grd</th>
+                    <th class="num">Prompt</th>
+                    <th class="num">Peak KV</th>
+                    <th class="num">QPS</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr><td>Rank Heuristic (1280 / 288)</td><td class="num">60.0 / 68.3%</td><td class="num">57.9 / 68.1%</td><td class="num">12.3K</td><td class="num">37.3%</td><td class="num">0.244</td></tr>
+                  <tr><td><code>π_k</code> only (token share)</td><td class="num">59.6 / 67.7%</td><td class="num">57.5 / 69.8%</td><td class="num">12.3K</td><td class="num">36.1%</td><td class="num">0.236</td></tr>
+                  <tr><td><code>r_k</code> only (corpus margin)</td><td class="num">62.5 / 71.7%</td><td class="num">61.2 / 72.7%</td><td class="num">12.3K</td><td class="num">38.9%</td><td class="num">0.241</td></tr>
+                  <tr><td>Legacy 3-signal additive (with <code>δ_k</code>)</td><td class="num">61.2 / 69.8%</td><td class="num">60.4 / 71.5%</td><td class="num">14.7K</td><td class="num">45.3%</td><td class="num">0.212</td></tr>
+                  <tr class="row-highlight"><td><code>Static-Uniform (768)</code></td><td class="num">61.7 / 70.0%</td><td class="num">62.1 / 71.5%</td><td class="num">12.5K</td><td class="num">34.8%</td><td class="num">0.241</td></tr>
+                  <tr><td><code>LookOnce (K·π_k·r_k, α=960)</code></td><td class="num">64.6 / 72.7%</td><td class="num">62.9 / 73.3%</td><td class="num">12.5K</td><td class="num">34.5%</td><td class="num">0.251</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </details>
+
+      <!-- Appendix G: Multi-Vector Falsification & 50K Index Benchmark -->
+      <details class="data-details">
+        <summary data-zh="附录 G：3 项多向量后处理证伪数据（Set-MaxSim / Doc-MaxSim）与 50K 索引对比" data-en="Appendix G: Multi-Vector Falsification Probes (Set-MaxSim / Doc-MaxSim) &amp; 50K Index Benchmark">附录 G：3 项多向量后处理证伪数据（Set-MaxSim / Doc-MaxSim）与 50K 索引对比</summary>
+        <div class="details-body">
+          <div class="lang-zh">
+            <p><strong>（1）热力图熵与像素密度：</strong><code>δ_k</code> 区分证据页的 AUROC 仅 <strong>0.47–0.50</strong>（随机水平）；Sobel 边缘密度与单页最优分辨率的 Spearman 相关系数为 <strong>0.011</strong>（<code>p = 0.92</code>）。</p>
+          </div>
+          <div class="lang-en">
+            <p><strong>(1) Patch entropy &amp; pixel density:</strong> <code>δ_k</code> achieves <strong>0.47–0.50 AUROC</strong> (random chance), and Sobel edge density correlates with oracle per-page saturation at Spearman <strong><code>ρ = 0.011</code></strong> (<code>p = 0.92</code>).</p>
+          </div>
+
+          <div class="table-card">
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th data-zh="跨页集合重排 Set-MaxSim（50,885 页，n = 1,000）" data-en="Set-MaxSim Probe (50,885 pages, n = 1,000)">跨页集合重排 Set-MaxSim（50,885 页，n = 1,000）</th>
+                    <th class="num">All R@4</th>
+                    <th class="num">All R@8</th>
+                    <th class="num" data-zh="多页 R@4" data-en="Multi R@4">多页 R@4</th>
+                    <th class="num" data-zh="多页 Full@4" data-en="Multi Full@4">多页 Full@4</th>
+                    <th class="num">Any@4</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr class="row-highlight"><td><code>Standard Top-K</code> <span class="lang-zh">（单页基线）</span><span class="lang-en">(Baseline)</span></td><td class="num">44.89%</td><td class="num"><strong>56.51%</strong></td><td class="num"><strong>33.11%</strong></td><td class="num">11.52%</td><td class="num">70.40%</td></tr>
+                  <tr><td><code>MMR (λ = 0.70)</code></td><td class="num">44.99%</td><td class="num">55.34%</td><td class="num">32.46%</td><td class="num">11.20%</td><td class="num">71.20%</td></tr>
+                  <tr class="row-warn"><td><code>Set-MaxSim</code> <span class="lang-zh">（纯次模覆盖）</span><span class="lang-en">(pure)</span></td><td class="num"><span class="val-bad">35.19%</span></td><td class="num"><span class="val-bad">43.05%</span></td><td class="num"><span class="val-bad">23.66%</span></td><td class="num"><span class="val-bad">5.92%</span></td><td class="num"><span class="val-bad">62.80%</span></td></tr>
+                  <tr><td><code>Set-MaxSim Hybrid (β = 0.3)</code></td><td class="num"><strong>45.48%</strong></td><td class="num">54.81%</td><td class="num">33.08%</td><td class="num"><strong>11.68%</strong></td><td class="num"><strong>73.10%</strong></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="table-card">
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th data-zh="文档粒度 Doc-MaxSim（ViDoRe v3 全 8 域，n = 1,200）" data-en="Doc-MaxSim Probe (8 ViDoRe v3 Domains, n = 1,200)">文档粒度 Doc-MaxSim（ViDoRe v3 全 8 域，n = 1,200）</th>
+                    <th class="num">R@1</th>
+                    <th class="num">R@4</th>
+                    <th class="num">R@8</th>
+                    <th class="num">Full@4</th>
+                    <th class="num">NDCG@5</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr class="row-highlight"><td><code>Page-MaxSim</code> <span class="lang-zh">（基线，Doc-R@1 = 80.1%）</span><span class="lang-en">(Baseline, Doc-R@1=80.1%)</span></td><td class="num">21.09%</td><td class="num">42.34%</td><td class="num">54.73%</td><td class="num">24.83%</td><td class="num">50.29%</td></tr>
+                  <tr><td><code>Cover-MaxSim (p ∪ p0..1)</code></td><td class="num"><strong>21.97%</strong></td><td class="num"><strong>43.05%</strong></td><td class="num">55.76%</td><td class="num"><strong>25.25%</strong></td><td class="num"><strong>51.89%</strong> (+1.60)</td></tr>
+                  <tr><td><code>Page + ScalarDocMax (0.5)</code></td><td class="num">20.69%</td><td class="num">42.56%</td><td class="num"><strong>55.92%</strong></td><td class="num">24.75%</td><td class="num">50.91%</td></tr>
+                  <tr><td><code>Window-MaxSim (p ± 1)</code></td><td class="num">20.66%</td><td class="num">41.31%</td><td class="num">54.09%</td><td class="num">23.58%</td><td class="num">49.60%</td></tr>
+                  <tr class="row-warn"><td><code>DocCtx-MaxSim (γ = 0.85)</code></td><td class="num">19.18%</td><td class="num">37.97%</td><td class="num">49.83%</td><td class="num">21.50%</td><td class="num"><span class="val-bad">45.94%</span> (-4.35)</td></tr>
+                  <tr class="row-warn"><td><code>Hier DocMax → Page (Top-1 Doc)</code></td><td class="num">19.04%</td><td class="num">37.80%</td><td class="num">49.65%</td><td class="num">21.00%</td><td class="num">47.02%</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="table-card">
+            <div class="table-wrap">
+              <table class="data-table compact">
+                <thead>
+                  <tr>
+                    <th data-zh="50,885 页检索索引对比（896 题）" data-en="50,885-Page Retrieval Index (896 Queries)">50,885 页检索索引对比（896 题）</th>
+                    <th class="num">Overall<br/>R@4 / R@10</th>
+                    <th class="num">ViDoRe v3<br/>R@10 / Cov@4</th>
+                    <th class="num">ViDoSeek<br/>R@10</th>
+                    <th class="num">SlideVQA<br/>R@10 / Cov@4</th>
+                    <th class="num">MRR@10</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr><td><code>Exact FP16 GPU MaxSim</code> (9.25 GB HBM)</td><td class="num">56.84 / 70.85%</td><td class="num">55.90 / 27.03%</td><td class="num">59.00%</td><td class="num">97.33 / 93.67%</td><td class="num">58.48%</td></tr>
+                  <tr class="row-highlight"><td><code>FastPlaid CPU 4-bit</code> (2.2 GB RAM)</td><td class="num">56.79 / 70.80%</td><td class="num">55.86 / 27.03%</td><td class="num">59.00%</td><td class="num">97.33 / 93.33%</td><td class="num">58.44%</td></tr>
+                  <tr class="row-warn"><td><code>FAISS HNSW</code> <span class="lang-zh">（单向量，0.54 ms）</span><span class="lang-en">(single-vec, 0.54 ms)</span></td><td class="num"><span class="val-bad">32.74 / 40.23%</span></td><td class="num"><span class="val-bad">18.74 / 6.76%</span></td><td class="num"><span class="val-bad">31.00%</span></td><td class="num">70.67 / 57.33%</td><td class="num"><span class="val-bad">31.57%</span></td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="table-note" data-zh="注：ColQwen2.5 按实际页面长宽比平均每页约 730 个（最高 1,024 个）128 维 FP16 向量，50,885 页占 9.25 GB HBM；FastPlaid CPU 4-bit 压缩至 2.2 GB RAM 且召回几乎无损。" data-en="Note: ColQwen2.5 averages ~730 vectors/page (up to 1,024) in 128-d FP16, taking 9.25 GB HBM for 50,885 pages; FastPlaid CPU 4-bit cuts RAM to 2.2 GB with virtually zero recall drop.">注：ColQwen2.5 按实际页面长宽比平均每页约 730 个（最高 1,024 个）128 维 FP16 向量，50,885 页占 9.25 GB HBM；FastPlaid CPU 4-bit 压缩至 2.2 GB RAM 且召回几乎无损。</div>
+          </div>
+        </div>
+      </details>
+
     </section>
 
   </main>
