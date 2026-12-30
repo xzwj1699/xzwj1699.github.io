@@ -443,10 +443,15 @@
       <details class="data-details">
         <summary data-zh="展开查看全部 30 组稳态并发明细表（C ∈ {1, 4, 8, 16, 32} × 6 种策略）" data-en="Expand full 30-run steady-state concurrency matrix (C ∈ {1, 4, 8, 16, 32} × 6 policies)">展开查看全部 30 组稳态并发明细表（C ∈ {1, 4, 8, 16, 32} × 6 种策略）</summary>
         <div class="table-wrap">
-          <table class="data-table">
+          <table class="data-table compact">
             <thead>
               <tr>
-                <th>Policy</th><th class="num">C=1 QPS / P95 / Hit</th><th class="num">C=4 QPS / P95 / Hit</th><th class="num">C=8 QPS / P95 / Hit</th><th class="num">C=16 QPS / P95 / Hit</th><th class="num">C=32 QPS / P95 / Hit</th>
+                <th>Policy</th>
+                <th class="num">C=1<br/>QPS / P95 / Hit</th>
+                <th class="num">C=4<br/>QPS / P95 / Hit</th>
+                <th class="num">C=8<br/>QPS / P95 / Hit</th>
+                <th class="num">C=16<br/>QPS / P95 / Hit</th>
+                <th class="num">C=32<br/>QPS / P95 / Hit</th>
               </tr>
             </thead>
             <tbody>
@@ -546,7 +551,7 @@
 
       <div class="table-card">
         <div class="table-wrap">
-          <table class="data-table">
+          <table class="data-table compact">
             <thead>
               <tr>
                 <th data-zh="端到端管线（DeepSeek-Flash，K=2）" data-en="Pipeline (DeepSeek-Flash, K=2)">端到端管线（DeepSeek-Flash，K=2）</th>
@@ -838,15 +843,15 @@
 
       <div class="table-card">
         <div class="table-wrap">
-          <table class="data-table">
+          <table class="data-table compact">
             <thead>
               <tr>
-                <th data-zh="DeepSeek-Flash 3 种子重复实验" data-en="DeepSeek-Flash 3-Seed Repeats">DeepSeek-Flash 3 种子重复实验</th>
+                <th data-zh="基准与设置" data-en="Benchmark &amp; Split">基准与设置</th>
                 <th data-zh="方法" data-en="Method">方法</th>
                 <th class="num">Rep 1 / 2 / 3 (%)</th>
-                <th class="num">Strict Mean ± SD</th>
-                <th class="num">Graded Mean ± SD</th>
-                <th class="num">Unc (K/q)</th>
+                <th class="num">Strict<br/>Mean ± SD</th>
+                <th class="num">Graded<br/>Mean ± SD</th>
+                <th class="num">Unc<br/>(K/q)</th>
                 <th class="num">$/1K</th>
               </tr>
             </thead>
@@ -894,17 +899,17 @@
 
       <div class="table-card">
         <div class="table-wrap">
-          <table class="data-table">
+          <table class="data-table compact">
             <thead>
               <tr>
-                <th data-zh="模型与评测集（H20 vLLM，Qwen4 裁判）" data-en="Model &amp; Split (H20 vLLM, Qwen4 Judge)">模型与评测集（H20 vLLM，Qwen4 裁判）</th>
+                <th data-zh="模型与评测集（H20 vLLM）" data-en="Model &amp; Split (H20 vLLM)">模型与评测集（H20 vLLM）</th>
                 <th data-zh="方法" data-en="Method">方法</th>
-                <th class="num">Strict / Graded</th>
-                <th class="num">Prompt (K/q)</th>
+                <th class="num">Strict /<br/>Graded</th>
+                <th class="num">Prompt<br/>(K/q)</th>
                 <th class="num" data-zh="平均生成 Tok" data-en="Avg Gen Tok">平均生成 Tok</th>
-                <th class="num">Peak KV</th>
+                <th class="num">Peak<br/>KV</th>
                 <th class="num">QPS</th>
-                <th class="num">Avg E2E</th>
+                <th class="num">Avg<br/>E2E</th>
               </tr>
             </thead>
             <tbody>
@@ -1115,14 +1120,14 @@
 
       <div class="table-card">
         <div class="table-wrap">
-          <table class="data-table">
+          <table class="data-table compact">
             <thead>
               <tr>
-                <th data-zh="50,885 页混合语料检索索引对比（896 题）" data-en="50,885-Page Retrieval Index Benchmark (896 Queries)">50,885 页混合语料检索索引对比（896 题）</th>
-                <th class="num">Overall R@4 / R@10</th>
-                <th class="num">ViDoRe v3 R@10 / Cov@4</th>
-                <th class="num">ViDoSeek R@10</th>
-                <th class="num">SlideVQA R@10 / Cov@4</th>
+                <th data-zh="检索索引（50,885 页，896 题）" data-en="Index (50,885 Pages, 896 Queries)">检索索引（50,885 页，896 题）</th>
+                <th class="num">Overall<br/>R@4 / R@10</th>
+                <th class="num">ViDoRe v3<br/>R@10 / Cov@4</th>
+                <th class="num">ViDoSeek<br/>R@10</th>
+                <th class="num">SlideVQA<br/>R@10 / Cov@4</th>
                 <th class="num">MRR@10</th>
               </tr>
             </thead>

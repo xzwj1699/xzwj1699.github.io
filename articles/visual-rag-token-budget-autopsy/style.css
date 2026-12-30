@@ -4,7 +4,7 @@
    ========================================================================== */
 
 :root {
-  --article-max-w: 920px;
+  --article-max-w: 1080px;
 }
 
 /* Bilingual block toggling driven by document.documentElement.dataset.lang */
@@ -394,7 +394,7 @@ html[data-lang="zh"] strong.lang-zh { display: inline; }
 .data-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 13.6px;
+  font-size: 12.8px;
   text-align: left;
 }
 
@@ -402,26 +402,53 @@ html[data-lang="zh"] strong.lang-zh { display: inline; }
   background: var(--surface-subtle);
   color: var(--ink);
   font-weight: 700;
-  padding: 11px 14px;
+  padding: 10px 10px;
   border-bottom: 1px solid var(--border);
-  white-space: nowrap;
+  white-space: normal;
+  line-height: 1.35;
+  vertical-align: bottom;
 }
 
 .data-table tbody td {
-  padding: 10px 14px;
+  padding: 9px 10px;
   border-bottom: 1px solid var(--border);
   color: var(--ink-secondary);
   vertical-align: top;
+  line-height: 1.45;
 }
 
 .data-table tbody tr:last-child td {
   border-bottom: none;
 }
 
+.data-table code {
+  font-size: 0.86em;
+  padding: 1px 5px;
+}
+
 .data-table .num {
   text-align: right;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+}
+
+.data-table thead th.num {
+  white-space: normal;
+}
+
+.data-table.compact {
+  font-size: 12.2px;
+}
+
+.data-table.compact thead th,
+.data-table.compact tbody td {
+  padding: 8px 8px;
+}
+
+.data-table.compact .num-wrap {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: normal;
 }
 
 .data-table tr.row-highlight {
