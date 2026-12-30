@@ -457,6 +457,9 @@ html[data-lang="zh"] strong.lang-zh { display: inline; }
 
 .data-table tr.row-highlight td {
   color: var(--ink);
+}
+
+.data-table tr.row-highlight td:first-child {
   font-weight: 600;
 }
 
@@ -466,6 +469,11 @@ html[data-lang="zh"] strong.lang-zh { display: inline; }
 
 .data-table tr.row-oracle {
   background: var(--teal-soft);
+}
+
+.data-table .val-bad {
+  color: #b91c1c;
+  font-weight: 600;
 }
 
 .venue-pill {
