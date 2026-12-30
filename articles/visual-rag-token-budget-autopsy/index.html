@@ -117,11 +117,11 @@
     <div class="tldr-box">
       <div class="tldr-label">TL;DR</div>
       <div class="lang-zh">
-        <p>为了压低 Agentic Visual RAG 的视觉 Token 开销，近两年的工作大致沿五条路线展开：先看缩略图再 Zoom、页面局部裁剪、事后压缩历史页、自适应分辨率分配、多向量后处理重排。我们花了几周，在 50,885 页文档语料、4 个主流基准和 6 个 VLM（涵盖商业 API 与本地 H20 vLLM）上跑了超过 <strong>10,000 条真实轨迹</strong>，补上了完整的 30 组 vLLM 高并发压测、3 种子重复实验、480 题严格隔离验证集和分辨率分配 Oracle 上界，连我们自己已经写满 18 页的论文方案也一起放上了测试台。结果在吞吐、成本与精度的综合权衡上，五条路线没有一条站得住，我们自己的也不例外。</p>
+        <p>为了压低 Agentic Visual RAG 的视觉 Token 开销，近两年的工作大致沿五条路线展开：先看缩略图再 Zoom、页面局部裁剪、事后压缩历史页、自适应分辨率分配、多向量后处理重排。我们花了几周，在 50,885 页文档语料、4 个主流基准和 6 个 VLM（涵盖商业 API 与本地 H20 vLLM）上跑了超过 <strong>10,000 条真实轨迹</strong>，补上了完整的 30 组 vLLM 高并发压测、3 种子重复实验、480 题严格隔离验证集和分辨率分配 Oracle 上界，连我们自己原本打算做的一个改进方案（<code>LookOnce</code>）也一起放上了测试台。结果在吞吐、成本与精度的综合权衡上，五条路线没有一条站得住，我们自己的也不例外。</p>
         <p><strong>结论很直接：在 2026 年的动态分辨率 VLM 上，每页进入上下文前统一 <code>resize</code> 到 <code>576–768</code> tokens，并配合只追加、不修改的对话历史（详见第 7 节代码与选型）。这套极简做法就能在综合权衡上打平甚至明显超过几乎所有复杂方法；即便只看点估计，在已召回页内用标准答案作弊的分辨率分配 Oracle 也只比最优静态截断高 2.4–4.4 个百分点（<code>+2.45 / +2.50 / +4.41 pp</code>）。</strong></p>
       </div>
       <div class="lang-en">
-        <p>To curb visual token overhead in Agentic Visual RAG, recent literature has focused on five paradigms: coarse-to-fine zoom-in, intra-page region cropping, post-hoc history compaction, adaptive per-page resolution allocation, and training-free multi-vector reranking. Over several weeks, we ran <strong>10,000+ real trajectories</strong> across 4 benchmarks, a 50,885-page corpus, and 6 VLMs (commercial API + H20 vLLM), adding 30 live steady-state concurrency sweeps, 3-seed repeats, a 480-query disjoint holdout, and resolution-allocation Oracles. We put our own 18-page manuscript (<code>LookOnce</code>) on the exact same test bench. On the throughput-cost-accuracy tradeoff, none of the five paradigms held up, ours included.</p>
+        <p>To curb visual token overhead in Agentic Visual RAG, recent literature has focused on five paradigms: coarse-to-fine zoom-in, intra-page region cropping, post-hoc history compaction, adaptive per-page resolution allocation, and training-free multi-vector reranking. Over several weeks, we ran <strong>10,000+ real trajectories</strong> across 4 benchmarks, a 50,885-page corpus, and 6 VLMs (commercial API + H20 vLLM), adding 30 live steady-state concurrency sweeps, 3-seed repeats, a 480-query disjoint holdout, and resolution-allocation Oracles. We put our own adaptive-resolution prototype (<code>LookOnce</code>) on the exact same test bench. On the throughput-cost-accuracy tradeoff, none of the five paradigms held up, ours included.</p>
         <p><strong>Bottom line: on modern 2026 dynamic-resolution VLMs, uniformly resizing every page to <code>576–768</code> tokens once before VLM encoding with strictly append-only history (code and cap guidance in Section 7) matches or outperforms almost every complex method. Even looking at point estimates, a resolution-allocation Oracle using ground-truth labels inside recalled pages adds only 2.4–4.4 pp (<code>+2.45 / +2.50 / +4.41 pp</code>).</strong></p>
       </div>
     </div>
@@ -136,7 +136,7 @@
         <ol>
           <li>传统 OCR 管线会破坏表格、公式和版面，所以干脆把 PDF 页面当作图片，用多向量检索召回，再交给 VLM 阅读；</li>
           <li>可一张高清 PDF 页面在动态分辨率 VLM 里通常要占 <code>1,500–2,000</code> 个视觉 Token，多页拼接或多轮搜索很快就会撑爆上下文窗口和 GPU KV Cache；</li>
-          <li>于是社区陆续提出了各种解法：由粗到细的 Zoom 或选择性展开、区域裁剪、视觉 Token 剪枝，也包括<strong>我们原本准备投 ICML 的方案 <code>LookOnce</code></strong>。当时的想法很朴素：多向量检索既然已经算出了每个查询词与每个图像 patch 的匹配矩阵，何不直接复用这份信号，在页面进入 VLM 之前一次性分好分辨率：重要页给高清，无关页给低清，同时保住 Prefix Cache。</li>
+          <li>于是社区陆续提出了各种解法：由粗到细的 Zoom 或选择性展开、区域裁剪、视觉 Token 剪枝，也包括<strong>我们自己原本想做的一个改进方案 <code>LookOnce</code></strong>。当时的想法很朴素：多向量检索既然已经算出了每个查询词与每个图像 patch 的匹配矩阵，何不直接复用这份信号，在页面进入 VLM 之前一次性分好分辨率：重要页给高清，无关页给低清，同时保住 Prefix Cache。</li>
         </ol>
         <p>下表列出沿这条逻辑链做下来的 7 篇直接相关论文，外加我们自己：</p>
       </div>
@@ -145,9 +145,9 @@
         <ol>
           <li>Traditional OCR pipelines break tables, formulas, and spatial layouts, so modern systems retrieve PDF pages as images using multi-vector retrievers and feed them directly to VLMs.</li>
           <li>Each high-resolution page consumes <code>1,500–2,000</code> visual tokens in dynamic-resolution VLMs, quickly exhausting context windows and GPU KV caches across multiple pages or search turns.</li>
-          <li>This spawned a wave of token-efficiency schemes: coarse-to-fine zoom or selective expansion, region cropping, document token pruning, and <strong>our own ICML draft, <code>LookOnce</code></strong>. Our idea looked clean: since multi-vector retrieval already computes query-token-to-patch match matrices, repurpose them to set each page's resolution once before VLM encoding, giving high resolution to key pages and low resolution to distractors while preserving prefix caching.</li>
+          <li>This spawned a wave of token-efficiency schemes: coarse-to-fine zoom or selective expansion, region cropping, document token pruning, and <strong>our own proposed improvement, <code>LookOnce</code></strong>. Our idea looked clean: since multi-vector retrieval already computes query-token-to-patch match matrices, repurpose them to set each page's resolution once before VLM encoding, giving high resolution to key pages and low resolution to distractors while preserving prefix caching.</li>
         </ol>
-        <p>Below are 7 directly aligned papers following this exact full chain, alongside our own abandoned draft:</p>
+        <p>Below are 7 directly aligned papers following this exact full chain, alongside our own prototype:</p>
       </div>
 
       <div class="table-card">
@@ -206,7 +206,7 @@
               </tr>
               <tr class="row-highlight">
                 <td><strong>LookOnce</strong></td>
-                <td><span class="venue-pill self" data-zh="未投稿，主动止损" data-en="Abandoned draft">未投稿，主动止损</span></td>
+                <td><span class="venue-pill self" data-zh="自研方案，主动止损" data-en="In-house prototype">自研方案，主动止损</span></td>
                 <td data-zh="多轮 Agent 加单轮全包络实测" data-en="Multi-turn agent + single-turn envelope">多轮 Agent 加单轮全包络实测</td>
                 <td data-zh="直接利用多向量信号，在进入上下文前一次性为每页分配高低分辨率" data-en="Repurposes multi-vector signals to allocate per-page resolution once before VLM encoding">直接利用多向量信号，在进入上下文前一次性为每页分配高低分辨率</td>
               </tr>
