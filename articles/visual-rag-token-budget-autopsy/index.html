@@ -33,7 +33,7 @@
         <a href="#adaptive" data-zh="4. 自适应与多模型" data-en="4. Adaptive">4. 自适应与多模型</a>
         <a href="#multivector" data-zh="5. 后处理证伪" data-en="5. Reranking">5. 后处理证伪</a>
         <a href="#bottlenecks" data-zh="6. 真瓶颈" data-en="6. Bottlenecks">6. 真瓶颈</a>
-        <a href="#takeaways" data-zh="7. 建议" data-en="7. Takeaways">7. 建议</a>
+        <a href="#takeaways" data-zh="7. 小结" data-en="7. Closing">7. 小结</a>
       </nav>
       <div class="nav-actions">
         <div class="lang-toggle" role="group" aria-label="Language Switch">
@@ -1145,35 +1145,21 @@
       </div>
     </section>
 
-    <!-- Section 7: Takeaways -->
+    <!-- Section 7: Closing Notes -->
     <section id="takeaways" class="article-section">
-      <div class="section-kicker">07 · Practical Takeaways</div>
-      <h2 data-zh="7. 给工程师和研究者的三条建议" data-en="7. Three Concrete Takeaways">7. 给工程师和研究者的三条建议</h2>
+      <div class="section-kicker">07 · Closing Notes</div>
+      <h2 data-zh="7. 小结：现在怎么配，以及这次踩坑的教训" data-en="7. Closing Notes: Our Current Setup and What We Learned">7. 小结：现在怎么配，以及这次踩坑的教训</h2>
 
-      <div class="takeaway-grid">
-        <div class="takeaway-card">
-          <div class="takeaway-num">01 · Engineering</div>
-          <h3 data-zh="工程落地：576 选吞吐，768 选精度" data-en="In Production: 576 for QPS, 768 for Accuracy">工程落地：576 选吞吐，768 选精度</h3>
-          <p class="lang-zh">跳过复杂的 Zoom-in、事后历史压缩和自适应公式。页面进入 VLM 前统一缩放，并保持 Agent 对话历史严格只追加、保住 Prefix Cache：<strong>要高并发吞吐选 <code>576</code></strong>（<code>C=32</code> 下 <code>0.358 QPS</code>、0 抢占，吞吐比 768 高 34%），<strong>要更高单题精度选 <code>768</code></strong>（480 题集高 +2.7 pp，120 题验证集高 +5.0 pp）。</p>
-          <p class="lang-en">Skip zoom-in loops, history compaction, and adaptive resolution formulas. Uniformly resize every page before entry and keep agent history strictly append-only for prefix caching: pick <strong><code>576</code> for concurrency throughput</strong> (<code>0.358 QPS</code>, 0 preemptions, +34% QPS over 768) or <strong><code>768</code> for accuracy</strong> (+2.7 pp on 480q holdout).</p>
-        </div>
-        <div class="takeaway-card">
-          <div class="takeaway-num">02 · Research</div>
-          <h3 data-zh="科研立项" data-en="Before Writing a Paper">科研立项</h3>
-          <p class="lang-zh">动笔写论文之前，第一周务必先测完两件事：一是对齐预算后的最简强基线包络，例如 <code>Static(K, cap)</code>；二是对应子问题的 Oracle 上界（如分辨率分配 Oracle）。如果连 Oracle 的点估计也只比简单静态基线高 2.4–4.4 个百分点，请尽早止损，省下的可能是半年时间。</p>
-          <p class="lang-en">In week one, always measure two things before drafting a single paragraph: the token-matched simplest baseline envelope (e.g., <code>Static(K, cap)</code>) and the sub-problem Oracle ceiling (e.g., resolution-allocation Oracle). If even Oracle point estimates add only 2.4–4.4 pp, stop early and save six months.</p>
-        </div>
-        <div class="takeaway-card">
-          <div class="takeaway-num">03 · Reviewing</div>
-          <h3 data-zh="审稿把关" data-en="For Reviewers">审稿把关</h3>
-          <p class="lang-zh">遇到宣称比原图快 10 倍、或比固定 <code>K = 16</code> 均匀压缩高 15 个点的视觉 RAG 效率论文，只需追问两个问题：同样总预算下，<code>Static(K=3..4, 512..768)</code> 截断基线是多少？与统一缩放的 <code>Static-576/768</code> 相比，多种子配对检验和真实并发 QPS 又是多少？</p>
-          <p class="lang-en">When reviewing any visual RAG efficiency paper claiming 10× speedup over full-res or +15 pp over fixed-<code>K=16</code> uniform compression, ask two questions: what does <code>Static(K=3..4, 512..768)</code> score at the exact same budget, and what are the multi-seed paired tests and live <code>C=32</code> QPS against <code>Static-576/768</code>?</p>
-        </div>
+      <div class="lang-zh">
+        <p>这套实验跑完后，我们自己在系统里留下的做法很简单：去掉 Zoom、历史压缩和自适应分配，页面进 VLM 前统一缩放，同时在 Agent 框架里保证图片历史只追加、不改写旧轮次。档位按负载选，并发吃紧用 <code>576</code>（<code>C=32</code> 下 <code>0.358 QPS</code>、0 抢占，吞吐比 <code>768</code> 高 34%），更看重单题准确率用 <code>768</code>（480 题隔离集高 +2.7 pp，120 题验证集高 +5.0 pp）。实际用到的缩放代码就这几行：</p>
+      </div>
+      <div class="lang-en">
+        <p>After all these runs, what we actually kept in our own stack is simple: drop zoom-in, history compaction, and adaptive allocation, resize every page uniformly before it enters the VLM, and keep image history strictly append-only in the agent loop. The cap choice follows the workload: <code>576</code> when concurrency throughput matters most (<code>0.358 QPS</code>, 0 preemptions, +34% QPS over <code>768</code> at <code>C=32</code>), and <code>768</code> when per-query accuracy matters most (+2.7 pp on the 480q holdout, +5.0 pp on the 120q validation split). The resize helper itself is just a few lines:</p>
       </div>
 
       <div class="code-card">
         <div class="code-card-head">
-          <span data-zh="附：本文实测的 Static-576 / Static-768 统一缩放实现（Qwen-VL 28×28 patch 单位，同样适用于商业 API）" data-en="Reference: Exact Static-576 / Static-768 resize helper (Qwen-VL 28×28 patch grid; also used before API upload)">附：本文实测的 Static-576 / Static-768 统一缩放实现（Qwen-VL 28×28 patch 单位，同样适用于商业 API）</span>
+          <span data-zh="Static-576 / Static-768 统一缩放实现（Qwen-VL 28×28 patch 单位，同样适用于商业 API）" data-en="Static-576 / Static-768 resize helper (Qwen-VL 28×28 patch grid; also used before API upload)">Static-576 / Static-768 统一缩放实现（Qwen-VL 28×28 patch 单位，同样适用于商业 API）</span>
           <span>Python</span>
         </div>
         <pre><code># 1. Qwen-VL / vLLM 原生限制（按 28x28 像素 = 1 visual token 换算）：
@@ -1191,8 +1177,15 @@ def resize_to_token_cap(img: Image.Image, target_tokens: int = 768, unit: int = 
     nh = max(unit, round(h * scale / unit) * unit)
     return img.resize((nw, nh), Image.Resampling.BICUBIC) if (nw, nh) != (w, h) else img
 
-# 3. Agent 历史约束（注意：这需要框架配合，不止一行）：
-#    每次 search() 返回的图片缩放一次后直接追加到 messages，后续轮次严禁修改或删除历史图片消息。</code></pre>
+# 3. Agent 历史约束（需要框架配合，不止一行）：
+#    每次 search() 返回的图片缩放一次后直接追加到 messages，后续轮次不修改、不删除历史图片消息。</code></pre>
+      </div>
+
+      <div class="lang-zh">
+        <p>这次折腾了这么久才发现路线本身空间有限，复盘下来问题其实很简单：一开始只盯着原图和固定 <code>K</code> 的均匀压缩看，没有在第一周就把同预算下的最简截断包络 <code>Static(K, cap)</code>、多种子波动，以及分辨率分配的 Oracle 上界先跑出来。把这三项补齐之后，结论往往在两天内就会很清楚。后面再评估类似的视觉 RAG 效率方案时，我们大概率也会先看这两组数字，再去判断复杂的分配机制到底值不值得做。</p>
+      </div>
+      <div class="lang-en">
+        <p>Looking back, the reason this detour took weeks is straightforward: early on we compared only against uncompressed pages and fixed-<code>K</code> uniform downsampling, instead of measuring the token-matched static truncation envelope <code>Static(K, cap)</code>, multi-seed variance, and the resolution-allocation Oracle in week one. Once those three checks are in place, the picture usually becomes clear within two days. Going forward, whenever we evaluate a new visual RAG token-efficiency idea, those are the first numbers we plan to run before building anything complex.</p>
       </div>
     </section>
 
