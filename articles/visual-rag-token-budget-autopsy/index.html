@@ -58,9 +58,9 @@
         视觉 RAG 别再卷 Token 分配了：+17.5 个百分点的提升，换个对照组只剩 +1.7
       </h1>
       <p class="hero-sub"
-         data-zh="在 5 万页文档、6 个主流模型上跑了上万条真实轨迹后，我们亲手毙掉了自己折腾了好几周的自适应分辨率方案。在吞吐、成本与精度的综合权衡上，每页统一缩到 576–768 token，加上只追加不修改的对话历史，就已经够了。"
-         data-en="After running 10,000+ real trajectories across 50,885 PDF pages and 6 VLMs, we killed our own adaptive-resolution prototype. On the throughput-cost-accuracy tradeoff, resizing every page to 576–768 tokens with strictly append-only history is already enough.">
-        在 5 万页文档、6 个主流模型上跑了上万条真实轨迹后，我们亲手毙掉了自己折腾了好几周的自适应分辨率方案。在吞吐、成本与精度的综合权衡上，每页统一缩到 576–768 token，加上只追加不修改的对话历史，就已经够了。
+         data-zh="在 5 万页文档、6 个主流模型上跑了上万条真实轨迹后，我们亲手毙掉了自己折腾了好几周的自适应分辨率方案。在吞吐、成本与精度的综合权衡上，每页统一缩到约 45 万到 60 万像素（按 28×28 网格计即 576–768 token，在 Qwen3-VL 上约 441–588 个真实 token），加上只追加不修改的对话历史，就已经够了。"
+         data-en="After running 10,000+ real trajectories across 50,885 PDF pages and 6 VLMs, we killed our own adaptive-resolution prototype. On the throughput-cost-accuracy tradeoff, resizing every page to ~450K–600K pixels (576–768 tokens on a 28×28 grid, or ~441–588 tokens on Qwen3-VL) with strictly append-only history is already enough.">
+        在 5 万页文档、6 个主流模型上跑了上万条真实轨迹后，我们亲手毙掉了自己折腾了好几周的自适应分辨率方案。在吞吐、成本与精度的综合权衡上，每页统一缩到约 45 万到 60 万像素（按 28×28 网格计即 576–768 token，在 Qwen3-VL 上约 441–588 个真实 token），加上只追加不修改的对话历史，就已经够了。
       </p>
 
       <div class="kpi-grid">
@@ -82,7 +82,7 @@
         </div>
         <div class="kpi-card purple">
           <div class="kpi-label" data-zh="“开卷考试”分分辨率的上限" data-en="Open-Book Allocation Ceiling">“开卷考试”分分辨率的上限</div>
-          <div class="kpi-value">+2.4–4.4<small data-zh="个百分点（标准差就达 3.4）" data-en="pp ceiling (single-run SD is 3.4 pp)">个百分点（标准差就达 3.4）</small></div>
+          <div class="kpi-value">+2.4–4.4<small data-zh="个百分点 · 和单次跑分的随机波动差不多大" data-en="pp · roughly the size of single-run noise">个百分点 · 和单次跑分的随机波动差不多大</small></div>
           <p class="kpi-desc" data-zh="哪怕提前知道哪几页是答案页、甚至删掉所有干扰页，调分辨率能挖的空间也就这么大"
              data-en="Even knowing the gold pages upfront or deleting all distractors leaves only a few points of headroom">
             哪怕提前知道哪几页是答案页、甚至删掉所有干扰页，调分辨率能挖的空间也就这么大
@@ -120,21 +120,21 @@
       <h2 data-zh="2. 反转：+17.5 个百分点的涨点，换个对照组只剩 +1.7" data-en="2. The Reversal: +17.5 pp Shrinks to +1.7 pp Against a Fair Baseline">2. 反转：+17.5 个百分点的涨点，换个对照组只剩 +1.7</h2>
 
       <div class="lang-zh">
-        <p>很多自适应分辨率方案之所以能跑出惊艳的涨点，靠的是一个很容易被忽略的对照组陷阱：先固定塞进去 16 页，再把总预算均匀摊给这 16 页。</p>
-        <p>在总预算固定为 3,072 token 时，16 页平分下来每页只剩 192 token，文字直接糊成马赛克，准确率暴跌到 <strong>36.7%</strong>。这时候只要用自适应算法把前几页拉清晰，成绩立刻跳到 <strong>54.2%</strong>，账面上足足涨了 <strong>17.5 个百分点</strong>。</p>
-        <p>可只要换一个再朴素不过的对照组：<strong>同样 3,072 token，少看几页，但每页看清楚</strong>，只看排最前的 4 页、每页给足 768 token。结果静态基线直接拿到 <strong>52.5%</strong>，那 17.5 个百分点的巨大优势瞬间缩水成 <strong>1.7 个百分点</strong>。</p>
+        <p>这类实验很容易掉进一个对照组陷阱：先固定塞进去 16 页，再把总预算均匀摊给这 16 页。</p>
+        <p>在总预算固定为 3,072 个缩放单位（按 28×28 像素网格计，约 240 万总像素）时，16 页平分下来每页只剩约 15 万像素，文字直接糊成马赛克，准确率暴跌到 <strong>36.7%</strong>。这时候只要用自适应算法把前几页拉清晰，成绩立刻跳到 <strong>54.2%</strong>，账面上足足涨了 <strong>17.5 个百分点</strong>。</p>
+        <p>可只要换一个再朴素不过的对照组：<strong>同样总预算，少看几页，但每页看清楚</strong>，只看排最前的 4 页、每页给足约 60 万像素（<code>Static-768</code>）。结果静态基线直接拿到 <strong>52.5%</strong>，那 17.5 个百分点的巨大优势瞬间缩水成 <strong>1.7 个百分点</strong>。</p>
       </div>
       <div class="lang-en">
-        <p>Many adaptive-resolution gains come from a subtle baseline trap: fix a large page count like 16 pages, then spread a small total budget evenly across all 16.</p>
-        <p>At a fixed 3,072-token budget, spreading evenly leaves 192 tokens per page. Text turns unreadable and accuracy collapses to <strong>36.7%</strong>. Adaptive allocation restores top pages and jumps to <strong>54.2%</strong>, an eye-catching <strong>+17.5 percentage points</strong>.</p>
-        <p>Now test the simplest alternative at the exact same 3,072-token budget: <strong>read fewer pages, but read each page clearly</strong> (top 4 pages at 768 tokens each). That trivial static cap immediately hits <strong>52.5%</strong>, shrinking the +17.5-point leap down to just <strong>+1.7 points</strong>.</p>
+        <p>Evaluations like this easily fall into a baseline trap: fix a large page count like 16 pages, then spread a small total budget evenly across all 16.</p>
+        <p>At a fixed total budget of 3,072 units on a 28×28 pixel grid (~2.4M pixels total), spreading evenly leaves ~150K pixels per page. Text turns unreadable and accuracy collapses to <strong>36.7%</strong>. Adaptive allocation restores top pages and jumps to <strong>54.2%</strong>, an eye-catching <strong>+17.5 percentage points</strong>.</p>
+        <p>Now test the simplest alternative at the exact same pixel budget: <strong>read fewer pages, but read each page clearly</strong> (top 4 pages at ~600K pixels each, <code>Static-768</code>). That trivial static cap immediately hits <strong>52.5%</strong>, shrinking the +17.5-point leap down to just <strong>+1.7 points</strong>.</p>
       </div>
 
       <!-- Simplified Figure 1: Mobile-friendly 3-point Reversal Chart -->
       <div class="chart-card">
-        <div class="chart-title" data-zh="图 1：同样 3,072 token 总预算，换个对照组后的真实差距" data-en="Figure 1: Same 3,072-Token Budget, Completely Different Story">图 1：同样 3,072 token 总预算，换个对照组后的真实差距</div>
+        <div class="chart-title" data-zh="图 1：同样总像素预算（3,072×28²），换个对照组后的真实差距" data-en="Figure 1: Same Total Pixel Budget (3,072×28²), Completely Different Story">图 1：同样总像素预算（3,072×28²），换个对照组后的真实差距</div>
         <div class="chart-sub" data-zh="蓝线：少看几页但每页看清楚（静态均匀缩放）；右侧三点：固定 16 页均匀压缩 vs 自适应 vs 开卷考试" data-en="Blue curve: reading fewer pages clearly (static uniform caps); Right: fixed-16 uniform vs. adaptive vs. open-book ceiling">蓝线：少看几页但每页看清楚（静态均匀缩放）；右侧三点：固定 16 页均匀压缩 vs 自适应 vs 开卷考试</div>
-        <svg class="chart-svg" viewBox="0 0 760 290" role="img" aria-label="Same 3072-token budget comparison showing +17.5 pp illusion collapsing to +1.7 pp">
+        <svg class="chart-svg" viewBox="0 0 760 290" role="img" aria-label="Same pixel budget comparison showing +17.5 pp illusion collapsing to +1.7 pp">
           <!-- Grid -->
           <line x1="72" y1="215" x2="715" y2="215" stroke="#e2e8f0" stroke-width="1"/>
           <line x1="72" y1="172" x2="715" y2="172" stroke="#e2e8f0" stroke-width="1"/>
@@ -144,16 +144,16 @@
           <line x1="72" y1="26"  x2="72"  y2="236" stroke="#cbd5e1" stroke-width="1.2"/>
           <line x1="72" y1="236" x2="715" y2="236" stroke="#cbd5e1" stroke-width="1.2"/>
 
-          <text x="64" y="219" font-size="11.5" fill="#64748b" text-anchor="end">35%</text>
-          <text x="64" y="176" font-size="11.5" fill="#64748b" text-anchor="end">40%</text>
-          <text x="64" y="134" font-size="11.5" fill="#64748b" text-anchor="end">45%</text>
-          <text x="64" y="92"  font-size="11.5" fill="#64748b" text-anchor="end">50%</text>
-          <text x="64" y="49"  font-size="11.5" fill="#64748b" text-anchor="end">55%</text>
+          <text x="64" y="219" font-size="12" fill="#64748b" text-anchor="end">35%</text>
+          <text x="64" y="176" font-size="12" fill="#64748b" text-anchor="end">40%</text>
+          <text x="64" y="134" font-size="12" fill="#64748b" text-anchor="end">45%</text>
+          <text x="64" y="92"  font-size="12" fill="#64748b" text-anchor="end">50%</text>
+          <text x="64" y="49"  font-size="12" fill="#64748b" text-anchor="end">55%</text>
 
-          <!-- Dashed peak line at 52.5% (y=66.5) -->
+          <!-- Dashed peak line at 52.5% (y=66) -->
           <line x1="72" y1="66" x2="715" y2="66" stroke="#2563eb" stroke-width="1.4" stroke-dasharray="6 4" opacity="0.65"/>
 
-          <!-- Static curve: K=2(51.7->73), K=3(52.5->66), K=4(52.5->66), K=6(50.4->84), K=8(48.8->98), K=12(41.3->162), K=16(36.7->201) -->
+          <!-- Static curve -->
           <polyline fill="none" stroke="#2563eb" stroke-width="2.8"
                     points="120,73 205,66 295,66 395,84 490,98 585,162 675,201"/>
           <circle cx="120" cy="73"  r="4" fill="#93c5fd"/>
@@ -165,44 +165,44 @@
           <circle cx="675" cy="201" r="6.5" fill="#dc2626" stroke="#ffffff" stroke-width="1.8"/>
 
           <!-- Key Label 1: Static K=4 (52.5%) -->
-          <rect x="194" y="28" width="202" height="24" rx="6" fill="#eff6ff" stroke="#bfdbfe"/>
-          <text x="295" y="44" font-size="12" font-weight="700" fill="#1d4ed8" text-anchor="middle">Static 4 页 × 768 tok：52.5%</text>
+          <rect x="190" y="28" width="210" height="24" rx="6" fill="#eff6ff" stroke="#bfdbfe"/>
+          <text x="295" y="44" font-size="12.5" font-weight="700" fill="#1d4ed8" text-anchor="middle">Static 4 页（60万px）：52.5%</text>
 
           <!-- Key Label 2: Static K=16 (36.7%) -->
-          <text x="668" y="222" font-size="12" font-weight="700" fill="#b91c1c" text-anchor="end">16 页均匀压缩：36.7%</text>
+          <text x="668" y="222" font-size="12.5" font-weight="700" fill="#b91c1c" text-anchor="end">16 页均匀压缩：36.7%</text>
 
-          <!-- Vertical illusion arrow -->
+          <!-- Vertical illusion arrow + cleanly placed callout in upper-right clear zone -->
           <line x1="675" y1="193" x2="675" y2="62" stroke="#d97706" stroke-width="2" stroke-dasharray="4 3"/>
-          <text x="664" y="132" font-size="12.5" font-weight="700" fill="#b45309" text-anchor="end">虚高 +17.5 分</text>
-          <text x="664" y="149" font-size="11.5" fill="#475569" text-anchor="end">对比 4 页静态只剩 +1.7 分</text>
+          <text x="664" y="106" font-size="13" font-weight="700" fill="#b45309" text-anchor="end">虚高 +17.5 分</text>
+          <text x="664" y="124" font-size="12" fill="#475569" text-anchor="end">对比 4 页只剩 +1.7 分</text>
 
           <!-- Key Label 3: Adaptive & Oracle -->
           <rect x="669" y="46" width="12" height="12" rx="2.5" fill="#7c3aed"/>
-          <text x="658" y="56" font-size="12" font-weight="700" fill="#6d28d9" text-anchor="end">自适应 16 页：54.2%</text>
+          <text x="658" y="56" font-size="12.5" font-weight="700" fill="#6d28d9" text-anchor="end">自适应 16 页：54.2%</text>
 
           <polygon points="675,31 682,43 668,43" fill="#0d9488"/>
-          <text x="658" y="39" font-size="12" font-weight="700" fill="#0f766e" text-anchor="end">开卷考试（Oracle）：55.0%</text>
+          <text x="658" y="39" font-size="12.5" font-weight="700" fill="#0f766e" text-anchor="end">开卷考试（Oracle）：55.0%</text>
 
           <!-- X axis labels -->
-          <text x="120" y="256" font-size="11.5" fill="#64748b" text-anchor="middle">2 页</text>
-          <text x="205" y="256" font-size="11.5" fill="#64748b" text-anchor="middle">3 页</text>
-          <text x="295" y="256" font-size="12"   font-weight="700" fill="#1d4ed8" text-anchor="middle">4 页</text>
-          <text x="295" y="272" font-size="10.5" fill="#1d4ed8" text-anchor="middle">768 tok/页</text>
-          <text x="395" y="256" font-size="11.5" fill="#64748b" text-anchor="middle">6 页</text>
-          <text x="490" y="256" font-size="11.5" fill="#64748b" text-anchor="middle">8 页</text>
-          <text x="585" y="256" font-size="11.5" fill="#64748b" text-anchor="middle">12 页</text>
-          <text x="675" y="256" font-size="12"   font-weight="700" fill="#b91c1c" text-anchor="middle">16 页</text>
-          <text x="675" y="272" font-size="10.5" fill="#b91c1c" text-anchor="middle">192 tok/页</text>
+          <text x="120" y="256" font-size="12" fill="#64748b" text-anchor="middle">2 页</text>
+          <text x="205" y="256" font-size="12" fill="#64748b" text-anchor="middle">3 页</text>
+          <text x="295" y="256" font-size="12.5" font-weight="700" fill="#1d4ed8" text-anchor="middle">4 页</text>
+          <text x="295" y="273" font-size="11" fill="#1d4ed8" text-anchor="middle">60万px/页</text>
+          <text x="395" y="256" font-size="12" fill="#64748b" text-anchor="middle">6 页</text>
+          <text x="490" y="256" font-size="12" fill="#64748b" text-anchor="middle">8 页</text>
+          <text x="585" y="256" font-size="12" fill="#64748b" text-anchor="middle">12 页</text>
+          <text x="675" y="256" font-size="12.5" font-weight="700" fill="#b91c1c" text-anchor="middle">16 页</text>
+          <text x="675" y="273" font-size="11" fill="#b91c1c" text-anchor="middle">15万px/页</text>
         </svg>
       </div>
 
       <div class="lang-zh">
         <p>而且，只看单次跑分特别容易把运气当成创新。我们把同一套自适应配置在 <code>ViDoRe v3</code> 上连续跑了三次，准确率分别是 <strong>80.0%、73.1%、76.3%</strong>，单次波动标准差就高达 <strong>3.4 个百分点</strong>。</p>
-        <p>把预算砍半到 1,536 token、或者换成多轮搜索并做 3 次重复实验，结果一模一样：自适应和统一静态缩放几乎重合。即便在我们最严格的 480 题隔离测试集上，自适应也只高出约 <strong>2.8 个百分点</strong>，正好落在后面“开卷考试”测出来的极窄天花板里。</p>
+        <p>把预算砍半、或者换成多轮搜索并做 3 次重复实验，结论一致：差距都落在波动范围内。即便在我们最严格的 480 题隔离测试集上，自适应也只高出约 <strong>2.8 个百分点</strong>，正好落在后面“开卷考试”测出来的极窄天花板里。</p>
       </div>
       <div class="lang-en">
         <p>Single runs also make luck look like progress. Running the exact same adaptive config three times on <code>ViDoRe v3</code> gave <strong>80.0%, 73.1%, and 76.3%</strong>, a run-to-run SD of <strong>3.4 percentage points</strong>.</p>
-        <p>Cutting the budget in half to 1,536 tokens, or moving to multi-turn search with 3-run repeats, tells the same story: adaptive allocation sits right on top of simple static caps. Even on our cleanest 480-query disjoint holdout, it gains about <strong>+2.8 percentage points</strong>, sitting squarely inside the tight open-book ceiling below.</p>
+        <p>Cutting the budget in half, or moving to multi-turn search with 3-run repeats, leads to the same conclusion: the differences stay inside run-to-run noise. Even on our cleanest 480-query disjoint holdout, it gains about <strong>+2.8 percentage points</strong>, sitting squarely inside the tight open-book ceiling below.</p>
       </div>
     </section>
 
@@ -214,16 +214,16 @@
       <div class="lang-zh">
         <p>把其他三类常见路线拉到同一套生产环境里测完，每一条都有致命短板：</p>
         <ul>
-          <li><strong>先低清再 Zoom（如 <code>VRAG-RL</code> 范式）：</strong>为了不让历史缓存失效，低清预览图不能删，放大后的高清图只能往后追加，同一页在显存里占两份。高并发下显存很快爆满并触发反复重算，吞吐比 <code>Static-576</code> 慢了 <strong>5.5 倍</strong>，而它账面上的单次精度差异仍落在预算差距与单次波动范围内。</li>
-          <li><strong>页面局部裁剪（如 <code>RegionRAG</code> 范式）：</strong>检索热力图盯的是问题里的关键词，不是真正放数字的单元格和表头单位。一剪就把表格结构切碎，<code>RegionRAG</code> 在 5 万页混合库上准确率直接跌到 <strong>49.6%</strong>；哪怕同时送一张低清全页再拼一张高清裁剪图，准确率照样掉 6.7 到 8.3 个百分点，累计输入还反涨了 18% 到 27%。</li>
+          <li><strong>先低清再 Zoom（如 <code>VRAG-RL</code> 范式）：</strong>为了不让历史缓存失效，低清预览图不能删，放大后的高清图只能往后追加，同一页在显存里占两份。在 32 路并发下显存很快爆满并触发反复重算，吞吐比 <code>Static-576</code> 慢了 <strong>5.5 倍</strong>；单次跑分上 Zoom 精度略高，但它多吃了约三分之一的输入，差距也在波动范围内。</li>
+          <li><strong>页面局部裁剪（如 <code>RegionRAG</code> 范式）：</strong>检索热力图盯的是问题里的关键词，不是真正放数字的单元格和表头单位。一剪就把表格结构切碎，<code>RegionRAG</code> 在 5 万页混合库上准确率直接跌到 <strong>49.6%</strong>（统一缩放是 78.3%）；哪怕同时送一张低清全页再拼一张高清裁剪图，准确率照样掉 6.7 到 8.3 个百分点，累计输入还反涨了 18% 到 27%。</li>
           <li><strong>事后压缩历史或拆多 Agent（如 <code>ViDoRAG</code> 范式）：</strong>只要改动之前轮次的图片、或者切换不同角色的提示词，推理引擎的历史缓存就会立刻失效，每轮都得从头重算。事后压缩历史页让缓存命中率从 <strong>68.9% 跌到 37.2%</strong>，并发吞吐只剩 83%，API 费用贵出 11% 到 17%，精度整体也没有优势；多 Agent 角色切换更是把 API 账单直接翻倍。</li>
         </ul>
       </div>
       <div class="lang-en">
         <p>Putting the other three popular paradigms onto the exact same production harness exposes a clear flaw in each:</p>
         <ul>
-          <li><strong>Coarse-to-fine zoom-in:</strong> Keeping cache intact forces both the blurry preview and the zoomed crop to sit in GPU memory. Under concurrency, KV memory fills and thrashes, making zoom-in <strong>5.5× slower</strong> than <code>Static-576</code> while its single-run accuracy edge stays within budget and single-run variance.</li>
-          <li><strong>Intra-page region cropping:</strong> Heatmaps highlight query keywords rather than answer cells, headers, or units. Cropping shatters tables, dragging <code>RegionRAG</code> down to <strong>49.6%</strong> on our 50K-page corpus; pairing a coarse overview with a high-res crop still drops accuracy by 6.7–8.3 points while inflating prompt tokens by 18%–27%.</li>
+          <li><strong>Coarse-to-fine zoom-in:</strong> Keeping cache intact forces both the blurry preview and the zoomed crop to sit in GPU memory. At 32-way concurrency, KV memory fills and thrashes, making zoom-in <strong>5.5× slower</strong> than <code>Static-576</code>; zoom scores slightly higher on single runs, but consumes roughly a third more input tokens and stays within noise.</li>
+          <li><strong>Intra-page region cropping:</strong> Heatmaps highlight query keywords rather than answer cells, headers, or units. Cropping shatters tables, dragging <code>RegionRAG</code> down to <strong>49.6%</strong> (vs. 78.3% for fixed resizing) on our 50K-page corpus; pairing a coarse overview with a high-res crop still drops accuracy by 6.7–8.3 points while inflating prompt tokens by 18%–27%.</li>
           <li><strong>History compaction &amp; multi-agent switching:</strong> Editing past images or switching agent prompts breaks KV caching, forcing the engine to recompute from scratch every turn. Compacting history drops cache hit rate from <strong>68.9% to 37.2%</strong>, leaves throughput at 83%, costs 11%–17% more on APIs, and offers no overall accuracy advantage; multi-agent switching doubles API bills outright.</li>
         </ul>
       </div>
@@ -232,7 +232,7 @@
       <div class="chart-card">
         <div class="chart-title" data-zh="图 2：vLLM 并发压测下的吞吐与历史缓存命中率（Qwen3-VL-32B，gpu-memory-utilization = 0.78）" data-en="Figure 2: Live vLLM Throughput &amp; Prefix Cache Hit Rate (Qwen3-VL-32B, gpu-memory-utilization = 0.78)">图 2：vLLM 并发压测下的吞吐与历史缓存命中率（Qwen3-VL-32B，gpu-memory-utilization = 0.78）</div>
         <div class="chart-sub" data-zh="并发从 1 升到 32：原图在 C=8 崩盘，Zoom-in 在 C=32 崩盘，事后压缩历史全程缓存腰斩，只有静态缩放一路线性扩展" data-en="From C=1 to C=32: Full-Res collapses by C=8, Zoom-in collapses at C=32, history compaction halves cache hits, while Static-576 scales cleanly">并发从 1 升到 32：原图在 C=8 崩盘，Zoom-in 在 C=32 崩盘，事后压缩历史全程缓存腰斩，只有静态缩放一路线性扩展</div>
-        <svg class="chart-svg" viewBox="0 0 760 280" role="img" aria-label="2-panel concurrency throughput and cache hit rate curves from C=1 to C=32">
+        <svg class="chart-svg" viewBox="0 0 770 292" role="img" aria-label="2-panel concurrency throughput and cache hit rate curves from C=1 to C=32">
           <!-- Legend -->
           <g font-size="11.5" font-weight="600">
             <line x1="56"  y1="15" x2="76"  y2="15" stroke="#2563eb" stroke-width="2.8"/><text x="82"  y="19" fill="#1e40af">Static-576</text>
@@ -242,66 +242,66 @@
             <line x1="564" y1="15" x2="584" y2="15" stroke="#dc2626" stroke-width="2.6"/><text x="590" y="19" fill="#b91c1c">原图输入</text>
           </g>
 
-          <!-- Panel A: QPS (x: 56..346, y: 44..228; 0..0.40 -> 460px/QPS; x ticks: 72,137,202,267,332) -->
-          <text x="202" y="39" font-size="12.5" font-weight="700" fill="#0f172a" text-anchor="middle">并发吞吐 QPS（越高越好）</text>
-          <line x1="56" y1="44" x2="56" y2="228" stroke="#cbd5e1" stroke-width="1.2"/>
-          <line x1="56" y1="228" x2="346" y2="228" stroke="#cbd5e1" stroke-width="1.2"/>
-          <line x1="56" y1="182" x2="346" y2="182" stroke="#e2e8f0" stroke-width="1"/>
-          <line x1="56" y1="136" x2="346" y2="136" stroke="#e2e8f0" stroke-width="1"/>
-          <line x1="56" y1="90"  x2="346" y2="90"  stroke="#e2e8f0" stroke-width="1"/>
-          <text x="49" y="232" font-size="11" fill="#64748b" text-anchor="end">0.0</text>
-          <text x="49" y="186" font-size="11" fill="#64748b" text-anchor="end">0.1</text>
-          <text x="49" y="140" font-size="11" fill="#64748b" text-anchor="end">0.2</text>
-          <text x="49" y="94"  font-size="11" fill="#64748b" text-anchor="end">0.3</text>
-          <text x="49" y="50"  font-size="11" fill="#64748b" text-anchor="end">0.4</text>
+          <!-- Panel A: QPS (x: 56..332, y: 54..238; 0..0.40 -> 460px/QPS; x ticks: 70,132,194,256,318) -->
+          <text x="194" y="45" font-size="12.5" font-weight="700" fill="#0f172a" text-anchor="middle">并发吞吐 QPS（越高越好）</text>
+          <line x1="56" y1="54" x2="56" y2="238" stroke="#cbd5e1" stroke-width="1.2"/>
+          <line x1="56" y1="238" x2="332" y2="238" stroke="#cbd5e1" stroke-width="1.2"/>
+          <line x1="56" y1="192" x2="332" y2="192" stroke="#e2e8f0" stroke-width="1"/>
+          <line x1="56" y1="146" x2="332" y2="146" stroke="#e2e8f0" stroke-width="1"/>
+          <line x1="56" y1="100" x2="332" y2="100" stroke="#e2e8f0" stroke-width="1"/>
+          <text x="49" y="242" font-size="11" fill="#64748b" text-anchor="end">0.0</text>
+          <text x="49" y="196" font-size="11" fill="#64748b" text-anchor="end">0.1</text>
+          <text x="49" y="150" font-size="11" fill="#64748b" text-anchor="end">0.2</text>
+          <text x="49" y="104" font-size="11" fill="#64748b" text-anchor="end">0.3</text>
+          <text x="49" y="60"  font-size="11" fill="#64748b" text-anchor="end">0.4</text>
 
-          <polyline fill="none" stroke="#2563eb" stroke-width="3" points="72,196 137,142 202,108 267,81 332,63"/>
-          <polyline fill="none" stroke="#0d9488" stroke-width="2.4" points="72,198 137,152 202,121 267,104 332,105"/>
-          <polyline fill="none" stroke="#64748b" stroke-width="2.2" stroke-dasharray="3 2" points="72,201 137,150 202,126 267,117 332,91"/>
-          <polyline fill="none" stroke="#d97706" stroke-width="2.6" points="72,200 137,171 202,164 267,157 332,198"/>
-          <polyline fill="none" stroke="#dc2626" stroke-width="2.6" points="72,214 137,209 202,215 267,218 332,220"/>
+          <polyline fill="none" stroke="#2563eb" stroke-width="3" points="70,206 132,152 194,118 256,91 318,73"/>
+          <polyline fill="none" stroke="#0d9488" stroke-width="2.4" points="70,208 132,162 194,131 256,114 318,115"/>
+          <polyline fill="none" stroke="#64748b" stroke-width="2.2" stroke-dasharray="3 2" points="70,211 132,160 194,136 256,127 318,101"/>
+          <polyline fill="none" stroke="#d97706" stroke-width="2.6" points="70,210 132,181 194,174 256,167 318,208"/>
+          <polyline fill="none" stroke="#dc2626" stroke-width="2.6" points="70,224 132,219 194,225 256,228 318,230"/>
 
-          <circle cx="332" cy="63"  r="4.5" fill="#2563eb"/><text x="324" y="56"  font-size="11.5" font-weight="700" fill="#1e40af" text-anchor="end">0.358</text>
-          <circle cx="332" cy="198" r="4.5" fill="#d97706"/><text x="324" y="191" font-size="11.5" font-weight="700" fill="#b45309" text-anchor="end">0.065</text>
-          <circle cx="332" cy="220" r="4.5" fill="#dc2626"/><text x="324" y="214" font-size="11"   font-weight="700" fill="#b91c1c" text-anchor="end">0.017</text>
+          <circle cx="318" cy="73"  r="4.5" fill="#2563eb"/><text x="326" y="77"  font-size="11.5" font-weight="700" fill="#1e40af" text-anchor="start">0.358</text>
+          <circle cx="318" cy="208" r="4.5" fill="#d97706"/><text x="326" y="212" font-size="11.5" font-weight="700" fill="#b45309" text-anchor="start">0.065</text>
+          <circle cx="318" cy="230" r="4.5" fill="#dc2626"/><text x="326" y="234" font-size="11"   font-weight="700" fill="#b91c1c" text-anchor="start">0.017</text>
 
-          <text x="72"  y="246" font-size="11" fill="#64748b" text-anchor="middle">1</text>
-          <text x="137" y="246" font-size="11" fill="#64748b" text-anchor="middle">4</text>
-          <text x="202" y="246" font-size="11" fill="#64748b" text-anchor="middle">8</text>
-          <text x="267" y="246" font-size="11" fill="#64748b" text-anchor="middle">16</text>
-          <text x="332" y="246" font-size="11" fill="#64748b" text-anchor="middle">32</text>
-          <text x="202" y="266" font-size="11.5" fill="#475569" text-anchor="middle">并发数 C</text>
+          <text x="70"  y="256" font-size="11" fill="#64748b" text-anchor="middle">1</text>
+          <text x="132" y="256" font-size="11" fill="#64748b" text-anchor="middle">4</text>
+          <text x="194" y="256" font-size="11" fill="#64748b" text-anchor="middle">8</text>
+          <text x="256" y="256" font-size="11" fill="#64748b" text-anchor="middle">16</text>
+          <text x="318" y="256" font-size="11" fill="#64748b" text-anchor="middle">32</text>
+          <text x="194" y="276" font-size="11.5" fill="#475569" text-anchor="middle">并发数 C</text>
 
-          <!-- Panel B: Prefix Hit Rate (x: 428..718, y: 44..228; 0..80% -> 2.3px/%; x ticks: 444,509,574,639,704) -->
-          <text x="574" y="39" font-size="12.5" font-weight="700" fill="#0f172a" text-anchor="middle">历史缓存命中率（越高越好）</text>
-          <line x1="428" y1="44" x2="428" y2="228" stroke="#cbd5e1" stroke-width="1.2"/>
-          <line x1="428" y1="228" x2="718" y2="228" stroke="#cbd5e1" stroke-width="1.2"/>
-          <line x1="428" y1="182" x2="718" y2="182" stroke="#e2e8f0" stroke-width="1"/>
-          <line x1="428" y1="136" x2="718" y2="136" stroke="#e2e8f0" stroke-width="1"/>
-          <line x1="428" y1="90"  x2="718" y2="90"  stroke="#e2e8f0" stroke-width="1"/>
-          <text x="421" y="232" font-size="11" fill="#64748b" text-anchor="end">0%</text>
-          <text x="421" y="186" font-size="11" fill="#64748b" text-anchor="end">20%</text>
-          <text x="421" y="140" font-size="11" fill="#64748b" text-anchor="end">40%</text>
-          <text x="421" y="94"  font-size="11" fill="#64748b" text-anchor="end">60%</text>
-          <text x="421" y="50"  font-size="11" fill="#64748b" text-anchor="end">80%</text>
+          <!-- Panel B: Prefix Hit Rate (x: 444..720, y: 54..238; 0..80% -> 2.3px/%; x ticks: 458,520,582,644,706) -->
+          <text x="582" y="45" font-size="12.5" font-weight="700" fill="#0f172a" text-anchor="middle">历史缓存命中率（越高越好）</text>
+          <line x1="444" y1="54" x2="444" y2="238" stroke="#cbd5e1" stroke-width="1.2"/>
+          <line x1="444" y1="238" x2="720" y2="238" stroke="#cbd5e1" stroke-width="1.2"/>
+          <line x1="444" y1="192" x2="720" y2="192" stroke="#e2e8f0" stroke-width="1"/>
+          <line x1="444" y1="146" x2="720" y2="146" stroke="#e2e8f0" stroke-width="1"/>
+          <line x1="444" y1="100" x2="720" y2="100" stroke="#e2e8f0" stroke-width="1"/>
+          <text x="437" y="242" font-size="11" fill="#64748b" text-anchor="end">0%</text>
+          <text x="437" y="196" font-size="11" fill="#64748b" text-anchor="end">20%</text>
+          <text x="437" y="150" font-size="11" fill="#64748b" text-anchor="end">40%</text>
+          <text x="437" y="104" font-size="11" fill="#64748b" text-anchor="end">60%</text>
+          <text x="437" y="60"  font-size="11" fill="#64748b" text-anchor="end">80%</text>
 
-          <polyline fill="none" stroke="#2563eb" stroke-width="3" points="444,71 509,70 574,70 639,70 704,70"/>
-          <polyline fill="none" stroke="#0d9488" stroke-width="2.4" points="444,71 509,72 574,73 639,72 704,93"/>
-          <polyline fill="none" stroke="#64748b" stroke-width="2.2" stroke-dasharray="3 2" points="444,142 509,142 574,142 639,142 704,142"/>
-          <polyline fill="none" stroke="#d97706" stroke-width="2.6" points="444,58 509,63 574,62 639,76 704,186"/>
-          <polyline fill="none" stroke="#dc2626" stroke-width="2.6" points="444,79 509,78 574,145 639,216 704,220"/>
+          <polyline fill="none" stroke="#2563eb" stroke-width="3" points="458,81 520,80 582,80 644,80 706,80"/>
+          <polyline fill="none" stroke="#0d9488" stroke-width="2.4" points="458,81 520,82 582,83 644,82 706,103"/>
+          <polyline fill="none" stroke="#64748b" stroke-width="2.2" stroke-dasharray="3 2" points="458,152 520,152 582,152 644,152 706,152"/>
+          <polyline fill="none" stroke="#d97706" stroke-width="2.6" points="458,68 520,73 582,72 644,86 706,196"/>
+          <polyline fill="none" stroke="#dc2626" stroke-width="2.6" points="458,89 520,88 582,155 644,226 706,230"/>
 
-          <circle cx="704" cy="70"  r="4.5" fill="#2563eb"/><text x="696" y="63"  font-size="11.5" font-weight="700" fill="#1e40af" text-anchor="end">68.9%</text>
-          <circle cx="704" cy="142" r="4"   fill="#64748b"/><text x="696" y="135" font-size="11"   font-weight="600" fill="#475569" text-anchor="end">37.2%</text>
-          <circle cx="704" cy="186" r="4.5" fill="#d97706"/><text x="696" y="180" font-size="11.5" font-weight="700" fill="#b45309" text-anchor="end">18.2%</text>
-          <circle cx="704" cy="220" r="4.5" fill="#dc2626"/><text x="696" y="214" font-size="11"   font-weight="700" fill="#b91c1c" text-anchor="end">3.3%</text>
+          <circle cx="706" cy="80"  r="4.5" fill="#2563eb"/><text x="714" y="84"  font-size="11.5" font-weight="700" fill="#1e40af" text-anchor="start">68.9%</text>
+          <circle cx="706" cy="152" r="4"   fill="#64748b"/><text x="714" y="156" font-size="11"   font-weight="600" fill="#475569" text-anchor="start">37.2%</text>
+          <circle cx="706" cy="196" r="4.5" fill="#d97706"/><text x="714" y="200" font-size="11.5" font-weight="700" fill="#b45309" text-anchor="start">18.2%</text>
+          <circle cx="706" cy="230" r="4.5" fill="#dc2626"/><text x="714" y="234" font-size="11"   font-weight="700" fill="#b91c1c" text-anchor="start">3.3%</text>
 
-          <text x="444" y="246" font-size="11" fill="#64748b" text-anchor="middle">1</text>
-          <text x="509" y="246" font-size="11" fill="#64748b" text-anchor="middle">4</text>
-          <text x="574" y="246" font-size="11" fill="#64748b" text-anchor="middle">8</text>
-          <text x="639" y="246" font-size="11" fill="#64748b" text-anchor="middle">16</text>
-          <text x="704" y="246" font-size="11" fill="#64748b" text-anchor="middle">32</text>
-          <text x="574" y="266" font-size="11.5" fill="#475569" text-anchor="middle">并发数 C</text>
+          <text x="458" y="256" font-size="11" fill="#64748b" text-anchor="middle">1</text>
+          <text x="520" y="256" font-size="11" fill="#64748b" text-anchor="middle">4</text>
+          <text x="582" y="256" font-size="11" fill="#64748b" text-anchor="middle">8</text>
+          <text x="644" y="256" font-size="11" fill="#64748b" text-anchor="middle">16</text>
+          <text x="706" y="256" font-size="11" fill="#64748b" text-anchor="middle">32</text>
+          <text x="582" y="276" font-size="11.5" fill="#475569" text-anchor="middle">并发数 C</text>
         </svg>
       </div>
     </section>
@@ -313,17 +313,15 @@
 
       <div class="lang-zh">
         <p>为什么我们自己的 <code>LookOnce</code> 也没能拉开差距？不是算法没调好，而是物理天花板本来就很低。</p>
-        <p>现代动态分辨率模型读标准 PDF 的饱和点远比大家想得低。只要前 4 页里包含答案，<code>Qwen3-VL-32B</code> 在每页 512 token 时准确率就达到 <strong>84.0%</strong>，拉到 768 token 也只是 <strong>86.7%</strong>。再往上加像素几乎不涨分，往下压太糊又直接看不清。</p>
+        <p>现代动态分辨率模型读标准 PDF 的饱和点远比大家想得低。只要前 4 页里包含答案，<code>Qwen3-VL-32B</code> 在每页约 40 万像素（<code>512×28²</code>）时准确率就达到 <strong>84.0%</strong>，拉到约 60 万像素（<code>768×28²</code>）也只是 <strong>86.7%</strong>。再往上加像素几乎不涨分，往下压太糊又直接看不清。</p>
         <p>于是我们做了一个“开卷考试”测试：在已召回的 16 页里，提前告诉系统哪几页是标准答案页，把高分辨率全给它们，甚至把其余干扰页统统删光。结果相对最简单的静态截断，点估计上限也只有 <strong>2.4 到 4.4 个百分点</strong>。</p>
-        <p>在带思考链的 MoE 模型上（<code>Qwen4</code>、<code>Qwen3.6</code>），分辨率压得太狠甚至会适得其反：把上限压到 448 token 后，图像变糊反而诱发模型多搜几轮、多吐出 120 到 195 个思考 token，把省下的视觉成本抵消掉一截；自适应方案在 <code>Qwen4</code> 上直接输给 <code>Static-576</code>，在 <code>Qwen3.6</code> 上虽最高拿到 66.3%，但也仍在单次波动范围内。</p>
-        <p>放弃调分辨率之后，我们还顺手试了 3 个看起来很聪明的无训练点子：用多向量热力图熵猜页面清晰度（区分证据页和瞎猜差不多）、跨页次模重排补多页召回（召回率反而暴跌近 10 个百分点）、把检索从按页改成按整份文档取最高分（长财报反而把排序拉低 4.4 个百分点）。结果全都没用，完整数据都放在文末附录里。</p>
+        <p>在带思考链的模型上，压得太糊反而会让模型多想、多搜，省下的又花回去了（详见附录 F）。放弃调分辨率之后，我们还顺手试了 3 个看起来很聪明的无训练多向量点子，包括猜页面清晰度、跨页次模重排和按文档取最高分，结果全都没用（详见附录 G）。</p>
       </div>
       <div class="lang-en">
         <p>Why didn't our own <code>LookOnce</code> pull ahead? Not because of tuning, but because the physical ceiling itself is tiny.</p>
-        <p>Modern dynamic-resolution VLMs saturate readability surprisingly early. When the top 4 pages contain the evidence, <code>Qwen3-VL-32B</code> already scores <strong>84.0%</strong> at 512 tokens per page and <strong>86.7%</strong> at 768. Pushing higher yields almost nothing; pushing lower breaks text.</p>
+        <p>Modern dynamic-resolution VLMs saturate readability surprisingly early. When the top 4 pages contain the evidence, <code>Qwen3-VL-32B</code> already scores <strong>84.0%</strong> at ~400K pixels per page (<code>512×28²</code>) and <strong>86.7%</strong> at ~600K pixels (<code>768×28²</code>). Pushing higher yields almost nothing; pushing lower breaks text.</p>
         <p>We ran an open-book ceiling check: cheat with ground-truth labels inside the recalled top 16 pages to allocate resolution perfectly, or delete every distractor page completely. Even then, the point-estimate gain over simple static truncation is only <strong>2.4 to 4.4 percentage points</strong>.</p>
-        <p>On thinking-enabled MoE models (<code>Qwen4</code>, <code>Qwen3.6</code>), squeezing pages down to 448 tokens even backfires: blurrier pages trigger extra search turns and 120–195 additional thinking tokens, offsetting visual savings. Adaptive allocation loses to <code>Static-576</code> on <code>Qwen4</code>, and its top score on <code>Qwen3.6</code> (66.3%) stays inside single-run noise.</p>
-        <p>Before moving on, we also tested three clever training-free multi-vector shortcuts: predicting page density from patch entropy (random chance), submodular cross-page reranking (dropped recall by nearly 10 points), and document-level max scoring (long reports dragged ranking down 4.4 points). All three failed; full tables are in the Appendix.</p>
+        <p>On thinking models, squeezing pages too hard makes the model think and search longer, spending back what it saved (Appendix F). We also tried three clever training-free multi-vector shortcuts, covering density prediction, cross-page submodular reranking, and document-level max scoring, and none worked (Appendix G).</p>
       </div>
     </section>
 
@@ -333,38 +331,36 @@
       <h2 data-zh="5. 所以怎么做：统一缩放 + 只追加历史" data-en="5. The Practical Recipe: Fixed Cap + Append-Only History">5. 所以怎么做：统一缩放 + 只追加历史</h2>
 
       <div class="lang-zh">
-        <p>折腾完一圈，我们自己在系统里留下的做法极其简单：去掉 Zoom、局部裁剪、历史压缩和自适应公式。每页进模型前统一按固定 token 上限缩放一次，同时在 Agent 循环里严格保证历史图片只追加、不修改旧轮次。</p>
-        <p>档位按业务负载二选一：<strong>并发吃紧选 <code>576</code></strong>（高并发吞吐最高、零抢占，比 768 快 34%）；<strong>更看重单题准确率选 <code>768</code></strong>（在大规模隔离验证集上高出 2.7 个百分点）。</p>
+        <p>折腾完一圈，我们自己在系统里留下的做法极其简单：去掉 Zoom、局部裁剪、历史压缩和自适应公式。每页进模型前统一缩到约 <strong>45 万到 60 万像素</strong>，同时在 Agent 循环里严格保证历史图片只追加、不修改旧轮次。</p>
+        <p>档位按业务负载二选一：<strong>并发吃紧选约 45 万像素</strong>（即实验中的 <code>Static-576</code>，<code>576×28²</code>，在 Qwen3-VL 上约 441 个真实 token，32 路并发下吞吐最高、零抢占，比 60 万像素档快 34%）；<strong>更看重单题准确率选约 60 万像素</strong>（即 <code>Static-768</code>，<code>768×28²</code>，在 Qwen3-VL 上约 588 个真实 token，480 题隔离集上高出 2.7 个百分点）。</p>
       </div>
       <div class="lang-en">
-        <p>What we actually kept in our own stack is dead simple: drop zoom-in, cropping, history compaction, and adaptive formulas. Resize every page once to a fixed cap before entering the VLM, and keep image history strictly append-only across turns.</p>
-        <p>Pick between two caps based on your bottleneck: <strong><code>576</code> for high concurrency</strong> (highest QPS, zero preemptions, +34% faster than 768) or <strong><code>768</code> for per-query accuracy</strong> (+2.7 points on our 480-query holdout).</p>
+        <p>What we actually kept in our own stack is dead simple: drop zoom-in, cropping, history compaction, and adaptive formulas. Resize every page once to roughly <strong>450K–600K pixels</strong> before entering the VLM, and keep image history strictly append-only across turns.</p>
+        <p>Pick between two tested caps based on your bottleneck: <strong>~450K pixels for high concurrency</strong> (<code>Static-576</code>, <code>576×28²</code>, ~441 real tokens on Qwen3-VL; highest QPS, zero preemptions, +34% faster than 600K) or <strong>~600K pixels for per-query accuracy</strong> (<code>Static-768</code>, <code>768×28²</code>, ~588 real tokens on Qwen3-VL; +2.7 points on our 480-query holdout).</p>
       </div>
 
       <div class="code-card">
         <div class="code-card-head">
-          <span data-zh="Static-576 / Static-768 缩放与 vLLM 配置（注意不同模型 patch 尺寸不同）" data-en="Static-576 / Static-768 resize &amp; vLLM setup (note model-specific patch sizes)">Static-576 / Static-768 缩放与 vLLM 配置（注意不同模型 patch 尺寸不同）</span>
+          <span data-zh="实测像素上限配置与缩放代码（与本文实验口径完全一致）" data-en="Exact pixel-cap config &amp; resize helper matching our experiments">实测像素上限配置与缩放代码（与本文实验口径完全一致）</span>
           <span>Python</span>
         </div>
-        <pre><code># 1. vLLM 原生限制（不同模型 1 个视觉 token 对应的像素网格不同）：
-#    Qwen3-VL：patch=16, merge=2 -> 32x32 px/token
-#    Qwen2.5-VL：patch=14, merge=2 -> 28x28 px/token
-unit = 32  # Qwen3-VL 用 32；Qwen2.5-VL 用 28
-target_tokens = 768  # 高并发吞吐选 576，高精度选 768
+        <pre><code># 1. 本文实测的两档像素上限（与模型 patch 尺寸解耦）：
+#    高并发吞吐档（Static-576）：576 * 28 * 28 = 451,584 px（约 45 万像素；Qwen3-VL 上约 441 token）
+#    高单题精度档（Static-768）：768 * 28 * 28 = 602,112 px（约 60 万像素；Qwen3-VL 上约 588 token）
+MAX_PIXELS = 768 * 28 * 28  # 或 576 * 28 * 28
 
 # vLLM 启动或调用时通过 mm_processor_kwargs 传入：
-mm_processor_kwargs = {"max_pixels": target_tokens * unit * unit}
+mm_processor_kwargs = {"max_pixels": MAX_PIXELS}
 
-# 2. 客户端预先等比缩放（使用 math.floor 保证严格不超过预算；
-#    商业 API 各家视觉计费换算不同，实际可将 A4 页缩至约 45–60 万像素）：
+# 2. 客户端预先等比缩放（使用 math.floor 保证严格不超过像素上限）：
 import math
 from PIL import Image
 
-def resize_to_token_cap(img: Image.Image, target_tokens: int = 768, unit: int = 32) -&gt; Image.Image:
+def resize_to_pixel_cap(img: Image.Image, max_pixels: int = MAX_PIXELS, align: int = 28) -&gt; Image.Image:
     w, h = img.size
-    scale = min(1.0, math.sqrt((target_tokens * unit * unit) / max(w * h, 1)))
-    nw = max(unit, math.floor(w * scale / unit) * unit)
-    nh = max(unit, math.floor(h * scale / unit) * unit)
+    scale = min(1.0, math.sqrt(max_pixels / max(w * h, 1)))
+    nw = max(align, math.floor(w * scale / align) * align)
+    nh = max(align, math.floor(h * scale / align) * align)
     return img.resize((nw, nh), Image.Resampling.BICUBIC) if (nw, nh) != (w, h) else img
 
 # 3. Agent 框架侧配合（不止一行，但最关键）：
@@ -379,7 +375,7 @@ def resize_to_token_cap(img: Image.Image, target_tokens: int = 768, unit: int = 
 
       <div class="lang-zh">
         <p>既然调像素只有 2 到 4 个百分点的空间，那标准视觉 RAG 剩下约 40% 的错题究竟错在哪？我们抽查了“文档找对了、证据页却漏了”的真实错例，画面非常扎心。</p>
-        <p>一条问花旗 2024 年报里 Banking 和 Wealth 业绩对比的题目，排第 1 的是第 6 页的概况介绍：<em>“Citigroup is managed pursuant to five operating segments: Services, Markets, Banking, Wealth...”</em>。关键词全中，一个数字都没有。而真正放明细表的第 225 页，被排到了 <strong>第 267 名</strong>。</p>
+        <p>一条问花旗 2024 年报里 Banking 和 Wealth 业绩对比的题目，排第 1 的是第 6 页的概况介绍：<em>“Citigroup is managed pursuant to five operating segments: Services, Markets, Banking, Wealth...”</em>。关键词全中，一个数字都没有。而真正放明细表的第 225 页，被排到了<strong>第 267 名</strong>。</p>
         <p>这不是个例。在找对文档却排错榜首的题目里，金融领域有 <strong>21.1%</strong>、能源领域高达 <strong>39.3%</strong> 的榜首错页都是目录页或开篇概述页。</p>
         <p>人读 490 页财报，看到目录写着某章在第 225 页，会直接翻过去；而大多数视觉 RAG Agent 只给模型一个扁平的 <code>search(query)</code>，既不能读目录树，也不能按页号跳转。真正值得投入的，是像 <code>PageIndex</code>、<code>VISOR</code> 那样的<strong>文档结构导航</strong>，以及多向量检索在 500 万到 5,000 万页规模下的底层索引存储（光 5 万页就已经吃掉 9.25 GB 显存）。这些才是 10 倍级的问题。</p>
       </div>
