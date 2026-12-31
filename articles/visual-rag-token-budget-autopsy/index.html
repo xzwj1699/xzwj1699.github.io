@@ -27,12 +27,12 @@
         <a href="../">Articles</a>
       </div>
       <nav class="nav-links" aria-label="Section Navigation">
-        <a href="#story" data-zh="1. 起因" data-en="1. Hook">1. 起因</a>
-        <a href="#reversal" data-zh="2. 反转" data-en="2. Reversal">2. 反转</a>
-        <a href="#tradeoff" data-zh="3. 拆官方代码" data-en="3. Official Code">3. 拆官方代码</a>
-        <a href="#ceiling" data-zh="4. 天花板" data-en="4. Ceiling">4. 天花板</a>
-        <a href="#recipe" data-zh="5. 怎么配" data-en="5. Setup">5. 怎么配</a>
-        <a href="#bottleneck" data-zh="6. 真瓶颈" data-en="6. Real Wall">6. 真瓶颈</a>
+        <a href="#story" data-zh="起因" data-en="Origin">起因</a>
+        <a href="#reversal" data-zh="对照组" data-en="Baselines">对照组</a>
+        <a href="#tradeoff" data-zh="官方代码" data-en="Official Code">官方代码</a>
+        <a href="#ceiling" data-zh="上限" data-en="Ceiling">上限</a>
+        <a href="#recipe" data-zh="怎么配" data-en="Setup">怎么配</a>
+        <a href="#bottleneck" data-zh="剩下的错" data-en="Remaining Errors">剩下的错</a>
         <a href="#appendix" data-zh="附录数据" data-en="Appendix">附录数据</a>
       </nav>
       <div class="nav-actions">
@@ -58,34 +58,34 @@
         视觉 RAG 别再卷 Token 分配了：+17.5 个百分点的提升，换个对照组只剩 +1.7
       </h1>
       <p class="hero-sub"
-         data-zh="在 5 万页文档、6 个主流模型上跑了上万条真实轨迹，并实测了三篇顶会方法（VRAG-RL、RegionRAG、DocPrune）的官方代码后，我们亲手毙掉了自己折腾了好几周的自适应分辨率方案。在吞吐、成本与精度的权衡上，每页统一缩到约 45 万到 60 万像素，加上只追加不修改的对话历史，性价比最高。"
-         data-en="After running 10,000+ real trajectories across 50,885 PDF pages and 6 VLMs, plus dissecting the official codebases of three top-venue papers (VRAG-RL, RegionRAG, DocPrune), we killed our own adaptive-resolution prototype. On the throughput-cost-accuracy tradeoff, resizing every page once to ~450K-600K pixels with strictly append-only history offers the best return.">
-        在 5 万页文档、6 个主流模型上跑了上万条真实轨迹，并实测了三篇顶会方法（VRAG-RL、RegionRAG、DocPrune）的官方代码后，我们亲手毙掉了自己折腾了好几周的自适应分辨率方案。在吞吐、成本与精度的权衡上，每页统一缩到约 45 万到 60 万像素，加上只追加不修改的对话历史，性价比最高。
+         data-zh="我们花了几周做一个自适应分辨率方案，最后自己把它停了。每页统一缩到 50 万像素左右，历史只追加不改，这个最笨的办法在我们所有测试里都没被明显超过，三篇顶会方法的官方代码也不例外。"
+         data-en="We spent a few weeks building an adaptive resolution scheme and then shut it down ourselves. Resizing every page to around 500K pixels and keeping history append-only was not clearly beaten in any of our tests, including the official codebases of three top-venue papers.">
+        我们花了几周做一个自适应分辨率方案，最后自己把它停了。每页统一缩到 50 万像素左右，历史只追加不改，这个最笨的办法在我们所有测试里都没被明显超过，三篇顶会方法的官方代码也不例外。
       </p>
 
       <div class="kpi-grid">
         <div class="kpi-card">
-          <div class="kpi-label" data-zh="换个合理对照组后的缩水" data-en="After Adding a Fair Baseline">换个合理对照组后的缩水</div>
+          <div class="kpi-label" data-zh="换个对照组之后" data-en="After changing the baseline">换个对照组之后</div>
           <div class="kpi-value">+17.5 → +1.7<small data-zh="个百分点" data-en="percentage points">个百分点</small></div>
-          <p class="kpi-desc" data-zh="同样总预算，只要把对照组换成“少看几页、每页看清楚”，自适应的大幅涨点几乎清零"
-             data-en="At the exact same budget, simply reading fewer pages clearly erases almost the entire adaptive gain">
-            同样总预算，只要把对照组换成“少看几页、每页看清楚”，自适应的大幅涨点几乎清零
+          <p class="kpi-desc" data-zh="总预算不变，对照组从“16 页平均分”换成“少看几页、每页看清楚”"
+             data-en="Same total budget, switching the baseline from 16 evenly shrunk pages to fewer pages kept readable">
+            总预算不变，对照组从“16 页平均分”换成“少看几页、每页看清楚”
           </p>
         </div>
         <div class="kpi-card teal">
-          <div class="kpi-label" data-zh="32B 高并发吞吐优势" data-en="32B High-Concurrency Throughput">32B 高并发吞吐优势</div>
-          <div class="kpi-value">21.1×<small data-zh="相对原图，比 Zoom-in 快 5.5 倍（32B 显存吃紧时）" data-en="vs. Full-Res, 5.5× vs. Zoom-in (32B KV-bound)">相对原图，比 Zoom-in 快 5.5 倍（32B 显存吃紧时）</small></div>
-          <p class="kpi-desc" data-zh="高并发下保住历史缓存不被打穿，不重复存图、不抢占显存"
-             data-en="Keeps KV prefix caching intact under tight memory with zero duplicate images or preemptions">
-            高并发下保住历史缓存不被打穿，不重复存图、不抢占显存
+          <div class="kpi-label" data-zh="VRAG-RL 关掉裁剪" data-en="VRAG-RL without cropping">VRAG-RL 关掉裁剪</div>
+          <div class="kpi-value">60.2% = 60.2%<small data-zh="540 题总分持平" data-en="Same 540-query score">540 题总分持平</small></div>
+          <p class="kpi-desc" data-zh="同一个 RL 模型，不裁剪，改喂 80 万像素的整页，总分不变"
+             data-en="Same RL weights, cropping disabled, fed full pages at 800K pixels instead: identical accuracy">
+            同一个 RL 模型，不裁剪，改喂 80 万像素的整页，总分不变
           </p>
         </div>
         <div class="kpi-card purple">
-          <div class="kpi-label" data-zh="分辨率分配的“开卷考试”上限" data-en="Open-Book Resolution Ceiling">分辨率分配的“开卷考试”上限</div>
-          <div class="kpi-value">+2.4–4.4<small data-zh="个百分点 · 和单次跑分的随机波动差不多大" data-en="pp · roughly the size of single-run noise">个百分点 · 和单次跑分的随机波动差不多大</small></div>
-          <p class="kpi-desc" data-zh="在已召回页面中，哪怕提前知道哪几页是答案页、甚至删掉所有干扰页，调分辨率能挖的空间也就这么大"
-             data-en="Among recalled pages, even knowing the gold pages upfront or deleting all distractors leaves only a few points of headroom">
-            在已召回页面中，哪怕提前知道哪几页是答案页、甚至删掉所有干扰页，调分辨率能挖的空间也就这么大
+          <div class="kpi-label" data-zh="提前知道答案页，最多能多拿" data-en="Max gain when knowing gold pages">提前知道答案页，最多能多拿</div>
+          <div class="kpi-value">+2.4–4.4<small data-zh="个百分点" data-en="percentage points">个百分点</small></div>
+          <p class="kpi-desc" data-zh="在已召回的页里按标准答案分配分辨率，甚至删掉其余页，也只多这么多"
+             data-en="Allocating resolution by ground truth among recalled pages, or dropping all other pages, adds at most this much">
+            在已召回的页里按标准答案分配分辨率，甚至删掉其余页，也只多这么多
           </p>
         </div>
       </div>
@@ -95,45 +95,45 @@
   <!-- Main Story (Layered: punchy prose + 2 clean figures; all 13 tables & stats live in collapsible Appendix) -->
   <main class="container article-body">
 
-    <!-- Section 1: Hook -->
+    <!-- Section 1: Origin -->
     <section id="story" class="article-section">
-      <div class="section-kicker">01 · The Detour</div>
-      <h2 data-zh="1. 我们花了几周做了一个看起来很聪明的方案，最后亲手把它毙了" data-en="1. We Spent Weeks Building a Clever Allocator, Then Killed It Ourselves">1. 我们花了几周做了一个看起来很聪明的方案，最后亲手把它毙了</h2>
+      <div class="section-kicker">01 · Origin</div>
+      <h2 data-zh="1. 起因：一个看起来很合理的方案" data-en="1. Origin: An Idea That Looked Reasonable">1. 起因：一个看起来很合理的方案</h2>
 
       <div class="lang-zh">
-        <p>做视觉文档 RAG 的人，几乎都遇到过同一个头疼事：把 PDF 页面直接当图片喂给多模态大模型，效果比传统 OCR 好得多，但一张高清页面动辄吃掉 1,500 到 2,000 个视觉 token，多搜几轮上下文和显存就爆了。</p>
-        <p>围绕这个问题，这两年冒出了一大堆精妙解法：先看低清再局部放大、只切相关区域、事后压缩历史页、按页面重要度动态分分辨率。光过去一年，沿这条线发出来的就有 NeurIPS 的 <code>VRAG-RL</code>、EMNLP 的 <code>Doc-REFRAG</code>、AAAI 的 <code>RegionRAG</code>、CVPR 的 <code>DocPrune</code>，以及好几篇最新的预印本。</p>
-        <p>我们自己也沿着这个思路折腾了好几周，做了一个叫 <code>LookOnce</code> 的自适应方案：反正多向量检索已经算好了每个词和每个图像块的匹配矩阵，直接拿它给重要页分高分辨率、无关页分低分辨率，进模型前一次定死，不破坏缓存。</p>
-        <p>想法听起来滴水不漏。直到我们老老实实补齐强对照组、多种子重复、高并发压测、“开卷考试”上界，又把 <code>VRAG-RL</code>、<code>RegionRAG</code>、<code>DocPrune</code> 三篇顶会官方代码拉到同一组 540 题上逐项拆解之后，才发现事情反转了：<strong>在吞吐、成本与精度的权衡上，按问题动态分配页内或跨页视觉预算的复杂方案，没有一个能明显甩开统一缩放，包括我们自己的。</strong></p>
+        <p>做视觉文档 RAG，很多人会把 PDF 页面当图片喂给多模态模型，效果比走 OCR 好。问题是一张高清页面要占 1,500 到 2,000 个视觉 token，多搜几轮，上下文和显存就不够用了。</p>
+        <p>这两年有不少论文在解决这个问题：先看缩略图再放大局部，只切相关区域，事后压缩历史页，按页面重要程度分配分辨率。NeurIPS 的 <code>VRAG-RL</code>、EMNLP 的 <code>Doc-REFRAG</code>、AAAI 的 <code>RegionRAG</code>、CVPR 的 <code>DocPrune</code> 都在这条线上。</p>
+        <p>我们也做了一个，叫 <code>LookOnce</code>。思路是：多向量检索本来就算好了每个查询词和每个图像块的匹配分数，可以拿来判断哪页重要，重要的页给高分辨率，其余的给低分辨率，在进模型之前一次分好，不影响缓存。</p>
+        <p>做了几周之后，我们补了几样一开始没做的实验：更强的对照组、多次重复、高并发压测、用标准答案算出的上限，又把三篇顶会方法的官方代码放到同一批 540 道题上测。结果是，按问题去分配视觉预算的方法，包括我们自己的，都没有明显好过统一缩放。</p>
       </div>
       <div class="lang-en">
-        <p>Anyone building visual document RAG hits the same wall: feeding PDF pages as images beats brittle OCR pipelines, but a single high-res page eats 1,500–2,000 visual tokens, blowing up context windows and GPU memory within a few turns.</p>
-        <p>Over the past year, a wave of clever fixes emerged, spanning coarse-to-fine zoom-in, region cropping, history compaction, and adaptive resolution allocation, including top-venue papers such as <code>VRAG-RL</code> (NeurIPS), <code>Doc-REFRAG</code> (EMNLP), <code>RegionRAG</code> (AAAI), and <code>DocPrune</code> (CVPR).</p>
-        <p>We spent weeks building our own version called <code>LookOnce</code>: reuse the multi-vector retriever's patch match matrix to give important pages high resolution and distractor pages low resolution once before entering the VLM, keeping KV prefix caching intact.</p>
-        <p>It sounded airtight. Then we added fair baselines, multi-seed repeats, live concurrency sweeps, open-book ceilings, and direct 540-query ablations of three top-venue official codebases (<code>VRAG-RL</code>, <code>RegionRAG</code>, and <code>DocPrune</code>). On the throughput-cost-accuracy tradeoff, none of the query-dependent visual token allocation schemes pulled clearly ahead of fixed resizing, ours included.</p>
+        <p>In visual document RAG, feeding PDF pages as images to a multimodal model usually works better than OCR. The catch is that one high-resolution page takes 1,500 to 2,000 visual tokens, so after a few search turns, context and GPU memory fill up.</p>
+        <p>Several recent papers tackle this problem with coarse-to-fine zoom, region cropping, history compression, or per-page resolution budgets. <code>VRAG-RL</code> (NeurIPS), <code>Doc-REFRAG</code> (EMNLP), <code>RegionRAG</code> (AAAI), and <code>DocPrune</code> (CVPR) all work in this space.</p>
+        <p>We built our own version called <code>LookOnce</code>. A multi-vector retriever already computes token-to-patch match scores. We used those scores to assign higher resolution to important pages and lower resolution to the rest before entering the model, so KV caching stayed intact.</p>
+        <p>After a few weeks, we ran the checks we had skipped early on: stronger baselines, repeated runs, high-concurrency serving tests, an upper bound using ground-truth labels, and the official codebases of three top-venue papers on the same 540 queries. None of the query-dependent budget methods, including ours, outperformed uniform resizing by a clear margin.</p>
       </div>
     </section>
 
-    <!-- Section 2: Reversal -->
+    <!-- Section 2: Baselines -->
     <section id="reversal" class="article-section">
-      <div class="section-kicker">02 · The Reversal</div>
-      <h2 data-zh="2. 反转：+17.5 个百分点的涨点，换个对照组只剩 +1.7" data-en="2. The Reversal: +17.5 pp Shrinks to +1.7 pp Against a Fair Baseline">2. 反转：+17.5 个百分点的涨点，换个对照组只剩 +1.7</h2>
+      <div class="section-kicker">02 · Baselines</div>
+      <h2 data-zh="2. 对照组换一下，+17.5 变成 +1.7" data-en="2. Change the Baseline, and +17.5 Becomes +1.7">2. 对照组换一下，+17.5 变成 +1.7</h2>
 
       <div class="lang-zh">
-        <p>这类实验很容易掉进一个对照组陷阱：先固定塞进去 16 页，再把总预算均匀摊给这 16 页。</p>
-        <p>在总预算固定为约 240 万总像素时，16 页平分下来每页只剩约 15 万像素，文字直接糊成马赛克，准确率暴跌到 <strong>36.7%</strong>。这时候只要用自适应算法把前几页拉清晰，成绩立刻跳到 <strong>54.2%</strong>，账面上足足涨了 <strong>17.5 个百分点</strong>。</p>
-        <p>可只要换一个再朴素不过的对照组：<strong>同样总像素预算，少看几页，但每页看清楚</strong>，只看排最前的 4 页、每页给足约 60 万像素（<code>Static-768</code>）。结果静态基线直接拿到 <strong>52.5%</strong>，那 17.5 个百分点的巨大优势瞬间缩水成 <strong>1.7 个百分点</strong>。</p>
+        <p>很多自适应分辨率的实验是这样设计对照组的：固定取 16 页，把总预算平均分给这 16 页。</p>
+        <p>我们按这个设置测了一次。总预算约 240 万像素，16 页平分，每页只有 15 万像素左右，字基本看不清，准确率 <strong>36.7%</strong>。自适应方法把排在前面的几页分得清楚一些，准确率到了 <strong>54.2%</strong>，高出 <strong>17.5 个点</strong>。</p>
+        <p>换个对照组：总像素不变，只看前 4 页，每页 60 万像素。这样能拿到 <strong>52.5%</strong>。和它比，自适应只多 <strong>1.7 个点</strong>。</p>
       </div>
       <div class="lang-en">
-        <p>Evaluations like this easily fall into a baseline trap: fix a large page count like 16 pages, then spread a small total budget evenly across all 16.</p>
-        <p>At a fixed total budget of ~2.4M pixels, spreading evenly across 16 pages leaves ~150K pixels per page. Text turns unreadable and accuracy collapses to <strong>36.7%</strong>. Adaptive allocation restores top pages and jumps to <strong>54.2%</strong>, an eye-catching <strong>+17.5 percentage points</strong>.</p>
-        <p>Now test the simplest alternative at the exact same pixel budget: <strong>read fewer pages, but read each page clearly</strong>, feeding only the top 4 pages at ~600K pixels each (<code>Static-768</code>). That trivial static cap immediately hits <strong>52.5%</strong>, shrinking the +17.5-point leap down to just <strong>+1.7 points</strong>.</p>
+        <p>Many adaptive-resolution evaluations set up the baseline like this: fix 16 retrieved pages and split the total pixel budget evenly across all 16.</p>
+        <p>We ran that setup. With a total budget of about 2.4M pixels split across 16 pages, each page gets roughly 150K pixels. Text becomes hard to read, and accuracy is <strong>36.7%</strong>. Adaptive allocation gives more pixels to top-ranked pages and reaches <strong>54.2%</strong>, up by <strong>17.5 points</strong>.</p>
+        <p>Now change the baseline under the same total pixel budget: take only the top 4 pages at 600K pixels each. That scores <strong>52.5%</strong>. Compared with this baseline, adaptive allocation adds only <strong>1.7 points</strong>.</p>
       </div>
 
       <!-- Simplified Figure 1: Mobile-friendly 3-point Reversal Chart -->
       <div class="chart-card">
-        <div class="chart-title" data-zh="图 1：同样总像素预算（3,072×28²），换个对照组后的真实差距" data-en="Figure 1: Same Total Pixel Budget (3,072×28²), Completely Different Story">图 1：同样总像素预算（3,072×28²），换个对照组后的真实差距</div>
-        <div class="chart-sub" data-zh="蓝线：少看几页但每页看清楚（静态均匀缩放）；右侧三点：固定 16 页均匀压缩 vs 自适应 vs 开卷考试" data-en="Blue curve: reading fewer pages clearly (static uniform caps); Right: fixed-16 uniform vs. adaptive vs. open-book ceiling">蓝线：少看几页但每页看清楚（静态均匀缩放）；右侧三点：固定 16 页均匀压缩 vs 自适应 vs 开卷考试</div>
+        <div class="chart-title" data-zh="图 1：总像素预算相同（约 240 万像素）时，换个对照组后的差距" data-en="Figure 1: Same Total Pixel Budget (~2.4M Pixels) Under Two Different Baselines">图 1：总像素预算相同（约 240 万像素）时，换个对照组后的差距</div>
+        <div class="chart-sub" data-zh="蓝线：少看几页、每页看清楚；右侧三点：16 页平均分配、自适应、按标准答案分配" data-en="Blue line: fewer pages kept readable; Right three points: 16 pages split evenly, adaptive allocation, ground-truth allocation">蓝线：少看几页、每页看清楚；右侧三点：16 页平均分配、自适应、按标准答案分配</div>
         <svg class="chart-svg" viewBox="0 0 760 290" role="img" aria-label="Same pixel budget comparison showing +17.5 pp illusion collapsing to +1.7 pp">
           <!-- Grid -->
           <line x1="72" y1="215" x2="715" y2="215" stroke="#e2e8f0" stroke-width="1"/>
@@ -197,41 +197,53 @@
       </div>
 
       <div class="lang-zh">
-        <p>而且，只看单次跑分特别容易把运气当成创新。我们把同一套自适应配置在 <code>ViDoRe v3</code> 上连续跑了三次，准确率分别是 <strong>80.0%、73.1%、76.3%</strong>，单次波动标准差就高达 <strong>3.4 个百分点</strong>。</p>
-        <p>把预算砍半、或者换成多轮搜索并做 3 次重复实验，结论一致：差距都落在波动范围内。即便在我们最严格的 480 题隔离测试集上，自适应也只高出约 <strong>2.8 个百分点</strong>，正好落在后面“开卷考试”测出来的极窄天花板里。</p>
+        <p>单次跑分的波动也比想象中大。同一套自适应配置在 <code>ViDoRe v3</code> 上跑三次，结果是 <strong>80.0%、73.1%、76.3%</strong>。我们换了预算、换成多轮搜索、每组重复三次，差距都在波动范围以内。在最严格的 480 题隔离测试集上，自适应高出约 <strong>2.8 个点</strong>，也没超出第 4 节算出的上限。</p>
       </div>
       <div class="lang-en">
-        <p>Single runs also make luck look like progress. Running the exact same adaptive config three times on <code>ViDoRe v3</code> gave <strong>80.0%, 73.1%, and 76.3%</strong>, a run-to-run SD of <strong>3.4 percentage points</strong>.</p>
-        <p>Cutting the budget in half, or moving to multi-turn search with 3-run repeats, leads to the same conclusion: the differences stay inside run-to-run noise. Even on our cleanest 480-query disjoint holdout, it gains about <strong>+2.8 percentage points</strong>, sitting squarely inside the tight open-book ceiling below.</p>
+        <p>Single-run variance is also wider than expected. Running the same adaptive setting three times on <code>ViDoRe v3</code> gave <strong>80.0%, 73.1%, and 76.3%</strong>. Across tighter budgets and multi-turn search with three repeats per setting, the gaps stayed within run-to-run noise. On our 480-query disjoint holdout, adaptive allocation was about <strong>2.8 points</strong> higher, still within the upper bound in Section 4.</p>
       </div>
     </section>
 
     <!-- Section 3: Official Code Dissection + Systems Tradeoffs -->
     <section id="tradeoff" class="article-section">
-      <div class="section-kicker">03 · Official Code Dissection &amp; Systems Cost</div>
-      <h2 data-zh="3. 拆三篇顶会官方代码：哪些机制真的有用，哪些没甩开统一缩放？" data-en="3. Dissecting Three Top-Venue Official Codebases: What Works and What Ties Static Caps">3. 拆三篇顶会官方代码：哪些机制真的有用，哪些没甩开统一缩放？</h2>
+      <div class="section-kicker">03 · Official Code</div>
+      <h2 data-zh="3. 三篇顶会方法的官方代码，我们拆开跑了一遍" data-en="3. Taking Apart Three Top-Venue Official Codebases">3. 三篇顶会方法的官方代码，我们拆开跑了一遍</h2>
 
       <div class="lang-zh">
-        <p>最初我们只在统一框架下复现了几类代表范式。为了排除“复现不够地道”的质疑，我们直接拉来了三篇顶会方法的官方代码与官方权重，在完全相同的 <strong>540 道跨库测试题</strong>（ViDoSeek 150 题 + SlideVQA 150 题 + Mixed-50K 240 题）上逐项拆解核心组件，并各自只和<strong>同一基座模型</strong>的静态缩放基线对比（完整明细与双裁判复核见附录 H）。</p>
-        <ul>
-          <li><strong><code>VRAG-RL</code>（NeurIPS 2025，官方权重 <code>Qwen2.5-VL-7B-VRAG</code>）：涨点主要来自“学会稳定地搜”，裁剪本身不提精度。</strong>相比未微调的 7B 基座（32.8%），RL 权重把 540 题准确率拉到 <strong>60.2%</strong>。但只要拿同一个 RL 权重、关掉局部裁剪直接喂整页：<code>Static-512</code> 就能保留约 <strong>85%</strong> 的总增益（55.9%，包含学会工具调用格式与稳定检索，SlideVQA 召回从 44.0% 跳到 87.3%）；换到 <code>Static-768</code> 是 <strong>58.3%</strong>（与官方差 −1.9 pp，<code>p=0.29</code>）；换到 <code>Static-1024</code> 干脆和官方 512+裁剪打成精确平手（<strong>60.2% vs 60.2%</strong>，<code>p=1.00</code>）。官方裁剪的真实优势是小幅效率收益：比 <code>Static-1024</code> 少用约 <strong>23%</strong> 的 prompt token（4,969 vs 6,479）。不过，把初始分辨率提到 768 后，RL 权重依然会在 81%–90% 的题上习惯性触发裁剪，只换来 +0.6 pp。更直接的是，只要首轮检索器够强，不经任何训练的单轮 Top-4 <code>Static-576</code> 在同一个 7B 基座上就能拿到 <strong>62.6%</strong>（比多轮 VRAG-RL 高 2.4 pp，<code>p=0.27</code>，只需一轮、输入 token 少一半以上）。</li>
-          <li><strong><code>RegionRAG</code>（AAAI 2026，官方检索器 <code>Aeryn666/RegionRet</code> + <code>Qwen2.5-VL-7B</code>）：早期非官方复现低估了它，但官方权重仍落在统一缩放的同一条曲线上。</strong>我们早期的非官方复现低估了 <code>RegionRAG</code>；换上作者训练好的 <code>RegionRet</code> 后表现大幅回升：在官方阈值 <code>t=0.20</code> 和 <code>t=0.15</code> 下，540 题准确率分别达到 <strong>60.4%</strong>（1,696 token）和 <strong>60.2%</strong>（1,951 token），对比同基座 <code>Static-576</code>（<strong>62.6%</strong>，2,338 token）差 −2.2 到 −2.4 pp（<code>p=0.12–0.19</code>，少用约 17%–27% token），和统一缩放落在同一条成本-精度曲线上。观察发现，作者训练的检索器在这两档默认阈值下实际保留了 <strong>60%–76%</strong> 的整页面积，更接近保留主体的去白边，而不是切极小局部（若强行只切 5% 紧凑区域，准确率会大跌；见附录 H）。至于官方的“裁剪 + 整页”8 图模式（64.4%，4,203 token），精度打平 <code>Static-768</code>（64.1%，2,910 token，<code>p=0.89</code>），既不如直接提高整页分辨率省 token，也低于 <code>Full-Res</code>（66.5%，3,939 token）。</li>
-          <li><strong><code>DocPrune</code>（CVPR 2026，官方补丁版 <code>transformers</code> + <code>ColPali-v1.2</code> + <code>Qwen2-VL-7B</code>）：与问题无关的通用剪枝 <code>BTP+CTP</code> 确实有效，且能和统一缩放叠加。</strong>实测中，仅开去背景（<code>BTP</code>）和解码注意力剪枝（<code>CTP</code>）在 540 题上拿到 <strong>60.6%</strong>，相对 <code>Full-Res</code>（61.1%）几乎无损（−0.6 pp，<code>p=0.75</code>），端到端延迟快 <strong>2.0 倍</strong>（2,969 ms vs 5,926 ms）。把 <code>BTP+CTP</code> 叠到 <code>Static-768</code> 上，延迟进一步压到 <strong>1,968 ms</strong>（相对原图快 <strong>3.0 倍</strong>），准确率 <strong>58.5%</strong>（比 <code>Static-768</code> 仅低 0.9 pp，<code>p=0.55</code>；比原图低 2.6 pp，<code>p=0.054</code>），构成一条实打实的速度-精度权衡选项，代价是需要维护魔改版 <code>transformers</code>、无法直接套用标准 vLLM 引擎。至于按问题相关性剪枝的 <code>QTP</code>，在我们的 540 题跨库设置下（套用官方 Table B 的 <code>N_PAGES=4</code> 参数 <code>τ_qst=0.4</code>，乃至放宽到 <code>0.3</code>）出现明显掉分（50.0% / 53.5%；即使剔除小图 padding 回退，在 348 道完全走原版路径的题上也掉 9.8 pp）。我们也注意到，官方 README 在长文档 <code>MMLongBench-Doc</code>（4 页）的示例命令中同样未开启 <code>QTP</code>，只启用了 <code>BTP+CTP</code>。由于我们尚未在原论文 <code>M3DocVQA</code> 原集上对齐核对，这部分现象正在进一步确认，不作普遍失效断定。</li>
-        </ul>
+        <p>之前的对比都是我们按论文思路自己复现的，难免有人觉得复现得不到位。所以我们找来了 <code>VRAG-RL</code>、<code>RegionRAG</code>、<code>DocPrune</code> 三篇的官方代码和权重，在同一批 <strong>540 道题</strong>上（ViDoSeek 150 题、SlideVQA 150 题、Mixed-50K 240 题）一个组件一个组件地拆。每组只和同一个基座模型的统一缩放比，详细数据和统计检验在附录 H。</p>
+
+        <h3><code>VRAG-RL</code>（NeurIPS 2025）</h3>
+        <p>RL 训练后，7B 模型的准确率从 32.8% 涨到 <strong>60.2%</strong>。我们把同一个模型的裁剪功能关掉，每页改喂 80 万像素的整页，总分还是 <strong>60.2%</strong>。只喂 40 万像素也有 <strong>55.9%</strong>，相当于保留了约 85% 的涨幅。所以涨点主要来自模型学会了怎么调用搜索（SlideVQA 上的召回从 44% 涨到 87%），裁剪起的作用是省下大约两成 token。</p>
+        <p>还有一个结果值得一提：只要检索器够强，不做任何训练、单轮给 4 页的同款 7B 模型，准确率是 <strong>62.6%</strong>，和 <code>VRAG-RL</code> 差不多，只需要一轮，token 用量不到一半。</p>
+
+        <h3><code>RegionRAG</code>（AAAI 2026）</h3>
+        <p>先认个错：我们早期自己复现的版本把它测低了。换上作者训练的检索器 <code>RegionRet</code> 之后，它在官方默认阈值下拿到 <strong>60.2% 到 60.4%</strong>，同一基座的统一缩放是 <strong>62.6%</strong>，差距不显著，它少用两到三成 token。两者基本在同一条成本-精度曲线上。</p>
+        <p>我们还注意到，这个检索器在默认阈值下会保留 <strong>60% 到 76%</strong> 的页面面积，实际做的事更像是裁掉页边空白。官方另一种模式把裁剪图和整页一起送进去，准确率 <strong>64.4%</strong>，和每页 60 万像素的统一缩放（<strong>64.1%</strong>）差不多，但 token 多用了四成。</p>
+
+        <h3><code>DocPrune</code>（CVPR 2026）</h3>
+        <p><code>DocPrune</code> 在模型内部剪 token，分三部分：去背景（<code>BTP</code>）、按注意力剪（<code>CTP</code>）、按和问题的相关度剪（<code>QTP</code>）。只开前两个时，准确率 <strong>60.6%</strong>，原图是 <strong>61.1%</strong>，几乎没掉，速度快了一倍。再叠上每页 60 万像素的统一缩放，速度是原图的 <strong>3 倍</strong>，准确率 <strong>58.5%</strong>，比只做缩放低 0.9 个点。这个组合值得用，代价是要用它改过的 <code>transformers</code>，没法直接上 vLLM。</p>
+        <p><code>QTP</code> 的情况不太一样。在我们这批题上，开 <code>QTP</code> 之后准确率降到 <strong>50% 到 53.5%</strong>，排除掉我们改过代码的那部分题目，仍然掉了约 10 个点。官方 README 里长文档的示例命令也没有开 <code>QTP</code>。我们还没在原论文的数据集上复现它的结果，这部分正在和作者确认，暂时只当作我们这个设置下的观察。</p>
       </div>
       <div class="lang-en">
-        <p>To eliminate doubts about unofficial reproductions, we ran the official codebases and released weights of three top-venue papers on the exact same <strong>540 queries</strong> (150 ViDoSeek + 150 SlideVQA + 240 Mixed-50K), comparing each strictly against fixed resizing on its <strong>own generator backbone</strong> (full breakdowns and second-judge checks in Appendix H).</p>
-        <ul>
-          <li><strong><code>VRAG-RL</code> (NeurIPS 2025, official <code>Qwen2.5-VL-7B-VRAG</code>): Gains come mainly from learning to search, not from cropping.</strong> RL lifts the base 7B model from 32.8% to <strong>60.2%</strong>. Yet disabling cropping on the exact same RL weights keeps ~<strong>85%</strong> of the total gain at <code>Static-512</code> (55.9%, including tool format and search stability; SlideVQA recall jumps from 44.0% to 87.3%). <code>Static-768</code> reaches <strong>58.3%</strong> (−1.9 pp, <code>p=0.29</code>), and <code>Static-1024</code> ties official 512+crop identically at <strong>60.2% vs 60.2%</strong> (<code>p=1.00</code>). Cropping does save ~<strong>23%</strong> prompt tokens vs. <code>Static-1024</code> (4,969 vs. 6,479), a modest efficiency edge. Even at a 768 initial cap, however, the RL model still crops reflexively on 81%–90% of queries for +0.6 pp. Meanwhile, an untrained single-turn Top-4 <code>Static-576</code> on the same base 7B already hits <strong>62.6%</strong> (+2.4 pp vs. VRAG-RL, <code>p=0.27</code>, in one turn with less than half the tokens) when first-turn retrieval is strong.</li>
-          <li><strong><code>RegionRAG</code> (AAAI 2026, official <code>Aeryn666/RegionRet</code> + <code>Qwen2.5-VL-7B</code>): Our earlier unofficial repro underestimated it, yet the official weights land on the same static frontier.</strong> Replacing generic retrieval with the authors' trained <code>RegionRet</code> lifts accuracy sharply: at official thresholds <code>t=0.20</code> and <code>t=0.15</code>, it scores <strong>60.4%</strong> (1,696 tok) and <strong>60.2%</strong> (1,951 tok), sitting on the exact same cost-accuracy curve as <code>Static-576</code> (<strong>62.6%</strong> at 2,338 tok; −2.2 to −2.4 pp, <code>p=0.12–0.19</code>, with 17%–27% fewer tokens). At those default thresholds, <code>RegionRet</code> keeps <strong>60%–76%</strong> of page area, acting more like margin trimming than tight sub-region cropping (tight 5%-area crops collapse; see Appendix H). The 8-image <code>bbox+image</code> mode (64.4%, 4,203 tok) matches <code>Static-768</code> (64.1%, 2,910 tok, <code>p=0.89</code>) while costing more and scoring below <code>Full-Res</code> (66.5%, 3,939 tok).</li>
-          <li><strong><code>DocPrune</code> (CVPR 2026, patched <code>transformers</code> + <code>ColPali-v1.2</code> + <code>Qwen2-VL-7B</code>): Query-agnostic <code>BTP+CTP</code> genuinely works and stacks with fixed resizing.</strong> Running background (<code>BTP</code>) and attention pruning (<code>CTP</code>) alone hits <strong>60.6%</strong> vs. <code>Full-Res</code> 61.1% (−0.6 pp, <code>p=0.75</code>) at <strong>2.0×</strong> speed (2,969 ms vs. 5,926 ms). Stacking <code>BTP+CTP</code> on <code>Static-768</code> cuts latency to <strong>1,968 ms</strong> (<strong>3.0×</strong> vs. Full-Res) at <strong>58.5%</strong> (−0.9 pp vs. <code>Static-768</code>, <code>p=0.55</code>; −2.6 pp vs. Full-Res, <code>p=0.054</code>), a genuine speed-accuracy tradeoff if a forked <code>transformers</code> stack without vLLM is acceptable. Enabling query-conditioned pruning (<code>QTP</code>) with Table B's <code>N_PAGES=4</code> setting (<code>τ_qst=0.4</code>, or gentler <code>0.3</code>) dropped accuracy sharply in our 540-query setup (50.0% / 53.5%, and still −9.8 pp on the 348 queries unaffected by small-image padding fallback). Notably, the official README's multi-page <code>MMLongBench-Doc</code> command also omits <code>--qa_tau_qst</code> and runs <code>BTP+CTP</code> only. Because we have not yet aligned a direct <code>M3DocVQA</code> check with the authors, we report this conservatively as an observation under our setup.</li>
-        </ul>
+        <p>Our earlier comparisons used our own implementations, which always leaves room to question fidelity. So we took the official code and checkpoints of <code>VRAG-RL</code>, <code>RegionRAG</code>, and <code>DocPrune</code> and tested them component by component on the same <strong>540 queries</strong> (150 ViDoSeek, 150 SlideVQA, 240 Mixed-50K). Each method is compared only against uniform resizing on the same base model. Full tables and statistical tests are in Appendix H.</p>
+
+        <h3><code>VRAG-RL</code> (NeurIPS 2025)</h3>
+        <p>After RL training, the 7B model rises from 32.8% to <strong>60.2%</strong>. When we disable cropping on the same model and feed full pages at 800K pixels instead, the score stays at <strong>60.2%</strong>. Feeding full pages at 400K pixels still reaches <strong>55.9%</strong>, keeping about 85% of the total gain. Most of the improvement comes from learning how to call search (SlideVQA recall rises from 44% to 87%), while cropping saves roughly 20% of prompt tokens.</p>
+        <p>With a strong retriever, an untrained single-turn run on the same 7B base model using top-4 uniform pages scores <strong>62.6%</strong>. That matches <code>VRAG-RL</code> in one turn with less than half the tokens.</p>
+
+        <h3><code>RegionRAG</code> (AAAI 2026)</h3>
+        <p>To correct an earlier mistake: our unofficial reproduction scored <code>RegionRAG</code> too low. Switching to the authors' trained retriever <code>RegionRet</code> brings accuracy to <strong>60.2%–60.4%</strong> at official default thresholds. Uniform resizing on the same backbone scores <strong>62.6%</strong>; the gap is within noise, and <code>RegionRet</code> uses 17%–27% fewer tokens. Both sit on roughly the same cost-accuracy curve.</p>
+        <p>At those default thresholds, <code>RegionRet</code> keeps <strong>60% to 76%</strong> of the page area, which behaves mostly like trimming margins. The official 8-image mode that pairs crops with full pages reaches <strong>64.4%</strong>, close to uniform resizing at 600K pixels (<strong>64.1%</strong>), while using about 40% more tokens.</p>
+
+        <h3><code>DocPrune</code> (CVPR 2026)</h3>
+        <p><code>DocPrune</code> prunes visual tokens inside the model in three stages: background removal (<code>BTP</code>), attention pruning (<code>CTP</code>), and query-relevance pruning (<code>QTP</code>). Running only the first two stages gives <strong>60.6%</strong> vs. <strong>61.1%</strong> for full resolution, at <strong>2×</strong> speed. Stacking <code>BTP+CTP</code> on top of 600K-pixel uniform resizing reaches <strong>3×</strong> speed at <strong>58.5%</strong>, 0.9 points below resizing alone. This combination works well, though it requires the authors' modified <code>transformers</code> build and cannot run on standard vLLM.</p>
+        <p><code>QTP</code> behaved differently on our 540 queries. Turning on <code>QTP</code> dropped accuracy to <strong>50.0%–53.5%</strong>, and the subset without our small-image padding fallback still fell by about 10 points. The official README's long-document example also leaves <code>QTP</code> off. We have not yet reproduced the paper's original dataset results and are checking this with the authors, so we treat this only as an observation under our setup.</p>
       </div>
 
       <!-- NEW Figure 2: 3-Panel Cost-vs-Accuracy Scatter Chart (Official Codebases, Same-Backbone Only) -->
       <div class="chart-card">
-        <div class="chart-title" data-zh="图 2：三篇顶会官方代码 540 题成本-精度散点图（各自仅与同基座静态缩放对比）" data-en="Figure 2: Cost vs. Accuracy Across Three Official Codebases (540 Queries, Same-Backbone Comparisons Only)">图 2：三篇顶会官方代码 540 题成本-精度散点图（各自仅与同基座静态缩放对比）</div>
-        <div class="chart-sub" data-zh="蓝线为各实验组同基座静态缩放曲线；左：VRAG-RL（Qwen2.5-VL-7B），中：RegionRet（Qwen2.5-VL-7B），右：DocPrune（Qwen2-VL-7B）" data-en="Blue curve: same-backbone Static caps; Left: VRAG-RL (Qwen2.5-VL-7B), Middle: RegionRet (Qwen2.5-VL-7B), Right: DocPrune (Qwen2-VL-7B)">蓝线为各实验组同基座静态缩放曲线；左：VRAG-RL（Qwen2.5-VL-7B），中：RegionRet（Qwen2.5-VL-7B），右：DocPrune（Qwen2-VL-7B）</div>
+        <div class="chart-title" data-zh="图 2：三篇官方代码的成本和精度（每组只和同一基座的统一缩放比）" data-en="Figure 2: Cost and Accuracy of Three Official Codebases (Each Compared on Its Own Backbone)">图 2：三篇官方代码的成本和精度（每组只和同一基座的统一缩放比）</div>
+        <div class="chart-sub" data-zh="左：VRAG-RL；中：RegionRAG；右：DocPrune。三组基座模型不同，不要跨图比较。" data-en="Left: VRAG-RL; Middle: RegionRAG; Right: DocPrune. Each panel uses a different backbone; do not compare across panels.">左：VRAG-RL；中：RegionRAG；右：DocPrune。三组基座模型不同，不要跨图比较。</div>
         <svg class="chart-svg" viewBox="0 0 820 302" role="img" aria-label="Three-panel cost vs accuracy scatter plot comparing VRAG-RL, RegionRAG RegionRet, and DocPrune against same-backbone static baselines">
           <!-- Shared Legend -->
           <g font-size="11" font-weight="600">
@@ -348,23 +360,25 @@
           <text x="601" y="215" font-size="9.5" font-weight="700" fill="#b45309" text-anchor="start">QTP=0.4 (50.0%)*</text>
 
           <!-- Footnote inside SVG bottom -->
-          <text x="410" y="293" font-size="9.8" fill="#64748b" text-anchor="middle">* 注：三组实验基座模型不同，请勿跨图直接比较；DocPrune QTP=0.4 为本 540 题跨库设置下的实测值，尚待在原集与作者核对。</text>
+          <text x="410" y="293" font-size="9.8" fill="#64748b" text-anchor="middle">* DocPrune 的 QTP 点是我们这批题上的结果，还没在原论文数据集上复现。</text>
         </svg>
       </div>
 
       <div class="lang-zh">
-        <p>除了单题成本与精度，多轮 Agent 在高并发部署里还有一笔显存账。在 <strong>32B 模型、显存吃紧</strong>（<code>gpu-memory-utilization = 0.78</code>）的 vLLM 压测下，先低清再放大（<code>Zoom-in</code>）为了不打断前缀缓存只能把预览图和高清图同时留在显存里，32 路并发时显存打满触发反复抢占，吞吐比 <code>Static-576</code> 慢了 <strong>5.5 倍</strong>；事后压缩历史页（<code>InPlace</code>）则让缓存命中率从 <strong>68.9% 跌到 37.2%</strong>，多 Agent 切换提示词（<code>ViDoRAG</code>）更是把 API 账单直接翻倍。需要说明的是，在更小的官方 7B <code>VRAG-RL</code> 上，32 路并发的峰值 KV 占用仅 6.5%、零抢占，并没有出现吞吐崩盘；高并发崩盘主要发生在显存吃紧的大模型场景。</p>
-        <p><strong>三篇顶会官方方法测完，没有一个在吞吐、成本与精度的权衡上明显甩开统一缩放；真正能叠加带来收益的，是和问题无关的通用剪枝。</strong></p>
+        <p>三篇看下来，没有一个在成本和精度上明显好过统一缩放。能叠加使用、带来额外收益的，是和问题无关的通用剪枝。</p>
+        <h3>另一笔账：大模型高并发时的显存</h3>
+        <p>如果是多轮 Agent 部署在大模型上，还要算显存。我们用 <code>Qwen3-VL-32B</code> 在 vLLM 上压测（显存占用上限 0.78）：先看缩略图再放大的方案，为了不打断缓存，缩略图和放大图都得留在显存里，32 路并发时显存占满、请求被反复抢占，吞吐不到统一缩放的五分之一；事后压缩历史页会让缓存命中率从 <strong>68.9%</strong> 掉到 <strong>37.2%</strong>；多个 Agent 来回切换提示词，API 费用翻了一倍。换成官方 7B 的 <code>VRAG-RL</code>，显存只用到 6.5%，没有出现这个问题，所以这笔账主要在大模型、显存紧张时才明显。</p>
       </div>
       <div class="lang-en">
-        <p>Beyond per-query cost, multi-turn agents also pay a serving bill under concurrency. On a <strong>32B model under tight KV memory</strong> (<code>gpu-memory-utilization = 0.78</code>), append-only <code>Zoom-in</code> keeps both the low-res preview and high-res crop in KV cache, hitting memory exhaustion and preemptions at C=32 (<strong>5.5× slower</strong> than <code>Static-576</code>). In-place history compaction drops cache hits from <strong>68.9% to 37.2%</strong>, and multi-agent prompt switching (<code>ViDoRAG</code>) doubles API cost. Notably, on the smaller official 7B <code>VRAG-RL</code> model, peak KV at C=32 stays at 6.5% with zero preemptions, so throughput collapse does not occur there; it is specifically a memory-constrained large-model effect.</p>
-        <p><strong>Across all three top-venue official codebases, none pulls clearly ahead of fixed resizing on the throughput-cost-accuracy tradeoff; the only mechanism that stacks cleanly is query-agnostic pruning.</strong></p>
+        <p>Across these three codebases, none clearly beats uniform resizing on cost and accuracy. The part that stacks for extra gain is query-agnostic pruning.</p>
+        <h3>Another cost: GPU memory at high concurrency</h3>
+        <p>Multi-turn agents on larger models also face a memory cost. We stress-tested <code>Qwen3-VL-32B</code> on vLLM (0.78 memory cap). Coarse-to-fine zoom must keep both the thumbnail and the zoomed crop in KV cache to preserve prefix reuse; at 32 concurrent requests, memory fills up, requests get preempted, and throughput drops below one-fifth of uniform resizing. Compressing past images in place lowers cache hit rate from <strong>68.9%</strong> to <strong>37.2%</strong>, and switching prompts across multiple agents doubles API spend. On the smaller official 7B <code>VRAG-RL</code>, peak KV usage was only 6.5% with no preemptions, so this memory pressure shows up mainly on larger models under tight VRAM.</p>
       </div>
 
       <!-- Figure 3 (formerly Figure 2): Clean 2-Panel Concurrency SVG -->
       <div class="chart-card">
-        <div class="chart-title" data-zh="图 3：32B 模型高并发压测下的吞吐与历史缓存命中率（Qwen3-VL-32B，gpu-memory-utilization = 0.78）" data-en="Figure 3: Live 32B vLLM Throughput &amp; Prefix Cache Hit Rate (Qwen3-VL-32B, gpu-memory-utilization = 0.78)">图 3：32B 模型高并发压测下的吞吐与历史缓存命中率（Qwen3-VL-32B，gpu-memory-utilization = 0.78）</div>
-        <div class="chart-sub" data-zh="并发从 1 升到 32：原图在 C=8 崩盘，Zoom-in 在 C=32 崩盘，事后压缩历史全程缓存腰斩，只有静态缩放一路线性扩展" data-en="From C=1 to C=32: Full-Res collapses by C=8, Zoom-in collapses at C=32, history compaction halves cache hits, while Static-576 scales cleanly">并发从 1 升到 32：原图在 C=8 崩盘，Zoom-in 在 C=32 崩盘，事后压缩历史全程缓存腰斩，只有静态缩放一路线性扩展</div>
+        <div class="chart-title" data-zh="图 3：Qwen3-VL-32B 高并发压测：吞吐和缓存命中率" data-en="Figure 3: Qwen3-VL-32B Concurrency Stress Test: Throughput and Cache Hit Rate">图 3：Qwen3-VL-32B 高并发压测：吞吐和缓存命中率</div>
+        <div class="chart-sub" data-zh="并发从 1 加到 32，原图在 8 路时吞吐开始下降，放大方案在 32 路时下降，事后压缩历史的缓存命中率一直只有一半左右，统一缩放基本线性增长" data-en="From C=1 to C=32: full resolution drops at C=8, zoom-in drops at C=32, in-place compaction stays near half cache hit rate, while uniform resizing scales nearly linearly">并发从 1 加到 32，原图在 8 路时吞吐开始下降，放大方案在 32 路时下降，事后压缩历史的缓存命中率一直只有一半左右，统一缩放基本线性增长</div>
         <svg class="chart-svg" viewBox="0 0 770 292" role="img" aria-label="2-panel concurrency throughput and cache hit rate curves from C=1 to C=32">
           <!-- Legend -->
           <g font-size="11.5" font-weight="600">
@@ -441,48 +455,46 @@
 
     <!-- Section 4: Ceiling -->
     <section id="ceiling" class="article-section">
-      <div class="section-kicker">04 · The Physical Ceiling</div>
-      <h2 data-zh="4. 连“开卷考试”都只多 2–4 个百分点，调分辨率本来就没多少油水" data-en="4. Even an Open-Book Test Adds Only 2–4 Points">4. 连“开卷考试”都只多 2–4 个百分点，调分辨率本来就没多少油水</h2>
+      <div class="section-kicker">04 · Ceiling</div>
+      <h2 data-zh="4. 分辨率能挖的空间本来就小" data-en="4. The Room for Resolution Allocation Is Small">4. 分辨率能挖的空间本来就小</h2>
 
       <div class="lang-zh">
-        <p>为什么我们自己的 <code>LookOnce</code> 也没能拉开差距？不是算法没调好，而是物理天花板本来就很低。</p>
-        <p>现代动态分辨率模型读标准 PDF 的饱和点远比大家想得低。只要前 4 页里包含答案，<code>Qwen3-VL-32B</code> 在每页约 40 万像素（<code>512×28²</code>）时准确率就达到 <strong>84.0%</strong>，拉到约 60 万像素（<code>768×28²</code>）也只是 <strong>86.7%</strong>。再往上加像素几乎不涨分，往下压太糊又直接看不清。</p>
-        <p>于是我们做了一个“开卷考试”测试：在已召回的 16 页里，提前告诉系统哪几页是标准答案页，把高分辨率全给它们，甚至把其余干扰页统统删光。结果相对最简单的静态截断，点估计上限也只有 <strong>2.4 到 4.4 个百分点</strong>。</p>
-        <p>在带思考链的模型上，压得太糊反而会让模型多想、多搜，省下的又花回去了（详见附录 F）。放弃调分辨率之后，我们还顺手试了 3 个看起来很聪明的无训练多向量点子，包括猜页面清晰度、跨页次模重排和按文档取最高分，结果全都没用（详见附录 G）。</p>
+        <p><code>LookOnce</code> 拉不开差距，是因为可挖的空间本来就小。<code>Qwen3-VL-32B</code> 读标准 PDF，只要答案在前 4 页里，每页 40 万像素时准确率是 <strong>84.0%</strong>，加到 60 万像素是 <strong>86.7%</strong>，再往上基本不涨，往下压字就开始看不清。</p>
+        <p>我们算了一个上限：在已经召回的 16 页里，按标准答案把高分辨率都给答案页，甚至把其余页全删掉。这样比统一缩放也只多 <strong>2.4 到 4.4 个点</strong>。</p>
+        <p>另外两点放在附录：在带思考链的模型上，图压得太糊，模型会多想、多搜，省下的 token 又花回去一部分（附录 F）；我们还试了三个用多向量信号做后处理的点子，都没有效果（附录 G）。</p>
       </div>
       <div class="lang-en">
-        <p>Why didn't our own <code>LookOnce</code> pull ahead? Not because of tuning, but because the physical ceiling itself is tiny.</p>
-        <p>Modern dynamic-resolution VLMs saturate readability surprisingly early. When the top 4 pages contain the evidence, <code>Qwen3-VL-32B</code> already scores <strong>84.0%</strong> at ~400K pixels per page (<code>512×28²</code>) and <strong>86.7%</strong> at ~600K pixels (<code>768×28²</code>). Pushing higher yields almost nothing; pushing lower breaks text.</p>
-        <p>We ran an open-book ceiling check: cheat with ground-truth labels inside the recalled top 16 pages to allocate resolution perfectly, or delete every distractor page completely. Even then, the point-estimate gain over simple static truncation is only <strong>2.4 to 4.4 percentage points</strong>.</p>
-        <p>On thinking models, squeezing pages too hard makes the model think and search longer, spending back what it saved (Appendix F). We also tried three clever training-free multi-vector shortcuts, covering density prediction, cross-page submodular reranking, and document-level max scoring, and none worked (Appendix G).</p>
+        <p><code>LookOnce</code> could not pull ahead because the available headroom is small. When the answer is in the top 4 pages, <code>Qwen3-VL-32B</code> already scores <strong>84.0%</strong> at 400K pixels per page and <strong>86.7%</strong> at 600K pixels. Higher resolution adds little, while lower resolution makes text unreadable.</p>
+        <p>We measured an upper bound among the 16 recalled pages: assign high resolution to the ground-truth pages, or even drop every other page. That still adds only <strong>2.4 to 4.4 points</strong> over uniform resizing.</p>
+        <p>Two related checks are in the appendix. On reasoning models, overly blurry pages make the model think and search longer, spending back part of the saved tokens (Appendix F). We also tested three training-free multi-vector post-processing ideas, and none improved recall (Appendix G).</p>
       </div>
     </section>
 
     <!-- Section 5: Practical Recipe -->
     <section id="recipe" class="article-section">
-      <div class="section-kicker">05 · What Actually Works</div>
-      <h2 data-zh="5. 所以怎么做：统一缩放 + 只追加历史" data-en="5. The Practical Recipe: Fixed Cap + Append-Only History">5. 所以怎么做：统一缩放 + 只追加历史</h2>
+      <div class="section-kicker">05 · Setup</div>
+      <h2 data-zh="5. 我们现在怎么配" data-en="5. How We Configure It Now">5. 我们现在怎么配</h2>
 
       <div class="lang-zh">
-        <p>折腾完一圈，我们自己在系统里留下的做法极其简单：去掉 Zoom、局部裁剪、历史压缩和自适应公式，每页进模型前统一按像素上限等比缩放，同时在 Agent 循环里严格保证历史图片只追加、不修改旧轮次。</p>
-        <p>档位按模型规模和负载来选（下文按 28×28 网格标定像素上限，如 <code>Static-576</code> 对应约 45 万像素，在 Qwen3-VL 的 32×32 网格上约 441 个真实 token；<code>Static-768</code> 对应约 60 万像素，在 Qwen3-VL 上约 588 个真实 token）：</p>
+        <p>我们自己的系统现在是这样配的：不做放大、裁剪、历史压缩和自适应分配，每页进模型前按固定像素上限等比缩放一次，Agent 循环里的历史图片只追加，不改旧轮次。</p>
+        <p>像素上限按模型大小选（这里的像素数按 28×28 网格换算，<code>Static-576</code> 约 45 万像素，<code>Static-768</code> 约 60 万像素；在 Qwen3-VL 的 32×32 网格上分别约合 441 和 588 个 token）：</p>
         <ul>
-          <li><strong>32B 及以上模型：选 45 万到 60 万像素。</strong>并发吃紧选 <strong>45 万像素</strong>（<code>Static-576</code>，32 路并发下吞吐最高、零抢占，比 60 万像素档快 34%）；更看重单题准确率选 <strong>60 万像素</strong>（<code>Static-768</code>，480 题隔离集上高出 2.7 个百分点）。</li>
-          <li><strong>7B 轻量模型：用 2–4 个百分点换 2–4 倍速度。</strong>在 7B 模型上缩图并非完全无损（<code>Qwen2.5-VL-7B</code> 上原图比 <code>Static-576</code> 高 3.9 个百分点，<code>p=0.0065</code>）。建议默认从 <strong>60 万像素</strong>（<code>Static-768</code>）起步，追求最高精度可放宽到 <strong>80 万像素</strong>（<code>Static-1024</code>）。若能接受改写推理框架且不依赖 vLLM 跨轮缓存，还可把与问题无关的 <code>DocPrune BTP+CTP</code> 叠在 <code>Static-768</code> 上，换取约 3 倍单轮提速。</li>
+          <li><strong>32B 及以上</strong>：45 万到 60 万像素。并发压力大用 45 万，32 路并发下吞吐比 60 万像素高 34%；更看重准确率用 60 万，在 480 题隔离集上高 2.7 个点。</li>
+          <li><strong>7B 左右</strong>：缩图会掉一点分，原图比 45 万像素高 2 到 4 个点，换来的是 1.7 到 2.4 倍的速度。建议从 60 万像素起步，要更高精度可以放到 80 万。如果能接受改推理框架，可以再叠上 <code>DocPrune</code> 的 <code>BTP</code> 和 <code>CTP</code>。</li>
         </ul>
       </div>
       <div class="lang-en">
-        <p>What we kept in our own stack is simple: drop zoom-in, cropping, history compaction, and adaptive formulas. Resize every page once to a fixed pixel cap before entering the VLM, and keep image history strictly append-only across turns.</p>
-        <p>Choose the cap by model scale and workload (pixel caps follow a 28×28 reference grid: <code>Static-576</code> is ~450K pixels or ~441 tokens on Qwen3-VL's 32×32 grid; <code>Static-768</code> is ~600K pixels or ~588 tokens on Qwen3-VL):</p>
+        <p>Here is what we run in our own stack: no zooming, cropping, history compression, or adaptive budgets. Every page is resized once to a fixed pixel cap before entering the model, and images in the agent loop are append-only.</p>
+        <p>Pick the cap by model size (measured on a 28×28 grid, <code>Static-576</code> is ~450K pixels and <code>Static-768</code> is ~600K pixels; on Qwen3-VL's 32×32 grid these are about 441 and 588 tokens):</p>
         <ul>
-          <li><strong>32B+ models: pick ~450K–600K pixels.</strong> Use <strong>~450K pixels</strong> (<code>Static-576</code>) when concurrency is tight (highest QPS, zero preemptions, +34% faster than 600K), or <strong>~600K pixels</strong> (<code>Static-768</code>) when per-query accuracy matters most (+2.7 pp on our 480-query holdout).</li>
-          <li><strong>7B models: trade 2–4 points for 2–4× speed.</strong> Downscaling is not strictly lossless on 7B models (<code>Full-Res</code> beats <code>Static-576</code> by +3.9 pp on <code>Qwen2.5-VL-7B</code>, <code>p=0.0065</code>). Start at <strong>~600K pixels</strong> (<code>Static-768</code>), or raise to <strong>~800K pixels</strong> (<code>Static-1024</code>) for maximum accuracy. If a custom <code>transformers</code> stack without cross-turn vLLM prefix caching is acceptable, query-agnostic <code>BTP+CTP</code> stacks cleanly onto <code>Static-768</code> for ~3× single-turn speedup.</li>
+          <li><strong>32B and up</strong>: 450K to 600K pixels. Use 450K under heavy concurrency (34% higher throughput than 600K at C=32). Use 600K when accuracy matters more (+2.7 points on our 480-query holdout).</li>
+          <li><strong>Around 7B</strong>: resizing trades a bit of accuracy. Full resolution scores 2 to 4 points higher than 450K pixels, while 450K runs 1.7× to 2.4× faster. We suggest starting at 600K pixels, or 800K if accuracy is the priority. If modifying the serving stack is acceptable, stacking <code>DocPrune</code>'s <code>BTP</code> and <code>CTP</code> adds another speedup.</li>
         </ul>
       </div>
 
       <div class="code-card">
         <div class="code-card-head">
-          <span data-zh="实测像素上限配置与缩放代码（与本文实验口径完全一致）" data-en="Exact pixel-cap config &amp; resize helper matching our experiments">实测像素上限配置与缩放代码（与本文实验口径完全一致）</span>
+          <span data-zh="实测用的像素上限和缩放代码" data-en="Pixel cap config and resize helper used in our tests">实测用的像素上限和缩放代码</span>
           <span>Python</span>
         </div>
         <pre><code># 1. 本文实测的两档像素上限（与模型 patch 尺寸解耦）：
@@ -509,37 +521,37 @@ def resize_to_pixel_cap(img: Image.Image, max_pixels: int = MAX_PIXELS, align: i
       </div>
     </section>
 
-    <!-- Section 6: Real Bottleneck -->
+    <!-- Section 6: Remaining Errors -->
     <section id="bottleneck" class="article-section">
-      <div class="section-kicker">06 · The Real Bottleneck</div>
-      <h2 data-zh="6. 真正卡住效果的不是分辨率，而是目录导航和检索索引" data-en="6. The Real Wall Is Navigation and Indexing, Not Pixels">6. 真正卡住效果的不是分辨率，而是目录导航和检索索引</h2>
+      <div class="section-kicker">06 · Remaining Errors</div>
+      <h2 data-zh="6. 剩下的错出在哪" data-en="6. Where the Remaining Errors Come From">6. 剩下的错出在哪</h2>
 
       <div class="lang-zh">
-        <p>既然调像素只有 2 到 4 个百分点的空间，那标准视觉 RAG 剩下约 40% 的错题究竟错在哪？我们抽查了“文档找对了、证据页却漏了”的真实错例，画面非常扎心。</p>
-        <p>一条问花旗 2024 年报里 Banking 和 Wealth 业绩对比的题目，排第 1 的是第 6 页的概况介绍：<em>“Citigroup is managed pursuant to five operating segments: Services, Markets, Banking, Wealth...”</em>。关键词全中，一个数字都没有。而真正放明细表的第 225 页，被排到了<strong>第 267 名</strong>。</p>
-        <p>这不是个例。在找对文档却排错榜首的题目里，金融领域有 <strong>21.1%</strong>、能源领域高达 <strong>39.3%</strong> 的榜首错页都是目录页或开篇概述页。</p>
-        <p>人读 490 页财报，看到目录写着某章在第 225 页，会直接翻过去；而大多数视觉 RAG Agent 只给模型一个扁平的 <code>search(query)</code>，既不能读目录树，也不能按页号跳转。真正值得投入的，是 <code>PageIndex</code> 这类<strong>显式目录导航</strong>、<code>VISOR</code> 这类构建<strong>结构化证据空间</strong>的长程文档 Agent，以及多向量检索在 500 万到 5,000 万页规模下的底层索引存储（光 5 万页就已经吃掉 9.25 GB 显存）。这些才是 10 倍级的问题。</p>
+        <p>统一缩放之后，准确率离 100% 还差四成左右。我们翻了一些“文档找对了、页找错了”的题。</p>
+        <p>有一题问花旗 2024 年报里 Banking 和 Wealth 两块业务的业绩对比。排第一的是第 6 页的概况介绍：<em>“Citigroup is managed pursuant to five operating segments: Services, Markets, Banking, Wealth...”</em>，关键词都对上了，但一个数字都没有。有数据的明细表在第 225 页，排在第 <strong>267 名</strong>。</p>
+        <p>这种情况不少。文档找对但第一名排错的题里，金融类有 <strong>21.1%</strong>、能源类有 <strong>39.3%</strong> 的第一名是目录页或开头的概述页。</p>
+        <p>人读一份 490 页的年报，会先看目录，再翻到对应的页。大多数视觉 RAG Agent 只有一个 <code>search(query)</code>，不能看目录，也不能按页码跳。<code>PageIndex</code> 做了目录导航，<code>VISOR</code> 给长文档建了结构化的证据空间，这类方向比调分辨率更值得投入。另一个是多向量索引的规模：5 万页已经占了 <strong>9.25 GB</strong> 显存，到几百万、几千万页时怎么存、怎么查，是个很实际的工程问题。</p>
       </div>
       <div class="lang-en">
-        <p>If pixel allocation only has 2–4 points of headroom, where does the remaining ~40% error come from? Inspecting misses where the right PDF was found but the right page was missed makes the answer obvious.</p>
-        <p>On a query comparing Banking and Wealth in Citigroup's 2024 annual report, Rank #1 was Page 6's boilerplate intro: <em>"Citigroup is managed pursuant to five operating segments: Services, Markets, Banking, Wealth..."</em> Every keyword matched, zero numbers inside. The real data table on Page 225 ranked <strong>#267</strong>.</p>
-        <p>This happens constantly. Among same-document Top-1 misses, <strong>21.1%</strong> in finance and <strong>39.3%</strong> in energy are tables of contents or opening overviews.</p>
-        <p>Humans see a table of contents and jump straight to Page 225; flat visual RAG agents only expose <code>search(query)</code> with no <code>read_toc</code> or <code>goto_page</code>. The real 10× problems are <strong>document-structure navigation</strong> like <code>PageIndex</code> (alongside long-horizon evidence management like <code>VISOR</code>) and scaling multi-vector index storage to 5M–50M pages (just 50K pages already consume 9.25 GB of GPU memory).</p>
+        <p>After uniform resizing, roughly 40% of queries are still wrong. We inspected cases where the retriever found the right document but missed the right page.</p>
+        <p>One query asked to compare Banking and Wealth performance in Citigroup's 2024 annual report. Rank 1 was Page 6's overview: <em>"Citigroup is managed pursuant to five operating segments: Services, Markets, Banking, Wealth..."</em> It matched every keyword and had zero numbers. The actual table on Page 225 ranked <strong>#267</strong>.</p>
+        <p>This pattern is common. Among same-document Top-1 misses, <strong>21.1%</strong> in finance and <strong>39.3%</strong> in energy are tables of contents or opening summaries.</p>
+        <p>A human reading a 490-page report checks the table of contents and turns to the target page. Most visual RAG agents only have <code>search(query)</code>, with no way to read a table of contents or jump to a page number. Work like <code>PageIndex</code> (tree navigation) and <code>VISOR</code> (structured evidence spaces) addresses this gap. Another open engineering problem is multi-vector index scale: 50K pages already take <strong>9.25 GB</strong> of VRAM, and scaling to millions of pages remains difficult.</p>
       </div>
     </section>
 
     <!-- Section 7: Lesson -->
     <section id="lesson" class="article-section">
-      <div class="section-kicker">07 · Lesson Learned</div>
-      <h2 data-zh="7. 这次踩坑记下的教训" data-en="7. What This Detour Taught Us">7. 这次踩坑记下的教训</h2>
+      <div class="section-kicker">07 · Takeaway</div>
+      <h2 data-zh="7. 教训" data-en="7. What We Learned">7. 教训</h2>
 
       <div class="lang-zh">
-        <p>回头复盘，我们之所以折腾了好几周才发现路线空间有限，是因为一开始只盯着原图和固定大 <code>K</code> 的均匀压缩看，没有在动手第一周就把三件事跑齐：<strong>同样预算下“少看几页、每页看清”的最简对照组、多次运行的随机波动幅度，以及这个子问题的“开卷考试”天花板</strong>。</p>
-        <p>把这三项补齐，往往两天内就能看清一条优化路线到底值不值得做。以后再碰类似方向，这三项一定是我们先跑出来的第一组数字。</p>
+        <p>回头看，我们多花的那几周，是因为一开始只和原图、和固定 16 页平均分配比，没有早点做三件事：同样预算下少看几页、每页看清楚的对照组；同一配置多跑几次看波动；用标准答案算一下上限。</p>
+        <p>这三项一般两天就能跑完，跑完基本就知道这个方向值不值得继续。下次做类似的东西，我们会先跑这三项。</p>
       </div>
       <div class="lang-en">
-        <p>Looking back, the reason this detour took weeks is simple: we started by comparing against full-resolution pages and fixed large-<code>K</code> uniform downsampling, instead of spending two days in week one measuring three things: <strong>the simplest token-matched baseline (reading fewer pages clearly), multi-run variance, and the open-book ceiling for the sub-problem</strong>.</p>
-        <p>With those three checks in place, you usually know within 48 hours whether a fancy mechanism is worth building. Going forward, those three numbers come first.</p>
+        <p>Looking back, we spent those extra weeks because we first compared only against full resolution and 16 evenly shrunk pages. We skipped three checks early on: a baseline that reads fewer pages clearly at the same budget, repeated runs to measure variance, and an upper bound using ground-truth labels.</p>
+        <p>Those three checks take about two days and usually show whether an idea is worth pursuing. Next time, we will run them first.</p>
       </div>
     </section>
 
@@ -549,10 +561,10 @@ def resize_to_pixel_cap(img: Image.Image, max_pixels: int = MAX_PIXELS, align: i
       <h2 data-zh="附录：全部实验数据、统计检验与复现细节（折叠备查）" data-en="Appendix: Full Data Tables, Statistical Tests &amp; Setup Details">附录：全部实验数据、统计检验与复现细节（折叠备查）</h2>
 
       <div class="lang-zh">
-        <p>正文为了可读性省去了统计检验、完整表格和实验细节。下面 8 个折叠区保留了全部原始数据与口径说明，方便同行逐项核查。</p>
+        <p>正文没放统计检验和完整表格，都在下面 8 个折叠区里。</p>
       </div>
       <div class="lang-en">
-        <p>To keep the main essay readable, all full tables, statistical tests, and protocol details are archived in the 8 collapsible sections below for full auditability.</p>
+        <p>Statistical tests and full data tables are left out of the main text and kept in the 8 collapsible sections below.</p>
       </div>
 
       <!-- Appendix A: Setup, Mixed-50K, Scope, Glossary -->
