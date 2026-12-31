@@ -459,12 +459,12 @@
       <h2 data-zh="4. 分辨率能挖的空间本来就小" data-en="4. The Room for Resolution Allocation Is Small">4. 分辨率能挖的空间本来就小</h2>
 
       <div class="lang-zh">
-        <p><code>LookOnce</code> 拉不开差距，是因为可挖的空间本来就小。<code>Qwen3-VL-32B</code> 读标准 PDF，只要答案在前 4 页里，每页 40 万像素时准确率是 <strong>84.0%</strong>，加到 60 万像素是 <strong>86.7%</strong>，再往上基本不涨，往下压字就开始看不清。</p>
+        <p><code>LookOnce</code> 拉不开差距，是因为可挖的空间本来就小。<code>Qwen3-VL-32B</code> 读标准 PDF，只要答案在前 4 页里，每页 40 万像素时准确率是 <strong>84.0%</strong>，加到 60 万像素是 <strong>86.7%</strong>，再往上基本不涨，往下压字就开始看不清。不过这条线和文档版面有关。我们把 <code>Qwen3-VL-32B</code> 换到美国上市公司的 10-K 年报上，这类文档几乎每页都是密集的财务表格。只喂标准答案页，60 万像素的准确率是 <strong>43.3%</strong>，用原图是 <strong>69.2%</strong>，换一个裁判复评，结论一样。在这类文档上，分辨率能挖的空间要大得多，按页分配分辨率也许有用，我们还没有在 10-K 上测过 <code>LookOnce</code>。</p>
         <p>我们算了一个上限：在已经召回的 16 页里，按标准答案把高分辨率都给答案页，甚至把其余页全删掉。这样比统一缩放也只多 <strong>2.4 到 4.4 个点</strong>。</p>
         <p>另外两点放在附录：在带思考链的模型上，图压得太糊，模型会多想、多搜，省下的 token 又花回去一部分（附录 F）；我们还试了三个用多向量信号做后处理的点子，都没有效果（附录 G）。</p>
       </div>
       <div class="lang-en">
-        <p><code>LookOnce</code> could not pull ahead because the available headroom is small. When the answer is in the top 4 pages, <code>Qwen3-VL-32B</code> already scores <strong>84.0%</strong> at 400K pixels per page and <strong>86.7%</strong> at 600K pixels. Higher resolution adds little, while lower resolution makes text unreadable.</p>
+        <p><code>LookOnce</code> could not pull ahead because the available headroom is small. When the answer is in the top 4 pages of standard PDFs, <code>Qwen3-VL-32B</code> already scores <strong>84.0%</strong> at 400K pixels per page and <strong>86.7%</strong> at 600K pixels. Higher resolution adds little, while lower resolution makes text unreadable. That saturation point depends on page layout, though. When we moved <code>Qwen3-VL-32B</code> to U.S. public-company 10-K filings, where almost every page is a dense financial table, feeding only the ground-truth pages gave <strong>43.3%</strong> accuracy at 600K pixels versus <strong>69.2%</strong> at full resolution, and an independent judge gave the same result. On filings like these, resolution leaves much more room, and per-page allocation might help; we have not tested <code>LookOnce</code> on 10-Ks yet.</p>
         <p>We measured an upper bound among the 16 recalled pages: assign high resolution to the ground-truth pages, or even drop every other page. That still adds only <strong>2.4 to 4.4 points</strong> over uniform resizing.</p>
         <p>Two related checks are in the appendix. On reasoning models, overly blurry pages make the model think and search longer, spending back part of the saved tokens (Appendix F). We also tested three training-free multi-vector post-processing ideas, and none improved recall (Appendix G).</p>
       </div>
@@ -479,7 +479,7 @@
         <p>我们自己的系统现在是这样配的：不做放大、裁剪、历史压缩和自适应分配，每页进模型前按固定像素上限等比缩放一次，Agent 循环里的历史图片只追加，不改旧轮次。</p>
         <p>像素上限按模型大小选（这里的像素数按 28×28 网格换算，<code>Static-576</code> 约 45 万像素，<code>Static-768</code> 约 60 万像素；在 Qwen3-VL 的 32×32 网格上分别约合 441 和 588 个 token）：</p>
         <ul>
-          <li><strong>32B 及以上</strong>：45 万到 60 万像素。并发压力大用 45 万，32 路并发下吞吐比 60 万像素高 34%；更看重准确率用 60 万，在 480 题隔离集上高 2.7 个点。</li>
+          <li><strong>32B 及以上</strong>：45 万到 60 万像素。并发压力大用 45 万，32 路并发下吞吐比 60 万像素高 34%；更看重准确率用 60 万，在 480 题隔离集上高 2.7 个点。年报、招股书这类密集表格是例外：用 <code>Qwen3-VL</code> 时 60 万像素不够，要用更高的档位或原图。较新的思考模型 <code>Qwen4-35B-A3B</code> 在同一批 10-K 上，直接喂答案页时，60 万像素和原图已经差不多。</li>
           <li><strong>7B 左右</strong>：缩图会掉一点分，原图比 45 万像素高 2 到 4 个点，换来的是 1.7 到 2.4 倍的速度。建议从 60 万像素起步，要更高精度可以放到 80 万。如果能接受改推理框架，可以再叠上 <code>DocPrune</code> 的 <code>BTP</code> 和 <code>CTP</code>。</li>
         </ul>
       </div>
@@ -487,7 +487,7 @@
         <p>Here is what we run in our own stack: no zooming, cropping, history compression, or adaptive budgets. Every page is resized once to a fixed pixel cap before entering the model, and images in the agent loop are append-only.</p>
         <p>Pick the cap by model size (measured on a 28×28 grid, <code>Static-576</code> is ~450K pixels and <code>Static-768</code> is ~600K pixels; on Qwen3-VL's 32×32 grid these are about 441 and 588 tokens):</p>
         <ul>
-          <li><strong>32B and up</strong>: 450K to 600K pixels. Use 450K under heavy concurrency (34% higher throughput than 600K at C=32). Use 600K when accuracy matters more (+2.7 points on our 480-query holdout).</li>
+          <li><strong>32B and up</strong>: 450K to 600K pixels. Use 450K under heavy concurrency (34% higher throughput than 600K at C=32). Use 600K when accuracy matters more (+2.7 points on our 480-query holdout). Dense financial tables such as annual reports and prospectuses are an exception: with <code>Qwen3-VL</code>, 600K pixels is not enough and you need a higher cap or full resolution. On the same 10-K filings, the newer reasoning model <code>Qwen4-35B-A3B</code> already scores about the same at 600K pixels and full resolution when fed the ground-truth pages directly.</li>
           <li><strong>Around 7B</strong>: resizing trades a bit of accuracy. Full resolution scores 2 to 4 points higher than 450K pixels, while 450K runs 1.7× to 2.4× faster. We suggest starting at 600K pixels, or 800K if accuracy is the priority. If modifying the serving stack is acceptable, stacking <code>DocPrune</code>'s <code>BTP</code> and <code>CTP</code> adds another speedup.</li>
         </ul>
       </div>
@@ -530,13 +530,15 @@ def resize_to_pixel_cap(img: Image.Image, max_pixels: int = MAX_PIXELS, align: i
         <p>统一缩放之后，准确率离 100% 还差四成左右。我们翻了一些“文档找对了、页找错了”的题。</p>
         <p>有一题问花旗 2024 年报里 Banking 和 Wealth 两块业务的业绩对比。排第一的是第 6 页的概况介绍：<em>“Citigroup is managed pursuant to five operating segments: Services, Markets, Banking, Wealth...”</em>，关键词都对上了，但一个数字都没有。有数据的明细表在第 225 页，排在第 <strong>267 名</strong>。</p>
         <p>这种情况不少。文档找对但第一名排错的题里，金融类有 <strong>21.1%</strong>、能源类有 <strong>39.3%</strong> 的第一名是目录页或开头的概述页。</p>
-        <p>人读一份 490 页的年报，会先看目录，再翻到对应的页。大多数视觉 RAG Agent 只有一个 <code>search(query)</code>，不能看目录，也不能按页码跳。<code>PageIndex</code> 做了目录导航，<code>VISOR</code> 给长文档建了结构化的证据空间，这类方向比调分辨率更值得投入。另一个是多向量索引的规模：5 万页已经占了 <strong>9.25 GB</strong> 显存，到几百万、几千万页时怎么存、怎么查，是个很实际的工程问题。</p>
+        <p>人读一份 490 页的年报，会先看目录，再翻到对应的页。大多数视觉 RAG Agent 只有一个 <code>search(query)</code>，不能看目录，也不能按页码跳。我们原以为加上目录或翻页工具能解决一部分问题。在 10-K 上测下来，找到答案页的比例确实提高了，最终准确率却没有明显变化。我们按 <code>PageIndex</code> 的思路搭了一棵不用向量、靠摘要找页的目录树，在线 token 多用了三倍，还要先花一笔建树的成本。这部分数据我们会另写一篇。</p>
+        <p>还有一个问题是多向量索引的规模：5 万页已经占了 <strong>9.25 GB</strong> 显存，到几百万、几千万页时怎么存、怎么查，是个很实际的工程问题。</p>
       </div>
       <div class="lang-en">
         <p>After uniform resizing, roughly 40% of queries are still wrong. We inspected cases where the retriever found the right document but missed the right page.</p>
         <p>One query asked to compare Banking and Wealth performance in Citigroup's 2024 annual report. Rank 1 was Page 6's overview: <em>"Citigroup is managed pursuant to five operating segments: Services, Markets, Banking, Wealth..."</em> It matched every keyword and had zero numbers. The actual table on Page 225 ranked <strong>#267</strong>.</p>
         <p>This pattern is common. Among same-document Top-1 misses, <strong>21.1%</strong> in finance and <strong>39.3%</strong> in energy are tables of contents or opening summaries.</p>
-        <p>A human reading a 490-page report checks the table of contents and turns to the target page. Most visual RAG agents only have <code>search(query)</code>, with no way to read a table of contents or jump to a page number. Work like <code>PageIndex</code> (tree navigation) and <code>VISOR</code> (structured evidence spaces) addresses this gap. Another open engineering problem is multi-vector index scale: 50K pages already take <strong>9.25 GB</strong> of VRAM, and scaling to millions of pages remains difficult.</p>
+        <p>A human reading a 490-page report checks the table of contents and turns to the target page. Most visual RAG agents only have <code>search(query)</code>, with no way to read a table of contents or jump to a page number. We initially expected adding directory or page-jumping tools to recover part of these misses. Tested on 10-K filings, they did raise the rate of finding the right pages, but final answer accuracy barely moved. A vectorless summary tree built along the lines of <code>PageIndex</code> used three times as many online tokens and also required an upfront tree-building pass. We will write up those results in a separate post.</p>
+        <p>Another issue is multi-vector index scale: 50K pages already take <strong>9.25 GB</strong> of VRAM, and storing and searching millions of pages remains a practical engineering problem.</p>
       </div>
     </section>
 
