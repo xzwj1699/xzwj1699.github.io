@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title data-zh="视觉 RAG 别再卷 token 分配了：我们把整条管线拆开测了一遍"
-         data-en="Stop Optimizing Visual RAG Token Budgets: We Dissected the Entire Pipeline">
-    视觉 RAG 别再卷 token 分配了：我们把整条管线拆开测了一遍
+  <title data-zh="视觉 RAG 别再卷 token 分配了：我们把整条管线从头到尾测了一遍"
+         data-en="Stop Optimizing Visual RAG Token Budgets: We Tested the Entire Pipeline End to End">
+    视觉 RAG 别再卷 token 分配了：我们把整条管线从头到尾测了一遍
   </title>
   <meta name="description" content="Across 50,885 enterprise PDF pages, four top-venue official codebases (VRAG-RL, RegionRAG, DocPrune, VISOR), and 268-963p 10-K filings, we dissect all four stages of Visual RAG: retrieval, visual token budgets, multi-turn serving, and backbone thinking." />
   <meta property="og:type" content="article" />
@@ -52,14 +52,14 @@
            data-en="Empirical Post-Mortem · 2027-01-01 · Visual RAG">
         实证复盘 · 2027-01-01 · Visual RAG
       </div>
-      <h1 data-zh="视觉 RAG 别再卷 token 分配了：我们把整条管线拆开测了一遍"
-          data-en="Stop Optimizing Visual RAG Token Budgets: We Dissected the Entire Pipeline">
-        视觉 RAG 别再卷 token 分配了：我们把整条管线拆开测了一遍
+      <h1 data-zh="视觉 RAG 别再卷 token 分配了：我们把整条管线从头到尾测了一遍"
+          data-en="Stop Optimizing Visual RAG Token Budgets: We Tested the Entire Pipeline End to End">
+        视觉 RAG 别再卷 token 分配了：我们把整条管线从头到尾测了一遍
       </h1>
       <p class="hero-sub"
-         data-zh="我们花了几周做一个自适应分辨率方案，最后自己停掉了。之后沿着视觉 RAG 的四个环节拆开测了一遍：检索找页、视觉输入、多轮并发、底座与思考链，并把四篇顶会方法的官方代码拉来逐项消融。按问题精挑细选像素、裁剪、建目录树的收益都很小；差距出在检索过滤和底座思考两头。"
-         data-en="We spent a few weeks building an adaptive resolution scheme and then shut it down ourselves. Afterward we dissected the four stages of Visual RAG: retrieval and filtering, visual input budgets, multi-turn concurrency, and backbone thinking, including official-code ablations of four top-venue methods. Query-dependent pixel selection, cropping, and summary trees delivered small gains; the large gaps sit in retrieval filtering and backbone reasoning.">
-        我们花了几周做一个自适应分辨率方案，最后自己停掉了。之后沿着视觉 RAG 的四个环节拆开测了一遍：检索找页、视觉输入、多轮并发、底座与思考链，并把四篇顶会方法的官方代码拉来逐项消融。按问题精挑细选像素、裁剪、建目录树的收益都很小；差距出在检索过滤和底座思考两头。
+         data-zh="我们花了几周做一个自适应分辨率方案，最后自己停掉了。之后按顺序把视觉 RAG 的四个环节全测了一遍：检索找页、视觉输入、多轮并发、底座与思考链，并把四篇顶会方法的官方代码拉来做组件消融。按问题精挑细选像素、裁剪、建目录树的收益都很小；差距出在检索过滤和底座思考两头。"
+         data-en="We spent a few weeks building an adaptive resolution scheme and then shut it down ourselves. Afterward we tested all four stages of Visual RAG in order: retrieval and filtering, visual input budgets, multi-turn concurrency, and backbone thinking, including component ablations of four top-venue official codebases. Query-dependent pixel selection, cropping, and summary trees delivered small gains; the large gaps sit in retrieval filtering and backbone reasoning.">
+        我们花了几周做一个自适应分辨率方案，最后自己停掉了。之后按顺序把视觉 RAG 的四个环节全测了一遍：检索找页、视觉输入、多轮并发、底座与思考链，并把四篇顶会方法的官方代码拉来做组件消融。按问题精挑细选像素、裁剪、建目录树的收益都很小；差距出在检索过滤和底座思考两头。
       </p>
 
       <div class="kpi-grid">
@@ -133,7 +133,7 @@
               </tr>
               <tr>
                 <td><strong data-zh="4. 底座思考" data-en="4. Thinking">4. 底座思考</strong></td>
-                <td data-zh="10-K 金标页 2×2 拆解（换代 vs 思考链 × 60万px/原图）" data-en="10-K gold-page 2x2 split (backbone vs. thinking x 600K/full-res)">10-K 金标页 2×2 拆解（换代 vs 思考链 × 60万px/原图）</td>
+                <td data-zh="10-K 金标页 2×2 对照（换代 vs 思考链 × 60万px/原图）" data-en="10-K gold-page 2x2 ablation (backbone vs. thinking x 600K/full-res)">10-K 金标页 2×2 对照（换代 vs 思考链 × 60万px/原图）</td>
                 <td data-zh="关思考仍有 12 到 17 分悬崖；开思考涨 20 分且差距消失（每题多约 540 个输出 token）" data-en="No-think keeps a 12-17 pt cliff; thinking adds 20 pts and closes gap (~540 extra output tokens)">关思考仍有 12 到 17 分悬崖；开思考涨 20 分且差距消失（每题多约 540 个输出 token）</td>
               </tr>
             </tbody>
@@ -175,7 +175,7 @@
       <h2 data-zh="2. 视觉输入与预算：固定缩放很难被超过" data-en="2. Visual Input and Token Budgets: Uniform Resizing Is Hard to Beat">2. 视觉输入与预算：固定缩放很难被超过</h2>
 
       <div class="lang-zh">
-        <p>拿到候选页后，社区花最多心思的是省视觉 token：自适应分辨率、先缩再裁或模型内剪枝。我们把 <code>LookOnce</code> 放在常规文档和 10-K 密集表上各测了一轮，再拆了四篇顶会官方代码。</p>
+        <p>拿到候选页后，社区花最多心思的是省视觉 token：自适应分辨率、先缩再裁或模型内剪枝。我们把 <code>LookOnce</code> 放在常规文档和 10-K 密集表上各测了一轮，接着跑了四篇顶会方法的官方代码。</p>
 
         <h3>换个对照组，+17.5 变成 +1.7</h3>
         <p>不少自适应实验把对照组设成“16 页平分总预算”。总预算约 240 万像素时，16 页平分每页只有 15 万像素，字基本糊掉，准确率 <strong>36.7%</strong>；自适应拿到 <strong>54.2%</strong>，显得高出 <strong>17.5 个点</strong>。但总像素不变、只看前 4 页（每页 60 万像素）就已经是 <strong>52.5%</strong>，自适应只多 <strong>1.7 个点</strong>。</p>
@@ -260,8 +260,8 @@
         <p>在 10-K 密集财务表上，<code>Qwen3-VL-32B</code> 确实有 26 个点的分辨率悬崖（第 4 节）。我们在 10-K 上跑了同样的约 240 万像素包络，把自适应扩到 <code>K=2、3、4、16</code>（120 题，双裁判一致率 91.1%，附录 I 表 I2）。</p>
         <p>因为密集表更吃单页清晰度，最优静态基线移到了 <strong>2 页</strong>（<code>Static K=2</code>，准确率 <strong>50.8%</strong>，<code>Gemma-4</code> <strong>54.2%</strong>）。拿 16 页均匀压缩当靶子（12.5%），自适应 16 页（28.3%）又显得高出 15.8 个点；但对比 <code>Static K=2</code>，自适应在 <code>K=2、3、4、16</code> 上分别是 <strong>45.0%、45.0%、40.8%、28.3%</strong>，都没有超过 <code>Static K=2</code>，连开卷 <code>Oracle K=16</code>（<strong>46.7%</strong>，<code>Gemma-4</code> <strong>57.5%</strong>）也只打平。在 10-K 上，哪怕换成 2、3、4 页的小 K，自适应分配也没有好过少看几页、每页看清楚（<code>Static K=2</code>）。</p>
 
-        <h3>四篇顶会方法的官方代码拆解</h3>
-        <p>我们在同一批 <strong>540 题</strong>上（ViDoSeek 150、SlideVQA 150、Mixed-50K 240）拆开跑了附录 B 中已录用顶会且放出完整代码和权重的四篇方法（每组只和同基座固定缩放比，附录 H、J）：</p>
+        <h3>四篇顶会方法的官方代码实测</h3>
+        <p>我们在同一批 <strong>540 题</strong>上（ViDoSeek 150、SlideVQA 150、Mixed-50K 240）逐个跑了附录 B 中已录用顶会且放出完整代码和权重的四篇方法（每组只和同基座固定缩放比，附录 H、J）：</p>
         <ul>
           <li><strong><code>VRAG-RL</code>（NeurIPS 2025）</strong>：RL 让 7B 从 32.8% 涨到 <strong>60.2%</strong>。关掉裁剪改喂 80 万像素整页，总分还是 <strong>60.2%</strong>（40 万像素 <strong>55.9%</strong>）。涨点主要来自学会搜图（SlideVQA 召回 44% 到 87%），裁剪只省约两成 token。未微调同款 7B 单轮看前 4 页 45 万像素就能拿 <strong>62.6%</strong>，和它差不多，token 不到一半。</li>
           <li><strong><code>VISOR</code>（ACM MM 2026）</strong>：只在 <strong>7% 左右</strong>的题上触发裁剪；关掉裁剪改喂高分辨率整页，准确率没掉（<strong>62.2%</strong> 到 <strong>63.5% / 64.8%</strong>）。它的滑窗缓存取舍见第 3 节。</li>
@@ -438,7 +438,7 @@
       </div>
 
       <div class="lang-zh">
-        <p>四篇官方代码拆下来，没有一个在成本和精度上明显超过固定缩放。唯一能和固定缩放叠加、带来额外提速的，是和问题无关的去背景剪枝。</p>
+        <p>四篇官方代码测下来，没有一个在成本和精度上明显超过固定缩放。唯一能和固定缩放叠加、带来额外提速的，是和问题无关的去背景剪枝。</p>
       </div>
       <div class="lang-en">
         <p>Across all four official codebases, none clearly beats uniform resizing on cost and accuracy. The only component that stacks with uniform resizing for extra speedup is query-agnostic background pruning.</p>
@@ -557,7 +557,7 @@
       <h2 data-zh="4. 底座与测试时思考：把答案页摆在眼前，还差多少" data-en="4. Backbone and Test-Time Thinking: How Much Gap Remains When Gold Pages Are Given">4. 底座与测试时思考：把答案页摆在眼前，还差多少</h2>
 
       <div class="lang-zh">
-        <p>在 10-K 上删光干扰页后，<code>Qwen3-VL-32B</code> 仍有三四成题答错。为了拆开“模型换代”和“测试时思考链”，我们在 6 份 10-K 的 120 题标准答案页上做了 2×2 对照（排除检索误差，经 <code>Qwen4</code> 和独立 <code>Gemma-4</code> 双裁判复评，附录 I 表 I1）：</p>
+        <p>在 10-K 上删光干扰页后，<code>Qwen3-VL-32B</code> 仍有三四成题答错。为了区分“模型换代”和“测试时思考链”各自的作用，我们在 6 份 10-K 的 120 题标准答案页上做了 2×2 对照（排除检索误差，经 <code>Qwen4</code> 和独立 <code>Gemma-4</code> 双裁判复评，附录 I 表 I1）：</p>
         <ul>
           <li><strong><code>Qwen3-VL-32B</code>（不思考）</strong>：60 万像素 <strong>43.3%</strong>，原图 <strong>69.2%</strong>，差 <strong>25.8 个点</strong>（<code>Gemma-4</code>：55.8% 到 81.7%）。</li>
           <li><strong><code>Qwen4-35B-A3B</code> 关思考（官方 <code>enable_thinking=False</code>）</strong>：60 万像素 <strong>55.0%</strong>，原图 <strong>66.7%</strong>（<code>Gemma-4</code>：63.3% 到 80.0%）。换代后 60 万像素有涨点（不能全归因于视觉编码器），但和原图仍有 <strong>12 到 17 个点</strong>的差距。</li>
@@ -580,7 +580,7 @@
       <!-- Figure 4: 6-Bar 2x2 Vision Backbone vs. Thinking Disentanglement Chart -->
       <div class="chart-card">
         <div class="chart-title" data-zh="图 4：同一批 10-K 金标页（120 题），60 万像素与原图在三组模型设置下的表现" data-en="Figure 4: Same 10-K Gold Pages (120 Queries), 600K Pixels vs. Full Resolution Across Three Settings">图 4：同一批 10-K 金标页（120 题），60 万像素与原图在三组模型设置下的表现</div>
-        <div class="chart-sub" data-zh="拆开模型换代与思考链开关：关思考时悬崖仍在，同一权重打开思考后 60 万像素涨 20 分且与原图持平" data-en="Separating backbone generation from thinking: the cliff stays with thinking off; enabling thinking on the same weights adds 20 points and closes the gap">拆开模型换代与思考链开关：关思考时悬崖仍在，同一权重打开思考后 60 万像素涨 20 分且与原图持平</div>
+        <div class="chart-sub" data-zh="区分模型换代与思考链开关：关思考时悬崖仍在，同一权重打开思考后 60 万像素涨 20 分且与原图持平" data-en="Separating backbone generation from thinking: the cliff stays with thinking off; enabling thinking on the same weights adds 20 points and closes the gap">区分模型换代与思考链开关：关思考时悬崖仍在，同一权重打开思考后 60 万像素涨 20 分且与原图持平</div>
         <svg class="chart-svg" viewBox="0 0 760 322" role="img" aria-label="Six-bar chart on 10-K gold pages showing Qwen3-VL (43.3% vs 69.2%), Qwen4 no-think (55.0% vs 66.7%), and Qwen4 thinking (75.0% vs 75.0%) with output token counts">
           <!-- Legend -->
           <rect x="184" y="10" width="12" height="12" rx="2.5" fill="#60a5fa"/>
@@ -737,7 +737,7 @@ def resize_to_pixel_cap(img: Image.Image, max_pixels: int = MAX_PIXELS, align: i
         <summary data-zh="附录 A：实验总览表、Mixed-50K 语料构成、复现范围与术语表" data-en="Appendix A: Experiment Overview, Mixed-50K Corpus, Reproduction Scope &amp; Glossary">附录 A：实验总览表、Mixed-50K 语料构成、复现范围与术语表</summary>
         <div class="details-body">
           <div class="lang-zh">
-            <p><strong>复现范围说明：</strong>本文包含三类评测。第一类在统一 OpenAI Agents 框架与检索器下，对 5 类范式做可控对比（<code>Reactive-Zoom</code>、早期非官方 <code>RegionRAG</code>、<code>ViDoRAG</code>、<code>InPlace-Uniform</code>、<code>OCR-RAG</code>、<code>SV-HNSW</code> 与自研 <code>LookOnce</code>，见附录 C–F）。第二类直接拉取四篇顶会论文的<strong>官方仓库与官方权重</strong>（<code>Alibaba-NLP/VRAG</code> + <code>Qwen2.5-VL-7B-VRAG</code>、<code>RegionRAG</code> + <code>Aeryn666/RegionRet</code>、<code>mlvlab/DOCPRUNE</code> + <code>ColPali-v1.2</code> + 补丁版 <code>transformers</code>、<code>syc1336/VISOR</code> + <code>VISOR-7B</code>），在完全相同的 540 题上逐项做组件消融（见附录 H、J）。第三类在 6 份 268–963 页华尔街 10-K 年报上测试文档导航、按 <code>PageIndex</code> 思路搭的无向量递归摘要树、跨底座与思考链 2×2 拆解，以及 10 臂单轮包络实验，并全部经独立跨家族裁判 <code>google/gemma-4-31B-it</code> 全量复评（见附录 I）。</p>
+            <p><strong>复现范围说明：</strong>本文包含三类评测。第一类在统一 OpenAI Agents 框架与检索器下，对 5 类范式做可控对比（<code>Reactive-Zoom</code>、早期非官方 <code>RegionRAG</code>、<code>ViDoRAG</code>、<code>InPlace-Uniform</code>、<code>OCR-RAG</code>、<code>SV-HNSW</code> 与自研 <code>LookOnce</code>，见附录 C–F）。第二类直接拉取四篇顶会论文的<strong>官方仓库与官方权重</strong>（<code>Alibaba-NLP/VRAG</code> + <code>Qwen2.5-VL-7B-VRAG</code>、<code>RegionRAG</code> + <code>Aeryn666/RegionRet</code>、<code>mlvlab/DOCPRUNE</code> + <code>ColPali-v1.2</code> + 补丁版 <code>transformers</code>、<code>syc1336/VISOR</code> + <code>VISOR-7B</code>），在完全相同的 540 题上逐项做组件消融（见附录 H、J）。第三类在 6 份 268–963 页华尔街 10-K 年报上测试文档导航、按 <code>PageIndex</code> 思路搭的无向量递归摘要树、跨底座与思考链 2×2 对照，以及 10 臂单轮包络实验，并全部经独立跨家族裁判 <code>google/gemma-4-31B-it</code> 全量复评（见附录 I）。</p>
           </div>
           <div class="lang-en">
             <p><strong>Reproduction scope:</strong> This report contains three evaluation tiers. First, controlled multi-turn comparisons of five paradigms under a unified OpenAI Agents harness (Appendices C–F). Second, direct 540-query component ablations using the <strong>official repositories and checkpoints</strong> of <code>VRAG-RL</code> (NeurIPS 2025), <code>RegionRAG</code> (<code>Aeryn666/RegionRet</code>, AAAI 2026), <code>DocPrune</code> (<code>ColPali-v1.2</code> + patched <code>transformers</code>, CVPR 2026), and <code>VISOR</code> (<code>syc1336/VISOR-7B</code>, ACM MM 2026) in Appendices H and J. Third, long-PDF navigation, <code>PageIndex</code>-style vectorless recursive summary trees, 2×2 backbone-vs-thinking disentanglement, and a 10-arm single-turn budget envelope on six 268–963p 10-K filings, all independently re-graded by <code>google/gemma-4-31B-it</code> (Appendix I).</p>
@@ -763,7 +763,7 @@ def resize_to_pixel_cap(img: Image.Image, max_pixels: int = MAX_PIXELS, align: i
                   <tr><td>跨架构 &amp; 480q（附录 F）</td><td><code>Qwen3-VL</code> / <code>Qwen4</code> / <code>Qwen3.6</code></td><td>Mixed-50K 480q 隔离集 / 240q 测试集</td><td>多轮 T≤5, K=2</td><td>本地 <code>Qwen4-35B-A3B</code></td></tr>
                   <tr><td>离线检索（附录 G）</td><td>ColQwen2.5 / FastPlaid / HNSW</td><td>1,000q (Set-MaxSim) / 1,200q (8 域) / 896q (50K 索引)</td><td>离线纯检索</td><td>金标页 qrels 召回指标</td></tr>
                   <tr class="row-highlight"><td>顶会官方代码消融（附录 H, J）</td><td><code>VRAG-RL 7B</code> / <code>RegionRet</code> / <code>DocPrune</code> / <code>VISOR-7B</code></td><td>ViDoSeek(150) + SlideVQA(150) + Mixed-50K(240) = <code>540q</code></td><td>官方循环 / 单轮 Top-4</td><td>本地 <code>Qwen4</code>（同家族 <code>Qwen3.6</code> 复核 97.4%）</td></tr>
-                  <tr class="row-highlight"><td>10-K 导航、2×2 思考拆解与 10 臂包络（附录 I）</td><td><code>Qwen3-VL-32B-FP8</code> vs <code>Qwen4-35B-A3B-FP8</code> (开/关思考)</td><td><code>vidore_v3_finance_en</code> 6 份 10-K (2,942p, <code>n=120</code> × 24 臂)</td><td>多轮 T≤6/8、单轮 B=3,072 与金标页</td><td><code>Qwen4</code> + 跨家族 <code>Gemma-4-31B-it</code> (88.8%–91.1%)</td></tr>
+                  <tr class="row-highlight"><td>10-K 导航、2×2 思考对照与 10 臂包络（附录 I）</td><td><code>Qwen3-VL-32B-FP8</code> vs <code>Qwen4-35B-A3B-FP8</code> (开/关思考)</td><td><code>vidore_v3_finance_en</code> 6 份 10-K (2,942p, <code>n=120</code> × 24 臂)</td><td>多轮 T≤6/8、单轮 B=3,072 与金标页</td><td><code>Qwen4</code> + 跨家族 <code>Gemma-4-31B-it</code> (88.8%–91.1%)</td></tr>
                 </tbody>
               </table>
             </div>
@@ -1266,7 +1266,7 @@ def resize_to_pixel_cap(img: Image.Image, max_pixels: int = MAX_PIXELS, align: i
 
       <!-- Appendix I: 10-K Long-PDF Suite (14-Arm Navigation & 2x2 Thinking + 10-Arm B=3,072 Envelope, Cross-Family Gemma-4 Judge) -->
       <details class="data-details">
-        <summary data-zh="附录 I：10-K 长文档 24 臂对照（导航与摘要树、2×2 底座与思考拆解、10 臂 B=3,072 包络及 Gemma-4 复评）" data-en="Appendix I: 24-Arm 10-K Long-PDF Suite (Navigation &amp; Summary Tree, 2×2 Thinking Disentanglement, 10-Arm B=3,072 Envelope &amp; Gemma-4 Judge)">附录 I：10-K 长文档 24 臂对照（导航与摘要树、2×2 底座与思考拆解、10 臂 B=3,072 包络及 Gemma-4 复评）</summary>
+        <summary data-zh="附录 I：10-K 长文档 24 臂对照（导航与摘要树、2×2 底座与思考对照、10 臂 B=3,072 包络及 Gemma-4 复评）" data-en="Appendix I: 24-Arm 10-K Long-PDF Suite (Navigation &amp; Summary Tree, 2×2 Thinking Disentanglement, 10-Arm B=3,072 Envelope &amp; Gemma-4 Judge)">附录 I：10-K 长文档 24 臂对照（导航与摘要树、2×2 底座与思考对照、10 臂 B=3,072 包络及 Gemma-4 复评）</summary>
         <div class="details-body">
           <div class="lang-zh">
             <p>评测集取自 <code>vidore/vidore_v3_finance_en</code> 全部 6 份 2024 年华尔街 10-K 年报（Bank of America 305p、Citigroup 963p、Goldman Sachs 614p、JPMorgan Chase 437p、Morgan Stanley 268p、Wells Fargo 355p，共 <strong>2,942 页</strong>），按文档分层抽样 <strong>n = 120 题</strong>（每份 20 题，seed=42）。全部 24 臂 <strong>2,880 条输出</strong>除 <code>Qwen4</code> 裁判外，均经独立非 Qwen 家族裁判 <strong><code>google/gemma-4-31B-it</code></strong> 全量复评（表 I1 12 臂一致率 <strong>88.75%</strong>，<code>κ = 0.7666</code>；表 I2 10 臂一致率 <strong>91.08%</strong>，<code>κ = 0.8211</code>）。</p>
@@ -1281,7 +1281,7 @@ def resize_to_pixel_cap(img: Image.Image, max_pixels: int = MAX_PIXELS, align: i
               <table class="data-table compact">
                 <thead>
                   <tr>
-                    <th data-zh="I1 · 导航、摘要树与 2×2 思考拆解（vidore_v3_finance_en，n = 120）" data-en="I1 · Navigation, Summary Tree &amp; 2×2 Thinking Split (n = 120)">I1 · 导航、摘要树与 2×2 思考拆解（vidore_v3_finance_en，n = 120）</th>
+                    <th data-zh="I1 · 导航、摘要树与 2×2 思考对照（vidore_v3_finance_en，n = 120）" data-en="I1 · Navigation, Summary Tree &amp; 2×2 Thinking Split (n = 120)">I1 · 导航、摘要树与 2×2 思考对照（vidore_v3_finance_en，n = 120）</th>
                     <th class="num">Qwen4 Judge<br/>Str / Grd</th>
                     <th class="num">Gemma-4 Judge<br/>Str / Grd</th>
                     <th class="num">Page Rec /<br/>AnyHit</th>
@@ -1348,7 +1348,7 @@ def resize_to_pixel_cap(img: Image.Image, max_pixels: int = MAX_PIXELS, align: i
         <summary data-zh="附录 J：VISOR-7B（ACM MM 2026）官方权重 2×2 正交消融（540 题）与前缀缓存压测（n = 70）" data-en="Appendix J: Official VISOR-7B (ACM MM 2026) 2×2 Orthogonal Ablation (540q) &amp; Prefix-Cache Serving Benchmark (n = 70)">附录 J：VISOR-7B（ACM MM 2026）官方权重 2×2 正交消融（540 题）与前缀缓存压测（n = 70）</summary>
         <div class="details-body">
           <div class="lang-zh">
-            <p>拉取官方仓库 <code>syc1336/VISOR</code> 与发布权重 <code>syc1336/VISOR-7B</code>（基座 <code>Qwen2.5-VL-7B-Instruct</code>），沿用与附录 H 完全相同的 540 题、ColQwen2.5 检索器和 Qwen4 裁判。先通过 20 题 smoke test 确认 <code>VISOR-7B</code> 实际输出 0–1000 归一化坐标，官方设置在 SlideVQA 达 81.33%、ViDoSeek 达 74.00%。为单变量拆解上下文管理与裁剪，设计 2×2 正交对照（纯追加组将相同的 <code>COLLECTED EVIDENCE</code> 追加到最新 user 消息尾部，不改写前缀、不丢弃旧图，保持信息量一致）外加 <code>Static-1024</code>。</p>
+            <p>拉取官方仓库 <code>syc1336/VISOR</code> 与发布权重 <code>syc1336/VISOR-7B</code>（基座 <code>Qwen2.5-VL-7B-Instruct</code>），沿用与附录 H 完全相同的 540 题、ColQwen2.5 检索器和 Qwen4 裁判。先通过 20 题 smoke test 确认 <code>VISOR-7B</code> 实际输出 0–1000 归一化坐标，官方设置在 SlideVQA 达 81.33%、ViDoSeek 达 74.00%。为单变量区分上下文管理与裁剪，设计 2×2 正交对照（纯追加组将相同的 <code>COLLECTED EVIDENCE</code> 追加到最新 user 消息尾部，不改写前缀、不丢弃旧图，保持信息量一致）外加 <code>Static-1024</code>。</p>
           </div>
           <div class="lang-en">
             <p>Evaluated using official <code>syc1336/VISOR</code> and <code>syc1336/VISOR-7B</code> (<code>Qwen2.5-VL-7B-Instruct</code> base) on the exact same 540 queries, ColQwen2.5 retriever, and Qwen4 judge as Appendix H. A 20-query smoke check confirmed 0–1000 normalized bbox output; official setup achieves 81.33% on SlideVQA and 74.00% on ViDoSeek. The 2×2 design pairs sliding-window vs. append-only (appending the same <code>COLLECTED EVIDENCE</code> text at the tail of each new user turn so information content matches without mutating prefix KV blocks) against 512+crop vs. Static-768, plus Static-1024.</p>
