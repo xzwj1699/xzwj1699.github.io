@@ -207,7 +207,7 @@
       <h2 data-zh="3. 四篇顶会方法的官方代码，我们拆开跑了一遍" data-en="3. Taking Apart Four Top-Venue Official Codebases">3. 四篇顶会方法的官方代码，我们拆开跑了一遍</h2>
 
       <div class="lang-zh">
-        <p>之前的对比都是我们按论文思路自己复现的，难免有人觉得复现得不到位。所以我们找来了 <code>VRAG-RL</code>、<code>RegionRAG</code>、<code>DocPrune</code>、<code>VISOR</code> 四篇的官方代码和权重，在同一批 <strong>540 道题</strong>上（ViDoSeek 150 题、SlideVQA 150 题、Mixed-50K 240 题）一个组件一个组件地拆。每组只和同一个基座模型的统一缩放比，详细数据和统计检验在附录 H 和附录 J。</p>
+        <p>之前的对比都是我们按论文思路自己复现的，难免有人觉得复现得不到位。附录 B 列出的 8 篇同类论文里，<code>VRAG-RL</code>、<code>RegionRAG</code>、<code>DocPrune</code>、<code>VISOR</code> 这四篇是已录用顶会且放出完整官方代码和权重的（其余四篇尚未发布完整权重或为近期预印本）。我们把这四篇的官方代码和权重拉来，在同一批 <strong>540 道题</strong>上（ViDoSeek 150 题、SlideVQA 150 题、Mixed-50K 240 题）一个组件一个组件地拆。每组只和同一个基座模型的统一缩放比，详细数据和统计检验在附录 H 和附录 J。</p>
 
         <h3><code>VRAG-RL</code>（NeurIPS 2025）</h3>
         <p>RL 训练后，7B 模型的准确率从 32.8% 涨到 <strong>60.2%</strong>。我们把同一个模型的裁剪功能关掉，每页改喂 80 万像素的整页，总分还是 <strong>60.2%</strong>。只喂 40 万像素也有 <strong>55.9%</strong>，相当于保留了约 85% 的涨幅。所以涨点主要来自模型学会了怎么调用搜索（SlideVQA 上的召回从 44% 涨到 87%），裁剪起的作用是省下大约两成 token。</p>
@@ -225,7 +225,7 @@
         <p><code>VISOR</code> 也是在 7B 模型上学会搜索和裁剪，另外加了一个滑动窗口，只保留最近两轮的图片，旧内容整理成一份证据摘要。我们测下来，它只在 <strong>7% 左右</strong>的题上用了裁剪；关掉裁剪、改喂更高分辨率，准确率没有下降（62.2% 到 63.5% / 64.8%）。滑动窗口让前缀缓存的命中率降了一半（38% 对 78%），但因为丢掉了旧图，每题实际要算的 token 和纯追加差不多，显存峰值还低了六成。</p>
       </div>
       <div class="lang-en">
-        <p>Our earlier comparisons used our own implementations, which always leaves room to question fidelity. So we took the official code and checkpoints of <code>VRAG-RL</code>, <code>RegionRAG</code>, <code>DocPrune</code>, and <code>VISOR</code> and tested them component by component on the same <strong>540 queries</strong> (150 ViDoSeek, 150 SlideVQA, 240 Mixed-50K). Each method is compared only against uniform resizing on the same base model. Full tables and statistical tests are in Appendices H and J.</p>
+        <p>Our earlier comparisons used our own implementations, which always leaves room to question fidelity. Out of the eight related visual document RAG papers listed in Appendix B, four accepted top-venue works have released full official code and weights: <code>VRAG-RL</code>, <code>RegionRAG</code>, <code>DocPrune</code>, and <code>VISOR</code> (the other four have not released full checkpoints yet or are recent preprints). We ran all four official codebases component by component on the same <strong>540 queries</strong> (150 ViDoSeek, 150 SlideVQA, 240 Mixed-50K). Each method is compared only against uniform resizing on the same base model. Full tables and statistical tests are in Appendices H and J.</p>
 
         <h3><code>VRAG-RL</code> (NeurIPS 2025)</h3>
         <p>After RL training, the 7B model rises from 32.8% to <strong>60.2%</strong>. When we disable cropping on the same model and feed full pages at 800K pixels instead, the score stays at <strong>60.2%</strong>. Feeding full pages at 400K pixels still reaches <strong>55.9%</strong>, keeping about 85% of the total gain. Most of the improvement comes from learning how to call search (SlideVQA recall rises from 44% to 87%), while cropping saves roughly 20% of prompt tokens.</p>
@@ -243,127 +243,154 @@
         <p><code>VISOR</code> also trains a 7B model to search and crop, adding a sliding window that keeps only the two most recent visual turns while condensing earlier turns into a text evidence ledger. In our 540-query test, it invoked cropping on only about <strong>7%</strong> of queries; disabling cropping and feeding higher-resolution full pages did not hurt accuracy (62.2% to 63.5% / 64.8%). The sliding window cut prefix-cache hit rate in half (38% vs. 78%), yet because old images are dropped, actual uncached prefill compute per query stayed close to append-only while peak KV memory dropped by about 60%.</p>
       </div>
 
-      <!-- NEW Figure 2: 3-Panel Cost-vs-Accuracy Scatter Chart (Official Codebases, Same-Backbone Only) -->
+      <!-- Figure 2: 2x2 4-Panel Cost-vs-Accuracy Scatter Chart (All 4 Official Codebases, Same-Backbone Only) -->
       <div class="chart-card">
-        <div class="chart-title" data-zh="图 2：官方代码的成本和精度（每组只和同一基座的统一缩放比）" data-en="Figure 2: Cost and Accuracy of Official Codebases (Each Compared on Its Own Backbone)">图 2：官方代码的成本和精度（每组只和同一基座的统一缩放比）</div>
-        <div class="chart-sub" data-zh="左：VRAG-RL；中：RegionRAG；右：DocPrune（VISOR 2×2 与缓存压测见附录 J）。三组基座不同，不要跨图比较。" data-en="Left: VRAG-RL; Middle: RegionRAG; Right: DocPrune (VISOR 2×2 and cache sweep in Appendix J). Do not compare across panels.">左：VRAG-RL；中：RegionRAG；右：DocPrune（VISOR 2×2 与缓存压测见附录 J）。三组基座不同，不要跨图比较。</div>
-        <svg class="chart-svg" viewBox="0 0 820 302" role="img" aria-label="Three-panel cost vs accuracy scatter plot comparing VRAG-RL, RegionRAG RegionRet, and DocPrune against same-backbone static baselines">
+        <div class="chart-title" data-zh="图 2：四篇顶会官方代码的成本和精度（每组只和同一基座的统一缩放比）" data-en="Figure 2: Cost and Accuracy of Four Top-Venue Official Codebases (Same-Backbone Comparisons)">图 2：四篇顶会官方代码的成本和精度（每组只和同一基座的统一缩放比）</div>
+        <div class="chart-sub" data-zh="左上：VRAG-RL；右上：VISOR；左下：RegionRAG；右下：DocPrune。四组基座与坐标不同，不要跨图比较。" data-en="Top-left: VRAG-RL; Top-right: VISOR; Bottom-left: RegionRAG; Bottom-right: DocPrune. Do not compare across panels.">左上：VRAG-RL；右上：VISOR；左下：RegionRAG；右下：DocPrune。四组基座与坐标不同，不要跨图比较。</div>
+        <svg class="chart-svg" viewBox="0 0 820 554" role="img" aria-label="2x2 four-panel cost vs accuracy scatter plot comparing VRAG-RL, VISOR, RegionRAG RegionRet, and DocPrune against same-backbone static baselines">
           <!-- Shared Legend -->
-          <g font-size="11" font-weight="600">
-            <circle cx="52" cy="14" r="4.5" fill="#2563eb"/><text x="62" y="18" fill="#1e40af">同基座 Static 曲线</text>
-            <rect x="190" y="9.5" width="9" height="9" rx="1.5" fill="#7c3aed"/><text x="205" y="18" fill="#6d28d9">官方裁剪 / 放大</text>
-            <polygon points="325,9 331,14 325,19 319,14" fill="#0d9488"/><text x="337" y="18" fill="#0f766e">单轮静态 / 通用剪枝 BTP+CTP</text>
-            <circle cx="528" cy="14" r="4.5" fill="#ffffff" stroke="#d97706" stroke-width="2"/><text x="538" y="18" fill="#b45309">QTP=0.4（本设置观察*）</text>
-            <circle cx="688" cy="14" r="4" fill="#ffffff" stroke="#94a3b8" stroke-width="1.8"/><text x="698" y="18" fill="#64748b">未微调 7B 基座</text>
+          <g font-size="11.5" font-weight="600">
+            <circle cx="48" cy="15" r="4.5" fill="#2563eb"/><text x="58" y="19" fill="#1e40af">同基座 Static 曲线</text>
+            <rect x="192" y="10.5" width="9" height="9" rx="1.5" fill="#7c3aed"/><text x="207" y="19" fill="#6d28d9">官方裁剪 / 放大</text>
+            <polygon points="334,10 340,15 334,20 328,15" fill="#0d9488"/><text x="346" y="19" fill="#0f766e">单轮静态 / 通用剪枝 BTP+CTP</text>
+            <circle cx="540" cy="15" r="4.5" fill="#ffffff" stroke="#d97706" stroke-width="2"/><text x="550" y="19" fill="#b45309">QTP=0.4*</text>
+            <circle cx="634" cy="15" r="4.2" fill="#ffffff" stroke="#64748b" stroke-width="1.8"/><text x="644" y="19" fill="#475569">基座 / Append-Only</text>
           </g>
 
-          <!-- PANEL 1: VRAG-RL (x: 46..256 -> 1.5K..7.0K; y: 66..234 -> 30%..66%) -->
-          <text x="151" y="45" font-size="12" font-weight="700" fill="#0f172a" text-anchor="middle">VRAG-RL (Qwen2.5-VL-7B)</text>
-          <line x1="46" y1="66" x2="46" y2="234" stroke="#cbd5e1" stroke-width="1.2"/>
-          <line x1="46" y1="234" x2="256" y2="234" stroke="#cbd5e1" stroke-width="1.2"/>
-          <line x1="46" y1="187" x2="256" y2="187" stroke="#e2e8f0" stroke-width="1"/>
-          <line x1="46" y1="141" x2="256" y2="141" stroke="#e2e8f0" stroke-width="1"/>
-          <line x1="46" y1="94"  x2="256" y2="94"  stroke="#e2e8f0" stroke-width="1"/>
-          <text x="40" y="238" font-size="10" fill="#64748b" text-anchor="end">30%</text>
-          <text x="40" y="191" font-size="10" fill="#64748b" text-anchor="end">40%</text>
-          <text x="40" y="145" font-size="10" fill="#64748b" text-anchor="end">50%</text>
-          <text x="40" y="98"  font-size="10" fill="#64748b" text-anchor="end">60%</text>
-          <text x="65"  y="250" font-size="10" fill="#64748b" text-anchor="middle">2K</text>
-          <text x="141" y="250" font-size="10" fill="#64748b" text-anchor="middle">4K</text>
-          <text x="218" y="250" font-size="10" fill="#64748b" text-anchor="middle">6K</text>
-          <text x="151" y="268" font-size="10.5" fill="#475569" text-anchor="middle">平均 Prompt Tokens</text>
+          <!-- PANEL 1 (Top-Left): VRAG-RL (x: 64..376 -> 1.5K..7.0K; y: 66..226 -> 30%..66%) -->
+          <text x="220" y="48" font-size="12.5" font-weight="700" fill="#0f172a" text-anchor="middle">VRAG-RL (Qwen2.5-VL-7B)</text>
+          <line x1="64" y1="66"  x2="64"  y2="226" stroke="#cbd5e1" stroke-width="1.2"/>
+          <line x1="64" y1="226" x2="376" y2="226" stroke="#cbd5e1" stroke-width="1.2"/>
+          <line x1="64" y1="182" x2="376" y2="182" stroke="#e2e8f0" stroke-width="1"/>
+          <line x1="64" y1="137" x2="376" y2="137" stroke="#e2e8f0" stroke-width="1"/>
+          <line x1="64" y1="93"  x2="376" y2="93"  stroke="#e2e8f0" stroke-width="1"/>
+          <text x="56" y="230" font-size="10.5" fill="#64748b" text-anchor="end">30%</text>
+          <text x="56" y="186" font-size="10.5" fill="#64748b" text-anchor="end">40%</text>
+          <text x="56" y="141" font-size="10.5" fill="#64748b" text-anchor="end">50%</text>
+          <text x="56" y="97"  font-size="10.5" fill="#64748b" text-anchor="end">60%</text>
+          <text x="92"  y="243" font-size="10.5" fill="#64748b" text-anchor="middle">2K</text>
+          <text x="206" y="243" font-size="10.5" fill="#64748b" text-anchor="middle">4K</text>
+          <text x="319" y="243" font-size="10.5" fill="#64748b" text-anchor="middle">6K</text>
+          <text x="220" y="261" font-size="11" fill="#475569" text-anchor="middle">平均 Prompt Tokens</text>
 
-          <!-- VRAG NoCrop Static curve: 512 (160.5,113.1), 768 (197.2,101.9), 1024 (236.1,93.1) -->
-          <polyline fill="none" stroke="#2563eb" stroke-width="2.4" points="160.5,113.1 197.2,101.9 236.1,93.1"/>
-          <circle cx="160.5" cy="113.1" r="4" fill="#2563eb"/>
-          <circle cx="197.2" cy="101.9" r="4" fill="#2563eb"/>
-          <circle cx="236.1" cy="93.1"  r="4.5" fill="#2563eb"/>
-          <!-- Base 7B -->
-          <circle cx="65.5" cy="220.9" r="4" fill="#ffffff" stroke="#94a3b8" stroke-width="1.8"/>
-          <circle cx="65.1" cy="201.3" r="4" fill="#ffffff" stroke="#94a3b8" stroke-width="1.8"/>
-          <!-- Official 512+Crop (178.5, 93.1) -->
-          <rect x="173.5" y="88.1" width="10" height="10" rx="1.8" fill="#7c3aed" stroke="#ffffff" stroke-width="1.2"/>
-          <!-- Single-turn Static-576 (78.1, 81.9) -->
-          <polygon points="78.1,75.4 84.6,81.9 78.1,88.4 71.6,81.9" fill="#0d9488" stroke="#ffffff" stroke-width="1.2"/>
+          <polyline fill="none" stroke="#2563eb" stroke-width="2.5" points="234.2,110.8 288.8,100.1 346.5,91.8"/>
+          <circle cx="234.2" cy="110.8" r="4.2" fill="#2563eb"/>
+          <circle cx="288.8" cy="100.1" r="4.2" fill="#2563eb"/>
+          <circle cx="346.5" cy="91.8"  r="4.5" fill="#2563eb"/>
+          <circle cx="93.2" cy="213.6" r="4.2" fill="#ffffff" stroke="#64748b" stroke-width="1.8"/>
+          <circle cx="92.5" cy="194.7" r="4.2" fill="#ffffff" stroke="#64748b" stroke-width="1.8"/>
+          <rect x="255.8" y="86.8" width="10" height="10" rx="1.8" fill="#7c3aed" stroke="#ffffff" stroke-width="1.2"/>
+          <polygon points="111.5,74.7 118.0,81.2 111.5,87.7 105.0,81.2" fill="#0d9488" stroke="#ffffff" stroke-width="1.2"/>
 
-          <text x="86"  y="78"  font-size="9.5" font-weight="700" fill="#0f766e" text-anchor="start">单轮 576: 62.6%</text>
-          <text x="184" y="82"  font-size="9.5" font-weight="700" fill="#6d28d9" text-anchor="start">官方裁剪 60.2%</text>
-          <text x="252" y="124" font-size="9.5" font-weight="600" fill="#1e40af" text-anchor="end">NoCrop 512→1024</text>
-          <text x="252" y="137" font-size="9"   fill="#1e40af" text-anchor="end">55.9% → 60.2%</text>
-          <text x="74"  y="214" font-size="9.5" fill="#64748b" text-anchor="start">未微调 7B (33–37%)</text>
+          <text x="123" y="85"  font-size="10.5" font-weight="700" fill="#0f766e" text-anchor="start">单轮 576: 62.6%</text>
+          <text x="261" y="79"  font-size="10.5" font-weight="700" fill="#6d28d9" text-anchor="middle">官方裁剪 60.2%</text>
+          <text x="355" y="121" font-size="10.5" font-weight="600" fill="#1e40af" text-anchor="end">NoCrop 512→1024</text>
+          <text x="355" y="135" font-size="9.8"  fill="#1e40af" text-anchor="end">55.9% → 60.2%</text>
+          <text x="104" y="208" font-size="10.2" fill="#64748b" text-anchor="start">未微调 7B (33–37%)</text>
 
-          <!-- PANEL 2: RegionRAG / RegionRet (x: 308..518 -> 0.8K..4.5K; y: 66..234 -> 50%..68%) -->
-          <text x="413" y="45" font-size="12" font-weight="700" fill="#0f172a" text-anchor="middle">RegionRAG (官方 RegionRet)</text>
-          <line x1="308" y1="66" x2="308" y2="234" stroke="#cbd5e1" stroke-width="1.2"/>
-          <line x1="308" y1="234" x2="518" y2="234" stroke="#cbd5e1" stroke-width="1.2"/>
-          <line x1="308" y1="187" x2="518" y2="187" stroke="#e2e8f0" stroke-width="1"/>
-          <line x1="308" y1="141" x2="518" y2="141" stroke="#e2e8f0" stroke-width="1"/>
-          <line x1="308" y1="94"  x2="518" y2="94"  stroke="#e2e8f0" stroke-width="1"/>
-          <text x="302" y="238" font-size="10" fill="#64748b" text-anchor="end">50%</text>
-          <text x="302" y="191" font-size="10" fill="#64748b" text-anchor="end">55%</text>
-          <text x="302" y="145" font-size="10" fill="#64748b" text-anchor="end">60%</text>
-          <text x="302" y="98"  font-size="10" fill="#64748b" text-anchor="end">65%</text>
-          <text x="319" y="250" font-size="10" fill="#64748b" text-anchor="middle">1K</text>
-          <text x="376" y="250" font-size="10" fill="#64748b" text-anchor="middle">2K</text>
-          <text x="433" y="250" font-size="10" fill="#64748b" text-anchor="middle">3K</text>
-          <text x="490" y="250" font-size="10" fill="#64748b" text-anchor="middle">4K</text>
-          <text x="413" y="268" font-size="10.5" fill="#475569" text-anchor="middle">平均 Prompt Tokens</text>
+          <!-- PANEL 2 (Top-Right): VISOR (x: 468..780 -> 3.2K..5.3K uncached; y: 66..226 -> 55%..67%) -->
+          <text x="624" y="48" font-size="12.5" font-weight="700" fill="#0f172a" text-anchor="middle">VISOR (Qwen2.5-VL-7B，官方 2×2)</text>
+          <line x1="468" y1="66"  x2="468" y2="226" stroke="#cbd5e1" stroke-width="1.2"/>
+          <line x1="468" y1="226" x2="780" y2="226" stroke="#cbd5e1" stroke-width="1.2"/>
+          <line x1="468" y1="186" x2="780" y2="186" stroke="#e2e8f0" stroke-width="1"/>
+          <line x1="468" y1="146" x2="780" y2="146" stroke="#e2e8f0" stroke-width="1"/>
+          <line x1="468" y1="106" x2="780" y2="106" stroke="#e2e8f0" stroke-width="1"/>
+          <text x="460" y="230" font-size="10.5" fill="#64748b" text-anchor="end">55%</text>
+          <text x="460" y="190" font-size="10.5" fill="#64748b" text-anchor="end">58%</text>
+          <text x="460" y="150" font-size="10.5" fill="#64748b" text-anchor="end">61%</text>
+          <text x="460" y="110" font-size="10.5" fill="#64748b" text-anchor="end">64%</text>
+          <text x="513" y="243" font-size="10.5" fill="#64748b" text-anchor="middle">3.5K</text>
+          <text x="587" y="243" font-size="10.5" fill="#64748b" text-anchor="middle">4.0K</text>
+          <text x="661" y="243" font-size="10.5" fill="#64748b" text-anchor="middle">4.5K</text>
+          <text x="735" y="243" font-size="10.5" fill="#64748b" text-anchor="middle">5.0K</text>
+          <text x="624" y="261" font-size="11" fill="#475569" text-anchor="middle">实际未缓存 Prompt Tokens（引擎实测）</text>
 
-          <!-- Static curve: 256 (325.0,192.6), 576 (395.4,116.5), 768 (427.8,102.7), 1280 (486.2,80.2) -->
-          <polyline fill="none" stroke="#2563eb" stroke-width="2.4" points="325.0,192.6 395.4,116.5 427.8,102.7 486.2,80.2"/>
-          <circle cx="325.0" cy="192.6" r="4" fill="#2563eb"/>
-          <circle cx="395.4" cy="116.5" r="4.5" fill="#2563eb"/>
-          <circle cx="427.8" cy="102.7" r="4.5" fill="#2563eb"/>
-          <circle cx="486.2" cy="80.2"  r="4.5" fill="#2563eb"/>
-          <!-- RegionRet points: t020 (359.1,137.2), t015 (373.3,138.9), bbox+img (501.0,99.2) -->
-          <rect x="354.1" y="132.2" width="10" height="10" rx="1.8" fill="#7c3aed" stroke="#ffffff" stroke-width="1.2"/>
-          <rect x="368.3" y="133.9" width="10" height="10" rx="1.8" fill="#7c3aed" stroke="#ffffff" stroke-width="1.2"/>
-          <rect x="496.0" y="94.2"  width="10" height="10" rx="1.8" fill="#7c3aed" stroke="#ffffff" stroke-width="1.2"/>
+          <!-- Append-Only dashed pair: 512+Crop (519.0,176.7) -> NoCrop 768 (534.7,134.7) -->
+          <line x1="519.0" y1="176.7" x2="534.7" y2="134.7" stroke="#94a3b8" stroke-width="1.8" stroke-dasharray="4 3"/>
+          <circle cx="519.0" cy="176.7" r="4.5" fill="#ffffff" stroke="#64748b" stroke-width="2"/>
+          <circle cx="534.7" cy="134.7" r="4.5" fill="#ffffff" stroke="#64748b" stroke-width="2"/>
+          <!-- SW NoCrop curve: Static-768 (658.6,112.4) -> Static-1024 (726.7,95.2) -->
+          <polyline fill="none" stroke="#2563eb" stroke-width="2.5" points="658.6,112.4 726.7,95.2"/>
+          <circle cx="658.6" cy="112.4" r="4.5" fill="#2563eb"/>
+          <circle cx="726.7" cy="95.2"  r="4.5" fill="#2563eb"/>
+          <!-- Official SW 512+Crop (567.1, 129.7) -->
+          <rect x="562.1" y="124.7" width="10" height="10" rx="1.8" fill="#7c3aed" stroke="#ffffff" stroke-width="1.2"/>
 
-          <text x="480" y="73"  font-size="9.5" font-weight="700" fill="#1e40af" text-anchor="end">Full-Res 66.5%</text>
-          <text x="389" y="106" font-size="9.5" font-weight="600" fill="#1e40af" text-anchor="end">Static-576 / 768</text>
-          <text x="333" y="205" font-size="9.5" fill="#1e40af" text-anchor="start">Static-256</text>
-          <text x="362" y="159" font-size="9.5" font-weight="700" fill="#6d28d9" text-anchor="start">RegionRet t020/t015</text>
-          <text x="362" y="171" font-size="8.8" fill="#6d28d9" text-anchor="start">60.2–60.4% (留 60–76% 页)</text>
-          <text x="515" y="119" font-size="9.5" font-weight="600" fill="#6d28d9" text-anchor="end">bbox+img 64.4%</text>
+          <text x="727" y="84"  font-size="10.5" font-weight="700" fill="#1e40af" text-anchor="middle">SW 1024: 64.8%</text>
+          <text x="665" y="131" font-size="10.2" font-weight="600" fill="#1e40af" text-anchor="start">SW 768: 63.5%</text>
+          <text x="572" y="99"  font-size="10.5" font-weight="700" fill="#6d28d9" text-anchor="middle">官方 SW 62.2%</text>
+          <text x="572" y="112" font-size="9.5"  fill="#6d28d9" text-anchor="middle">(仅 7.4% 题裁剪)</text>
+          <text x="530" y="194" font-size="9.8"  fill="#475569" text-anchor="start">Append 512+Crop 58.7%</text>
+          <text x="478" y="120" font-size="9.8"  fill="#475569" text-anchor="start">Append 768</text>
+          <text x="478" y="132" font-size="9.5"  fill="#475569" text-anchor="start">61.9%</text>
 
-          <!-- PANEL 3: DocPrune (x: 570..780 -> 1.5s..6.3s; y: 66..234 -> 48%..63%) -->
-          <text x="675" y="45" font-size="12" font-weight="700" fill="#0f172a" text-anchor="middle">DocPrune (Qwen2-VL-7B)</text>
-          <line x1="570" y1="66" x2="570" y2="234" stroke="#cbd5e1" stroke-width="1.2"/>
-          <line x1="570" y1="234" x2="780" y2="234" stroke="#cbd5e1" stroke-width="1.2"/>
-          <line x1="570" y1="212" x2="780" y2="212" stroke="#e2e8f0" stroke-width="1"/>
-          <line x1="570" y1="156" x2="780" y2="156" stroke="#e2e8f0" stroke-width="1"/>
-          <line x1="570" y1="100" x2="780" y2="100" stroke="#e2e8f0" stroke-width="1"/>
-          <text x="564" y="216" font-size="10" fill="#64748b" text-anchor="end">50%</text>
-          <text x="564" y="160" font-size="10" fill="#64748b" text-anchor="end">55%</text>
-          <text x="564" y="104" font-size="10" fill="#64748b" text-anchor="end">60%</text>
-          <text x="592" y="250" font-size="10" fill="#64748b" text-anchor="middle">2s</text>
-          <text x="636" y="250" font-size="10" fill="#64748b" text-anchor="middle">3s</text>
-          <text x="679" y="250" font-size="10" fill="#64748b" text-anchor="middle">4s</text>
-          <text x="723" y="250" font-size="10" fill="#64748b" text-anchor="middle">5s</text>
-          <text x="767" y="250" font-size="10" fill="#64748b" text-anchor="middle">6s</text>
-          <text x="675" y="268" font-size="10.5" fill="#475569" text-anchor="middle">平均单题延迟（秒）</text>
+          <!-- PANEL 3 (Bottom-Left): RegionRAG / RegionRet (x: 64..376 -> 0.8K..4.5K; y: 324..484 -> 50%..68%) -->
+          <text x="220" y="306" font-size="12.5" font-weight="700" fill="#0f172a" text-anchor="middle">RegionRAG (官方 RegionRet)</text>
+          <line x1="64" y1="324" x2="64"  y2="484" stroke="#cbd5e1" stroke-width="1.2"/>
+          <line x1="64" y1="484" x2="376" y2="484" stroke="#cbd5e1" stroke-width="1.2"/>
+          <line x1="64" y1="440" x2="376" y2="440" stroke="#e2e8f0" stroke-width="1"/>
+          <line x1="64" y1="395" x2="376" y2="395" stroke="#e2e8f0" stroke-width="1"/>
+          <line x1="64" y1="351" x2="376" y2="351" stroke="#e2e8f0" stroke-width="1"/>
+          <text x="56" y="488" font-size="10.5" fill="#64748b" text-anchor="end">50%</text>
+          <text x="56" y="444" font-size="10.5" fill="#64748b" text-anchor="end">55%</text>
+          <text x="56" y="399" font-size="10.5" fill="#64748b" text-anchor="end">60%</text>
+          <text x="56" y="355" font-size="10.5" fill="#64748b" text-anchor="end">65%</text>
+          <text x="81"  y="501" font-size="10.5" fill="#64748b" text-anchor="middle">1K</text>
+          <text x="165" y="501" font-size="10.5" fill="#64748b" text-anchor="middle">2K</text>
+          <text x="250" y="501" font-size="10.5" fill="#64748b" text-anchor="middle">3K</text>
+          <text x="334" y="501" font-size="10.5" fill="#64748b" text-anchor="middle">4K</text>
+          <text x="220" y="519" font-size="11" fill="#475569" text-anchor="middle">平均 Prompt Tokens</text>
 
-          <!-- Static curve: 576 (611.1,112.0), 768 (651.8,105.9), FullRes (763.8,87.2) -->
-          <polyline fill="none" stroke="#2563eb" stroke-width="2.4" points="611.1,112.0 651.8,105.9 763.8,87.2"/>
-          <circle cx="611.1" cy="112.0" r="4.5" fill="#2563eb"/>
-          <circle cx="651.8" cy="105.9" r="4.5" fill="#2563eb"/>
-          <circle cx="763.8" cy="87.2"  r="4.5" fill="#2563eb"/>
-          <!-- BTP+CTP diamonds: Static-768+BTP+CTP (590.6,116.2), FullRes+BTP+CTP (634.3,93.3) -->
-          <polygon points="590.6,109.7 597.1,116.2 590.6,122.7 584.1,116.2" fill="#0d9488" stroke="#ffffff" stroke-width="1.2"/>
-          <polygon points="634.3,86.8  640.8,93.3  634.3,99.8  627.8,93.3"  fill="#0d9488" stroke="#ffffff" stroke-width="1.2"/>
-          <!-- QTP=0.4 hollow amber circle (591.0, 211.6) -->
-          <circle cx="591.0" cy="211.6" r="5" fill="#ffffff" stroke="#d97706" stroke-width="2.2"/>
+          <polyline fill="none" stroke="#2563eb" stroke-width="2.5" points="89.4,444.5 193.7,372.1 241.9,358.9 328.7,337.5"/>
+          <circle cx="89.4"  cy="444.5" r="4.2" fill="#2563eb"/>
+          <circle cx="193.7" cy="372.1" r="4.5" fill="#2563eb"/>
+          <circle cx="241.9" cy="358.9" r="4.5" fill="#2563eb"/>
+          <circle cx="328.7" cy="337.5" r="4.5" fill="#2563eb"/>
+          <rect x="134.6" y="386.8" width="10" height="10" rx="1.8" fill="#7c3aed" stroke="#ffffff" stroke-width="1.2"/>
+          <rect x="156.1" y="388.4" width="10" height="10" rx="1.8" fill="#7c3aed" stroke="#ffffff" stroke-width="1.2"/>
+          <rect x="346.0" y="350.6" width="10" height="10" rx="1.8" fill="#7c3aed" stroke="#ffffff" stroke-width="1.2"/>
 
-          <text x="776" y="79"  font-size="9.5" font-weight="700" fill="#1e40af" text-anchor="end">Full-Res 61.1%</text>
-          <text x="634" y="81"  font-size="9.5" font-weight="700" fill="#0f766e" text-anchor="middle">Full+BTP+CTP 60.6%</text>
-          <text x="656" y="122" font-size="9.5" font-weight="600" fill="#1e40af" text-anchor="start">Static-576 / 768</text>
-          <text x="578" y="138" font-size="9.5" font-weight="700" fill="#0f766e" text-anchor="start">768+BTP+CTP</text>
-          <text x="578" y="150" font-size="8.8" fill="#0f766e" text-anchor="start">58.5% (3.0×)</text>
-          <text x="601" y="215" font-size="9.5" font-weight="700" fill="#b45309" text-anchor="start">QTP=0.4 (50.0%)*</text>
+          <text x="320" y="329" font-size="10.5" font-weight="700" fill="#1e40af" text-anchor="end">Full-Res 66.5%</text>
+          <text x="190" y="361" font-size="10.2" font-weight="600" fill="#1e40af" text-anchor="end">Static-576 / 768</text>
+          <text x="98"  y="456" font-size="10"   fill="#1e40af" text-anchor="start">Static-256</text>
+          <text x="152" y="413" font-size="10.2" font-weight="700" fill="#6d28d9" text-anchor="start">RegionRet t020/t015</text>
+          <text x="152" y="426" font-size="9.5"  fill="#6d28d9" text-anchor="start">60.2–60.4% (留 60–76% 页)</text>
+          <text x="364" y="375" font-size="10.2" font-weight="600" fill="#6d28d9" text-anchor="end">bbox+img 64.4%</text>
+
+          <!-- PANEL 4 (Bottom-Right): DocPrune (x: 468..780 -> 1.5s..6.3s; y: 324..484 -> 48%..63%) -->
+          <text x="624" y="306" font-size="12.5" font-weight="700" fill="#0f172a" text-anchor="middle">DocPrune (Qwen2-VL-7B)</text>
+          <line x1="468" y1="324" x2="468" y2="484" stroke="#cbd5e1" stroke-width="1.2"/>
+          <line x1="468" y1="484" x2="780" y2="484" stroke="#cbd5e1" stroke-width="1.2"/>
+          <line x1="468" y1="463" x2="780" y2="463" stroke="#e2e8f0" stroke-width="1"/>
+          <line x1="468" y1="409" x2="780" y2="409" stroke="#e2e8f0" stroke-width="1"/>
+          <line x1="468" y1="356" x2="780" y2="356" stroke="#e2e8f0" stroke-width="1"/>
+          <text x="460" y="467" font-size="10.5" fill="#64748b" text-anchor="end">50%</text>
+          <text x="460" y="413" font-size="10.5" fill="#64748b" text-anchor="end">55%</text>
+          <text x="460" y="360" font-size="10.5" fill="#64748b" text-anchor="end">60%</text>
+          <text x="501" y="501" font-size="10.5" fill="#64748b" text-anchor="middle">2s</text>
+          <text x="566" y="501" font-size="10.5" fill="#64748b" text-anchor="middle">3s</text>
+          <text x="631" y="501" font-size="10.5" fill="#64748b" text-anchor="middle">4s</text>
+          <text x="696" y="501" font-size="10.5" fill="#64748b" text-anchor="middle">5s</text>
+          <text x="761" y="501" font-size="10.5" fill="#64748b" text-anchor="middle">6s</text>
+          <text x="624" y="519" font-size="11" fill="#475569" text-anchor="middle">平均单题延迟（秒）</text>
+
+          <polyline fill="none" stroke="#2563eb" stroke-width="2.5" points="528.8,367.8 589.4,362.0 755.7,344.2"/>
+          <circle cx="528.8" cy="367.8" r="4.5" fill="#2563eb"/>
+          <circle cx="589.4" cy="362.0" r="4.5" fill="#2563eb"/>
+          <circle cx="755.7" cy="344.2" r="4.5" fill="#2563eb"/>
+          <polygon points="498.4,365.3 504.9,371.8 498.4,378.3 491.9,371.8" fill="#0d9488" stroke="#ffffff" stroke-width="1.2"/>
+          <polygon points="563.5,343.5 570.0,350.0 563.5,356.5 557.0,350.0" fill="#0d9488" stroke="#ffffff" stroke-width="1.2"/>
+          <circle cx="499.0" cy="462.7" r="5" fill="#ffffff" stroke="#d97706" stroke-width="2.2"/>
+
+          <text x="766" y="335" font-size="10.5" font-weight="700" fill="#1e40af" text-anchor="end">Full-Res 61.1%</text>
+          <text x="564" y="337" font-size="10.5" font-weight="700" fill="#0f766e" text-anchor="middle">Full+BTP+CTP 60.6%</text>
+          <text x="598" y="378" font-size="10.2" font-weight="600" fill="#1e40af" text-anchor="start">Static-576 / 768</text>
+          <text x="480" y="395" font-size="10.2" font-weight="700" fill="#0f766e" text-anchor="start">768+BTP+CTP</text>
+          <text x="480" y="408" font-size="9.5"  fill="#0f766e" text-anchor="start">58.5% (3.0×)</text>
+          <text x="510" y="466" font-size="10.2" font-weight="700" fill="#b45309" text-anchor="start">QTP=0.4 (50.0%)*</text>
 
           <!-- Footnote inside SVG bottom -->
-          <text x="410" y="293" font-size="9.8" fill="#64748b" text-anchor="middle">* DocPrune 的 QTP 点是我们这批题上的结果，还没在原论文数据集上复现。</text>
+          <text x="410" y="544" font-size="10" fill="#64748b" text-anchor="middle">* DocPrune 的 QTP 点是我们这批题上的结果，还没在原论文数据集上复现；VISOR 组横轴用引擎实测未缓存 token（总 prompt 见附录 J）。</text>
         </svg>
       </div>
 
