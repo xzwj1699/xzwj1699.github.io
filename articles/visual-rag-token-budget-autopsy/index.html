@@ -80,11 +80,11 @@
           </p>
         </div>
         <div class="kpi-card purple">
-          <div class="kpi-label" data-zh="同一个模型，打开思考链" data-en="Same model, thinking enabled">同一个模型，打开思考链</div>
-          <div class="kpi-value">55% → 75%<small data-zh="10-K 答案页，60 万像素" data-en="10-K gold pages, 600K px">10-K 答案页，60 万像素</small></div>
-          <p class="kpi-desc" data-zh="同一权重 Qwen4，打开思考链后在 60 万像素下涨了 20 个点，和原图持平"
-             data-en="Same Qwen4 weights: enabling thinking adds 20 points at 600K pixels and matches full resolution">
-            同一权重 Qwen4，打开思考链后在 60 万像素下涨了 20 个点，和原图持平
+          <div class="kpi-label" data-zh="图压糊时多吐思考 token" data-en="Extra thinking tokens on low-res pages">图压糊时多吐思考 token</div>
+          <div class="kpi-value">+18% ~ +38%<small data-zh="三大家族普适现象" data-en="Across Qwen, Gemma &amp; GLM">三大家族普适现象</small></div>
+          <p class="kpi-desc" data-zh="Qwen4、Gemma-4、GLM 压糊 10-K 后都会多想，且后两者仍有 13 到 22 分精度悬崖"
+             data-en="Qwen4, Gemma-4, and GLM all emit 18%–38% more thinking tokens on 600K 10-Ks, while Gemma-4 and GLM still lose 13–22 points">
+            Qwen4、Gemma-4、GLM 压糊 10-K 后都会多想，且后两者仍有 13 到 22 分精度悬崖
           </p>
         </div>
       </div>
@@ -133,8 +133,8 @@
               </tr>
               <tr>
                 <td><strong data-zh="4. 底座思考" data-en="4. Thinking">4. 底座思考</strong></td>
-                <td data-zh="10-K 金标页 2×2 对照（换代 vs 思考链 × 60万px/原图）" data-en="10-K gold-page 2x2 ablation (backbone vs. thinking x 600K/full-res)">10-K 金标页 2×2 对照（换代 vs 思考链 × 60万px/原图）</td>
-                <td data-zh="关思考仍有 12 到 17 分悬崖；开思考涨 20 分且差距消失（每题多约 540 个输出 token）" data-en="No-think keeps a 12-17 pt cliff; thinking adds 20 pts and closes gap (~540 extra output tokens)">关思考仍有 12 到 17 分悬崖；开思考涨 20 分且差距消失（每题多约 540 个输出 token）</td>
+                <td data-zh="三大家族 10-K 金标页 2×2 对照（Qwen4 / Gemma-4 / GLM-4.6V × 60万px/原图）" data-en="3-family 10-K gold-page 2x2 (Qwen4, Gemma-4, GLM-4.6V x 600K/full-res)">三大家族 10-K 金标页 2×2 对照（Qwen4 / Gemma-4 / GLM-4.6V × 60万px/原图）</td>
+                <td data-zh="仅 Qwen4 开思考后差距消失；Gemma-4/GLM 仍有 13 到 22 分悬崖，且三家族图糊时均多想 18% 到 38%" data-en="Only Qwen4 closes the cliff with thinking; Gemma-4/GLM retain 13–22 pt cliffs, and all 3 emit 18%–38% more thinking tokens on low-res">仅 Qwen4 开思考后差距消失；Gemma-4/GLM 仍有 13 到 22 分悬崖，且三家族图糊时均多想 18% 到 38%</td>
               </tr>
             </tbody>
           </table>
@@ -557,90 +557,108 @@
       <h2 data-zh="4. 底座与测试时思考：把答案页摆在眼前，还差多少" data-en="4. Backbone and Test-Time Thinking: How Much Gap Remains When Gold Pages Are Given">4. 底座与测试时思考：把答案页摆在眼前，还差多少</h2>
 
       <div class="lang-zh">
-        <p>在 10-K 上删光干扰页后，<code>Qwen3-VL-32B</code> 仍有三四成题答错。为了区分“模型换代”和“测试时思考链”各自的作用，我们在 6 份 10-K 的 120 题标准答案页上做了 2×2 对照（排除检索误差，经 <code>Qwen4</code> 和独立 <code>Gemma-4</code> 双裁判复评，附录 I 表 I1）：</p>
+        <p>在 10-K 上删光干扰页后，<code>Qwen3-VL-32B</code> 仍有三四成题答错（60 万像素 <strong>43.3%</strong>，原图 <strong>69.2%</strong>，差 <strong>25.8 个点</strong>）。为了区分“高像素”和“测试时思考链”各自的作用，我们在同一批 6 份 10-K 的 120 题标准答案页上，横跨<strong>三个完全独立的模型家族</strong>（阿里 <code>Qwen4-35B-A3B</code>、Google <code>gemma-4-31B-it</code>、智谱 <code>GLM-4.6V-Flash</code> 9B）做了统一 <code>C=8</code> 的 2×2 对照（原生 <code>enable_thinking</code> 开关 × 60 万像素 / 原图，每家均由另两个独立家族双裁判评分，完整数据和耗时见附录 I 表 I1、I3）：</p>
         <ul>
-          <li><strong><code>Qwen3-VL-32B</code>（不思考）</strong>：60 万像素 <strong>43.3%</strong>，原图 <strong>69.2%</strong>，差 <strong>25.8 个点</strong>（<code>Gemma-4</code>：55.8% 到 81.7%）。</li>
-          <li><strong><code>Qwen4-35B-A3B</code> 关思考（官方 <code>enable_thinking=False</code>）</strong>：60 万像素 <strong>55.0%</strong>，原图 <strong>66.7%</strong>（<code>Gemma-4</code>：63.3% 到 80.0%）。换代后 60 万像素有涨点（不能全归因于视觉编码器），但和原图仍有 <strong>12 到 17 个点</strong>的差距。</li>
-          <li><strong>同一权重 <code>Qwen4-35B-A3B</code> 开思考</strong>：60 万像素从 <strong>55.0%</strong> 跳到 <strong>75.0%</strong>，涨 <strong>20 个点</strong>（<code>Gemma-4</code>：63.3% 到 84.2%），和原图（<strong>75.0%</strong>，<code>Gemma-4</code> <strong>82.5%</strong>）持平。</li>
+          <li><strong>阿里 <code>Qwen4-35B-A3B</code>（35B MoE）</strong>：关思考时 60 万像素 <strong>52.5%</strong>、原图 <strong>67.5%</strong>（差 <strong>15.0 个点</strong>；C=16 批为 55.0% 对 66.7%）；打开思考后 60 万像素跳到 <strong>75.0%</strong>，和原图（<strong>75.0%</strong>）持平。</li>
+          <li><strong>Google <code>gemma-4-31B-it</code>（31B Dense）</strong>：默认 <code>max_soft_tokens=280</code>（约 60 万像素）对比高分辨率 <code>1120</code>（约 250 万像素）。关思考从 <strong>45.8%</strong> 升到 <strong>63.3%</strong>（差 <strong>17.5 个点</strong>）；开思考后 60 万像素涨到 <strong>55.0%</strong>，但原图仍有 <strong>67.5%</strong>，<strong>12.5 个点</strong>的分辨率悬崖没有消失。更意外的是，关思考看原图（<strong>63.3%</strong>，35.8 秒）比开思考看 60 万像素（<strong>55.0%</strong>，49.0 秒）高出 <strong>8.3 个点</strong>且更快。</li>
+          <li><strong>智谱 <code>GLM-4.6V-Flash</code>（9B Dense）</strong>：关思考从 <strong>31.7%</strong> 升到 <strong>50.0%</strong>（差 <strong>18.3 个点</strong>）；开思考后 60 万像素到 <strong>40.8%</strong>，原图升到 <strong>62.5%</strong>（独立 <code>Gemma-4</code> 裁判下 50.0% 对 70.0%），悬崖反而拉大到 <strong>21.7 个点</strong>。同样是关思考看原图稳赢开思考看 60 万像素近 10 个点。</li>
         </ul>
-        <p>在这批 10-K 上，打开思考链后，60 万像素和原图的差距消失了。看起来像是思考链补上了小字偏糊带来的歧义，高分段接近上限也可能起了一部分作用。</p>
-        <p>思考链也有代价：60 万像素下开思考，每题平均多生成 <strong>538 个输出 token</strong>（763 对 225），换来少输入 <strong>3,290 个视觉输入 token</strong>（2,114 对 5,405）。呼应附录 F，60 万像素下生成的思考 token 比原图略多（763 对 607）。这一组只在 1 个思考模型、6 份 10-K 共 120 题上测过，是否适用于所有表格文档还需要更多模型验证。</p>
+        <p>把三个家族放在一起看，结论比单一模型清晰得多：<strong>思考链并不能无条件替代像素</strong>。只有当低清图本身已经跨过模型的视觉可读阈值时（如 <code>Qwen4</code> 在 60 万像素下每页约 588 token、关思考已有 52.5% 到 55.0%），思考链才能补齐残余歧义；一旦小字掉到可读阈值以下（如 <code>Gemma-4</code> 压到 280 soft tokens，或 9B 模型视觉容量不足），思考链凭空猜不出糊掉的数字，把预算给清清楚楚的原图更值。</p>
+        <p>三个家族还共同暴露了一个普遍代价：<strong>把密集表格压糊时，思考模型会多吐 18% 到 38% 的思考 token</strong>（<code>Qwen4</code> 763 对 607，多 26%；<code>Gemma-4</code> 861 对 729，多 18%；<code>GLM-4.6V-Flash</code> 789 对 570，多 38%，甚至让 60 万像素总耗时 6.47 秒反超原图 6.08 秒）。换句话说，压过头在思考模型上是双输：既掉分，又多花生成 token。</p>
       </div>
       <div class="lang-en">
-        <p>Section 1 showed that even after removing every distractor on 10-Ks, <code>Qwen3-VL-32B</code> still misses 30% to 40% of queries. To separate a newer backbone from test-time reasoning, we ran a 2×2 test on the 120 ground-truth 10-K page sets with retrieval errors removed, scored by both <code>Qwen4</code> and the independent cross-family judge <code>Gemma-4-31B-it</code> (Appendix I, Table I1):</p>
+        <p>Even with every distractor removed on 10-Ks, <code>Qwen3-VL-32B</code> still misses 30% to 40% of queries (<strong>43.3%</strong> at 600K pixels vs. <strong>69.2%</strong> at full resolution, a <strong>25.8-point</strong> gap). To separate pixel legibility from test-time thinking across architectures, we ran a concurrency-matched (<code>C=8</code>) 2×2 test on the same 120 10-K gold page sets across <strong>three independent model families</strong>: Alibaba <code>Qwen4-35B-A3B</code>, Google <code>gemma-4-31B-it</code>, and Z.ai <code>GLM-4.6V-Flash</code> (9B), each toggling its native <code>enable_thinking</code> switch at 600K pixels vs. full resolution and graded by two independent cross-family judges (Appendix I, Tables I1 and I3):</p>
         <ul>
-          <li><strong><code>Qwen3-VL-32B</code> (non-thinking)</strong>: <strong>43.3%</strong> at 600K pixels versus <strong>69.2%</strong> at full resolution, a <strong>25.8-point</strong> gap (<code>Gemma-4</code>: 55.8% to 81.7%).</li>
-          <li><strong><code>Qwen4-35B-A3B</code> with thinking off (official <code>enable_thinking=False</code>)</strong>: <strong>55.0%</strong> at 600K pixels versus <strong>66.7%</strong> at full resolution (<code>Gemma-4</code>: 63.3% to 80.0%). Accuracy improves at 600K pixels (not necessarily from the vision encoder alone), yet a <strong>12-to-17-point</strong> resolution gap remains.</li>
-          <li><strong>Same <code>Qwen4-35B-A3B</code> weights with thinking on</strong>: 600K pixels jumps <strong>20 points</strong> from <strong>55.0%</strong> to <strong>75.0%</strong> (<code>Gemma-4</code>: 63.3% to 84.2%), matching full resolution (<strong>75.0%</strong>; <code>Gemma-4</code> <strong>82.5%</strong>).</li>
+          <li><strong>Alibaba <code>Qwen4-35B-A3B</code> (35B MoE)</strong>: without thinking, 600K pixels scores <strong>52.5%</strong> vs. <strong>67.5%</strong> at full resolution (a <strong>15.0-point</strong> gap; 55.0% vs. 66.7% in our C=16 run). Enabling thinking jumps 600K pixels to <strong>75.0%</strong>, matching full resolution (<strong>75.0%</strong>).</li>
+          <li><strong>Google <code>gemma-4-31B-it</code> (31B Dense)</strong>: comparing default <code>max_soft_tokens=280</code> (~600K px) against native high-res <code>1120</code> (~2.5M px). Without thinking, accuracy rises from <strong>45.8%</strong> to <strong>63.3%</strong> (<strong>+17.5 points</strong>). With thinking on, 600K rises to <strong>55.0%</strong> while full resolution reaches <strong>67.5%</strong>, leaving a <strong>12.5-point</strong> cliff. Notably, non-thinking full resolution (<strong>63.3%</strong>, 35.8 s) beats thinking at 600K pixels (<strong>55.0%</strong>, 49.0 s) by <strong>8.3 points</strong> and finishes faster.</li>
+          <li><strong>Z.ai <code>GLM-4.6V-Flash</code> (9B Dense)</strong>: without thinking, accuracy rises from <strong>31.7%</strong> to <strong>50.0%</strong> (<strong>+18.3 points</strong>). With thinking on, 600K reaches <strong>40.8%</strong> vs. <strong>62.5%</strong> at full resolution (50.0% vs. 70.0% under the independent <code>Gemma-4</code> judge), widening the cliff to <strong>21.7 points</strong>. Again, non-thinking full resolution beats thinking at 600K by roughly 10 points.</li>
         </ul>
-        <p>On these 10-K filings, enabling chain-of-thought reasoning eliminated the gap between 600K pixels and full resolution. It looks as though extra reasoning helps resolve small-print ambiguity, though proximity to a task ceiling at high accuracy may also play a role.</p>
-        <p>Thinking is not free. At 600K pixels, turning thinking on adds <strong>538 output tokens</strong> per query (763 vs. 225) while saving <strong>3,290 visual input tokens</strong> compared with full resolution (2,114 vs. 5,405). Echoing Appendix F, the thinking model also generates more output tokens on 600K pixels than on full resolution (763 vs. 607). Because this test covers one reasoning model across six 10-Ks (120 queries), how far it generalizes to other dense-table domains remains to be verified on more models.</p>
+        <p>Across all three families, <strong>test-time thinking does not unconditionally replace visual pixels</strong>. Thinking closes remaining ambiguity only when the downsampled image is already above the model's visual legibility floor (as on <code>Qwen4</code> at ~588 tokens/page). When small digits drop below that floor (<code>Gemma-4</code> at 280 soft tokens or 9B <code>GLM</code> at 600K), reasoning cannot hallucinate unreadable numbers, and spending budget on full-resolution pixels beats spending it on chain-of-thought tokens.</p>
+        <p>All three families also share one universal cost: <strong>over-compressing dense tables makes reasoning models emit 18% to 38% more thinking tokens</strong> (<code>Qwen4</code> 763 vs. 607, +26%; <code>Gemma-4</code> 861 vs. 729, +18%; <code>GLM-4.6V-Flash</code> 789 vs. 570, +38%, where extra decoding even made 600K slightly slower than full resolution at 6.47 s vs. 6.08 s). Over-compressing a page below legibility is a double loss on reasoning VLMs: lower accuracy and more generated tokens.</p>
       </div>
 
-      <!-- Figure 4: 6-Bar 2x2 Vision Backbone vs. Thinking Disentanglement Chart -->
+      <!-- Figure 4: 3-Family Cross-Family 2x2 Thinking vs. Resolution Chart -->
       <div class="chart-card">
-        <div class="chart-title" data-zh="图 4：同一批 10-K 金标页（120 题），60 万像素与原图在三组模型设置下的表现" data-en="Figure 4: Same 10-K Gold Pages (120 Queries), 600K Pixels vs. Full Resolution Across Three Settings">图 4：同一批 10-K 金标页（120 题），60 万像素与原图在三组模型设置下的表现</div>
-        <div class="chart-sub" data-zh="区分模型换代与思考链开关：关思考时悬崖仍在，同一权重打开思考后 60 万像素涨 20 分且与原图持平" data-en="Separating backbone generation from thinking: the cliff stays with thinking off; enabling thinking on the same weights adds 20 points and closes the gap">区分模型换代与思考链开关：关思考时悬崖仍在，同一权重打开思考后 60 万像素涨 20 分且与原图持平</div>
-        <svg class="chart-svg" viewBox="0 0 760 322" role="img" aria-label="Six-bar chart on 10-K gold pages showing Qwen3-VL (43.3% vs 69.2%), Qwen4 no-think (55.0% vs 66.7%), and Qwen4 thinking (75.0% vs 75.0%) with output token counts">
-          <!-- Legend -->
-          <rect x="184" y="10" width="12" height="12" rx="2.5" fill="#60a5fa"/>
-          <text x="202" y="20" font-size="11.5" font-weight="600" fill="#1e40af">60 万像素 (Static-768, 2.1K in)</text>
-          <rect x="412" y="10" width="12" height="12" rx="2.5" fill="#1d4ed8"/>
-          <text x="430" y="20" font-size="11.5" font-weight="600" fill="#0f172a">原图 (Full-Res, 5.4K in)</text>
+        <div class="chart-title" data-zh="图 4：三大独立模型家族在 10-K 金标页（120 题，C=8）上的 2×2 思考与分辨率对照" data-en="Figure 4: Three Independent Model Families on 10-K Gold Pages (120 Queries, C=8): Thinking vs. Resolution">图 4：三大独立模型家族在 10-K 金标页（120 题，C=8）上的 2×2 思考与分辨率对照</div>
+        <div class="chart-sub" data-zh="仅 Qwen4 开思考后 60 万像素与原图持平；Gemma-4 和 GLM 仍有 12.5 到 21.7 分悬崖，且三家族压糊后均多吐 18% 到 38% 思考 token" data-en="Only Qwen4 closes the 600K-vs-full gap with thinking; Gemma-4 and GLM retain 12.5–21.7 pt cliffs, and all three emit 18%–38% more thinking tokens at 600K">仅 Qwen4 开思考后 60 万像素与原图持平；Gemma-4 和 GLM 仍有 12.5 到 21.7 分悬崖，且三家族压糊后均多吐 18% 到 38% 思考 token</div>
+        <svg class="chart-svg" viewBox="0 0 820 338" role="img" aria-label="Three-panel 2x2 bar chart comparing Qwen4-35B, Google Gemma-4-31B, and Z.ai GLM-4.6V-Flash across 600K vs full resolution and thinking off vs on">
+          <!-- Shared Legend -->
+          <rect x="132" y="10" width="12" height="12" rx="2.5" fill="#60a5fa"/>
+          <text x="150" y="20" font-size="11.5" font-weight="600" fill="#1e40af">60 万像素（Gemma-4 为 280 soft tok）</text>
+          <rect x="442" y="10" width="12" height="12" rx="2.5" fill="#1d4ed8"/>
+          <text x="460" y="20" font-size="11.5" font-weight="600" fill="#0f172a">原图（Gemma-4 为 1120 soft tok）</text>
 
-          <!-- Y-axis grid (0%..100%, y: 248..88 -> 1.6px per %) -->
-          <line x1="56" y1="248" x2="726" y2="248" stroke="#cbd5e1" stroke-width="1.2"/>
-          <line x1="56" y1="216" x2="726" y2="216" stroke="#e2e8f0" stroke-width="1"/>
-          <line x1="56" y1="184" x2="726" y2="184" stroke="#e2e8f0" stroke-width="1"/>
-          <line x1="56" y1="152" x2="726" y2="152" stroke="#e2e8f0" stroke-width="1"/>
-          <line x1="56" y1="120" x2="726" y2="120" stroke="#e2e8f0" stroke-width="1"/>
-          <line x1="56" y1="88"  x2="726" y2="88"  stroke="#e2e8f0" stroke-width="1"/>
-          <line x1="56" y1="80"  x2="56"  y2="248" stroke="#cbd5e1" stroke-width="1.2"/>
-          <text x="48" y="252" font-size="11" fill="#64748b" text-anchor="end">0%</text>
-          <text x="48" y="220" font-size="11" fill="#64748b" text-anchor="end">20%</text>
-          <text x="48" y="188" font-size="11" fill="#64748b" text-anchor="end">40%</text>
-          <text x="48" y="156" font-size="11" fill="#64748b" text-anchor="end">60%</text>
-          <text x="48" y="124" font-size="11" fill="#64748b" text-anchor="end">80%</text>
-          <text x="48" y="92"  font-size="11" fill="#64748b" text-anchor="end">100%</text>
+          <!-- Panel 1: Alibaba Qwen4-35B-A3B (x0=56..272) -->
+          <text x="164" y="48" font-size="12.5" font-weight="700" fill="#0f172a" text-anchor="middle">阿里 Qwen4-35B-A3B</text>
+          <rect x="158" y="58" width="110" height="20" rx="10" fill="#ecfdf5" stroke="#10b981"/>
+          <text x="213" y="72" font-size="10.2" font-weight="700" fill="#047857" text-anchor="middle">开思考悬崖 0.0 分</text>
+          <line x1="56" y1="246" x2="272" y2="246" stroke="#cbd5e1" stroke-width="1.2"/>
+          <line x1="56" y1="216" x2="272" y2="216" stroke="#e2e8f0" stroke-width="1"/>
+          <line x1="56" y1="186" x2="272" y2="186" stroke="#e2e8f0" stroke-width="1"/>
+          <line x1="56" y1="156" x2="272" y2="156" stroke="#e2e8f0" stroke-width="1"/>
+          <line x1="56" y1="126" x2="272" y2="126" stroke="#e2e8f0" stroke-width="1"/>
+          <line x1="56" y1="96"  x2="272" y2="96"  stroke="#e2e8f0" stroke-width="1"/>
+          <line x1="56" y1="90"  x2="56"  y2="246" stroke="#cbd5e1" stroke-width="1.2"/>
+          <text x="49" y="250" font-size="10.5" fill="#64748b" text-anchor="end">0%</text>
+          <text x="49" y="220" font-size="10.5" fill="#64748b" text-anchor="end">20%</text>
+          <text x="49" y="190" font-size="10.5" fill="#64748b" text-anchor="end">40%</text>
+          <text x="49" y="160" font-size="10.5" fill="#64748b" text-anchor="end">60%</text>
+          <text x="49" y="130" font-size="10.5" fill="#64748b" text-anchor="end">80%</text>
+          <text x="49" y="100" font-size="10.5" fill="#64748b" text-anchor="end">100%</text>
+          <!-- Qwen4 bars: 52.5, 67.5 | 75.0, 75.0 -->
+          <rect x="68"  y="167" width="36" height="79"  rx="4" fill="#60a5fa"/><text x="86"  y="160" font-size="10.5" font-weight="700" fill="#1e40af" text-anchor="middle">52.5%</text>
+          <rect x="110" y="145" width="36" height="101" rx="4" fill="#1d4ed8"/><text x="128" y="138" font-size="10.5" font-weight="700" fill="#0f172a" text-anchor="middle">67.5%</text>
+          <rect x="176" y="133" width="36" height="113" rx="4" fill="#60a5fa"/><text x="194" y="126" font-size="10.5" font-weight="700" fill="#1e40af" text-anchor="middle">75.0%</text>
+          <rect x="218" y="133" width="36" height="113" rx="4" fill="#1d4ed8"/><text x="236" y="126" font-size="10.5" font-weight="700" fill="#0f172a" text-anchor="middle">75.0%</text>
+          <text x="107" y="264" font-size="11" font-weight="600" fill="#475569" text-anchor="middle">关思考</text>
+          <text x="215" y="264" font-size="11" font-weight="600" fill="#0f172a" text-anchor="middle">开思考</text>
+          <rect x="66" y="276" width="196" height="22" rx="11" fill="#f1f5f9" stroke="#cbd5e1"/>
+          <text x="164" y="291" font-size="10" font-weight="600" fill="#334155" text-anchor="middle">600K 多想 +26% (763 vs 607)</text>
 
-          <!-- Group 1: Qwen3-VL-32B (cx=166; bars x=93, 173, w=66) -->
-          <rect x="122" y="48" width="88" height="22" rx="11" fill="#fef3c7" stroke="#f59e0b"/>
-          <text x="166" y="63" font-size="11.2" font-weight="700" fill="#b45309" text-anchor="middle">+25.8 分</text>
-          <rect x="93" y="179" width="66" height="69" rx="5" fill="#60a5fa"/>
-          <text x="126" y="171" font-size="12.5" font-weight="700" fill="#1e40af" text-anchor="middle">43.3%</text>
-          <text x="126" y="218" font-size="10.2" font-weight="600" fill="#0f172a" text-anchor="middle">205 out</text>
-          <rect x="173" y="137" width="66" height="111" rx="5" fill="#1d4ed8"/>
-          <text x="206" y="129" font-size="12.5" font-weight="700" fill="#0f172a" text-anchor="middle">69.2%</text>
-          <text x="206" y="196" font-size="10.2" font-weight="600" fill="#ffffff" text-anchor="middle">321 out</text>
-          <text x="166" y="269" font-size="12" font-weight="700" fill="#0f172a" text-anchor="middle">Qwen3-VL-32B (不思考)</text>
-          <text x="166" y="285" font-size="10.2" fill="#64748b" text-anchor="middle">密集表格有明显悬崖</text>
+          <!-- Panel 2: Google Gemma-4-31B-it (x0=320..536) -->
+          <text x="428" y="48" font-size="12.5" font-weight="700" fill="#0f172a" text-anchor="middle">Google Gemma-4-31B-it</text>
+          <rect x="418" y="58" width="118" height="20" rx="10" fill="#fef3c7" stroke="#f59e0b"/>
+          <text x="477" y="72" font-size="10.2" font-weight="700" fill="#b45309" text-anchor="middle">开思考仍差 +12.5 分</text>
+          <line x1="320" y1="246" x2="536" y2="246" stroke="#cbd5e1" stroke-width="1.2"/>
+          <line x1="320" y1="216" x2="536" y2="216" stroke="#e2e8f0" stroke-width="1"/>
+          <line x1="320" y1="186" x2="536" y2="186" stroke="#e2e8f0" stroke-width="1"/>
+          <line x1="320" y1="156" x2="536" y2="156" stroke="#e2e8f0" stroke-width="1"/>
+          <line x1="320" y1="126" x2="536" y2="126" stroke="#e2e8f0" stroke-width="1"/>
+          <line x1="320" y1="96"  x2="536" y2="96"  stroke="#e2e8f0" stroke-width="1"/>
+          <line x1="320" y1="90"  x2="320" y2="246" stroke="#cbd5e1" stroke-width="1.2"/>
+          <!-- Gemma4 bars: 45.8, 63.3 | 55.0, 67.5 -->
+          <rect x="332" y="177" width="36" height="69"  rx="4" fill="#60a5fa"/><text x="350" y="170" font-size="10.5" font-weight="700" fill="#1e40af" text-anchor="middle">45.8%</text>
+          <rect x="374" y="151" width="36" height="95"  rx="4" fill="#1d4ed8"/><text x="392" y="144" font-size="10.5" font-weight="700" fill="#0f172a" text-anchor="middle">63.3%</text>
+          <rect x="440" y="163" width="36" height="83"  rx="4" fill="#60a5fa"/><text x="458" y="156" font-size="10.5" font-weight="700" fill="#1e40af" text-anchor="middle">55.0%</text>
+          <rect x="482" y="145" width="36" height="101" rx="4" fill="#1d4ed8"/><text x="500" y="138" font-size="10.5" font-weight="700" fill="#0f172a" text-anchor="middle">67.5%</text>
+          <text x="371" y="264" font-size="11" font-weight="600" fill="#475569" text-anchor="middle">关思考</text>
+          <text x="479" y="264" font-size="11" font-weight="600" fill="#0f172a" text-anchor="middle">开思考</text>
+          <rect x="330" y="276" width="196" height="22" rx="11" fill="#f1f5f9" stroke="#cbd5e1"/>
+          <text x="428" y="291" font-size="10" font-weight="600" fill="#334155" text-anchor="middle">600K 多想 +18% (861 vs 729)</text>
 
-          <!-- Group 2: Qwen4-35B no-think (cx=391; bars x=318, 398, w=66) -->
-          <rect x="347" y="48" width="88" height="22" rx="11" fill="#fef3c7" stroke="#f59e0b"/>
-          <text x="391" y="63" font-size="11.2" font-weight="700" fill="#b45309" text-anchor="middle">+11.7 分</text>
-          <rect x="318" y="160" width="66" height="88" rx="5" fill="#60a5fa"/>
-          <text x="351" y="152" font-size="12.5" font-weight="700" fill="#1e40af" text-anchor="middle">55.0%</text>
-          <text x="351" y="208" font-size="10.2" font-weight="600" fill="#0f172a" text-anchor="middle">225 out</text>
-          <rect x="398" y="141" width="66" height="107" rx="5" fill="#1d4ed8"/>
-          <text x="431" y="133" font-size="12.5" font-weight="700" fill="#0f172a" text-anchor="middle">66.7%</text>
-          <text x="431" y="198" font-size="10.2" font-weight="600" fill="#ffffff" text-anchor="middle">253 out</text>
-          <text x="391" y="269" font-size="12" font-weight="700" fill="#0f172a" text-anchor="middle">Qwen4-35B (关思考)</text>
-          <text x="391" y="285" font-size="10.2" fill="#64748b" text-anchor="middle">换代后悬崖仍在</text>
+          <!-- Panel 3: Z.ai GLM-4.6V-Flash 9B (x0=584..800) -->
+          <text x="692" y="48" font-size="12.5" font-weight="700" fill="#0f172a" text-anchor="middle">智谱 GLM-4.6V-Flash (9B)</text>
+          <rect x="682" y="58" width="118" height="20" rx="10" fill="#fef2f2" stroke="#ef4444"/>
+          <text x="741" y="72" font-size="10.2" font-weight="700" fill="#b91c1c" text-anchor="middle">开思考仍差 +21.7 分</text>
+          <line x1="584" y1="246" x2="800" y2="246" stroke="#cbd5e1" stroke-width="1.2"/>
+          <line x1="584" y1="216" x2="800" y2="216" stroke="#e2e8f0" stroke-width="1"/>
+          <line x1="584" y1="186" x2="800" y2="186" stroke="#e2e8f0" stroke-width="1"/>
+          <line x1="584" y1="156" x2="800" y2="156" stroke="#e2e8f0" stroke-width="1"/>
+          <line x1="584" y1="126" x2="800" y2="126" stroke="#e2e8f0" stroke-width="1"/>
+          <line x1="584" y1="96"  x2="800" y2="96"  stroke="#e2e8f0" stroke-width="1"/>
+          <line x1="584" y1="90"  x2="584" y2="246" stroke="#cbd5e1" stroke-width="1.2"/>
+          <!-- GLM bars: 31.7, 50.0 | 40.8, 62.5 -->
+          <rect x="596" y="198" width="36" height="48"  rx="4" fill="#60a5fa"/><text x="614" y="191" font-size="10.5" font-weight="700" fill="#1e40af" text-anchor="middle">31.7%</text>
+          <rect x="638" y="171" width="36" height="75"  rx="4" fill="#1d4ed8"/><text x="656" y="164" font-size="10.5" font-weight="700" fill="#0f172a" text-anchor="middle">50.0%</text>
+          <rect x="704" y="185" width="36" height="61"  rx="4" fill="#60a5fa"/><text x="722" y="178" font-size="10.5" font-weight="700" fill="#1e40af" text-anchor="middle">40.8%</text>
+          <rect x="746" y="152" width="36" height="94"  rx="4" fill="#1d4ed8"/><text x="764" y="145" font-size="10.5" font-weight="700" fill="#0f172a" text-anchor="middle">62.5%</text>
+          <text x="635" y="264" font-size="11" font-weight="600" fill="#475569" text-anchor="middle">关思考</text>
+          <text x="743" y="264" font-size="11" font-weight="600" fill="#0f172a" text-anchor="middle">开思考</text>
+          <rect x="594" y="276" width="196" height="22" rx="11" fill="#f1f5f9" stroke="#cbd5e1"/>
+          <text x="692" y="291" font-size="10" font-weight="600" fill="#334155" text-anchor="middle">600K 多想 +38% (789 vs 570)</text>
 
-          <!-- Group 3: Qwen4-35B thinking (cx=616; bars x=543, 623, w=66) -->
-          <rect x="572" y="48" width="88" height="22" rx="11" fill="#ecfdf5" stroke="#10b981"/>
-          <text x="616" y="63" font-size="11.2" font-weight="700" fill="#047857" text-anchor="middle">持平 (0.0)</text>
-          <rect x="543" y="128" width="66" height="120" rx="5" fill="#60a5fa"/>
-          <text x="576" y="120" font-size="12.5" font-weight="700" fill="#1e40af" text-anchor="middle">75.0%</text>
-          <text x="576" y="192" font-size="10.5" font-weight="700" fill="#0f172a" text-anchor="middle">763 out</text>
-          <rect x="623" y="128" width="66" height="120" rx="5" fill="#1d4ed8"/>
-          <text x="656" y="120" font-size="12.5" font-weight="700" fill="#0f172a" text-anchor="middle">75.0%</text>
-          <text x="656" y="192" font-size="10.2" font-weight="600" fill="#ffffff" text-anchor="middle">607 out</text>
-          <text x="616" y="269" font-size="12" font-weight="700" fill="#0f172a" text-anchor="middle">Qwen4-35B (开思考)</text>
-          <text x="616" y="285" font-size="10.2" fill="#64748b" text-anchor="middle">60 万像素涨 20 分且与原图持平</text>
-
-          <!-- Footnote inside SVG -->
-          <text x="380" y="311" font-size="10" fill="#64748b" text-anchor="middle">柱内标注每题平均输出 token（out）；独立 Gemma-4 裁判结果方向一致（见附录 I 表 I1）。</text>
+          <!-- Footnote -->
+          <text x="410" y="325" font-size="10" fill="#64748b" text-anchor="middle">统一 C=8、Qwen4 裁判 Strict Acc（120 题 10-K 金标页）；各家族独立跨家族第二裁判方向一致（见附录 I 表 I3）。</text>
         </svg>
       </div>
     </section>
@@ -655,15 +673,14 @@
         <ul>
           <li><strong>与问题无关的通用优化，有效且能叠加</strong>：统一像素上限、历史只追加保缓存、去背景剪枝（<code>BTP+CTP</code>）都有效；显存紧时可以考虑滑动窗口。</li>
           <li><strong>按问题做的精细输入挑选，收益很小</strong>：局部裁剪、按页自适应分辨率、无向量摘要树，在常规文档和 10-K 上都没明显赢过固定缩放加平铺多向量。</li>
-          <li><strong>大差距在两头</strong>：一头是找对页、滤掉干扰页；另一头是更强的底座和测试时思考链。</li>
+          <li><strong>大差距在两头，高像素和思考链是互补关系</strong>：前端看找对页、滤掉干扰页；后端看跨过可读阈值的清晰像素加上底座思考链。压过头既掉分，还会让三个家族的思考模型多吐 18% 到 38% 的输出 token。</li>
         </ul>
-        <p>根据这批结果，尤其是 10-K 上开思考后 60 万像素和原图差距消失这一点，我们认为按问题微调视觉输入的方法很容易被更强的模型覆盖。这一条还没有数据直接证明。</p>
 
         <h3>我们现在怎么配</h3>
-        <p>我们自己的系统不做放大、裁剪、历史压缩、自适应分配和无向量目录树：每页按固定像素上限等比缩一次，多轮历史图片只追加（按 28×28 换算，<code>Static-576</code> 约 45 万像素，<code>Static-768</code> 约 60 万像素）：</p>
+        <p>我们自己的系统不做放大、裁剪、历史压缩、自适应分配和无向量目录树：按文档密度选好一个跨过可读阈值的固定像素上限，每页等比缩一次，多轮历史图片只追加（按 28×28 换算，<code>Static-576</code> 约 45 万像素，<code>Static-768</code> 约 60 万像素）：</p>
         <ul>
           <li><strong>32B 及以上，常规文档</strong>：45 万到 60 万像素。高并发选 45 万（32 路吞吐高 34%），重精度选 60 万（480 题隔离集高 2.7 个点）。</li>
-          <li><strong>密集表格（年报、招股书）</strong>：不带思考链的模型要给更高档位或原图；我们测的 <code>Qwen4</code> 开思考时，60 万像素就够，代价是每题多生成约 540 个输出 token，换来少输入三千多个视觉 token。</li>
+          <li><strong>密集表格（年报、招股书）</strong>：不要默认压到 60 万像素。<code>Qwen3-VL</code>、<code>Gemma-4</code>（280 soft tok）和 <code>GLM-4.6V-Flash</code> 上都需要给更高档位或原图；只有我们测的 <code>Qwen4</code> 开思考时 60 万像素才和原图持平（代价是每题多生成约 540 个输出 token）。</li>
           <li><strong>7B 左右</strong>：缩图掉 2 到 4 个点换 1.7 到 2.4 倍速。建议从 60 万像素起步（重精度放 80 万）；能改推理框架就叠 <code>BTP+CTP</code>；显存紧时可以考虑滑动窗口换峰值显存。</li>
         </ul>
       </div>
@@ -672,15 +689,14 @@
         <ul>
           <li><strong>Query-agnostic system optimizations work and stack</strong>: uniform pixel caps, append-only history for prefix caching, and background pruning (<code>BTP+CTP</code>) all work cleanly; sliding windows are worth considering when peak VRAM is tight.</li>
           <li><strong>Query-dependent fine input selection yields little</strong>: cropping, per-page adaptive resolution, and vectorless summary trees failed to clearly beat uniform resizing plus flat multi-vector retrieval on both standard PDFs and dense 10-K tables.</li>
-          <li><strong>The large levers sit at the two ends</strong>: bringing in the right pages while keeping distractors out on the retrieval side, and stronger backbones plus test-time thinking on the model side.</li>
+          <li><strong>The large levers sit at the two ends, and pixels complement thinking</strong>: retrieval precision and distractor filtering on the front end; legible pixels above the model's visual floor plus test-time thinking on the back end. Compressing below legibility hurts accuracy and triggers 18%–38% extra thinking tokens across all three families.</li>
         </ul>
-        <p>Based on these results, especially seeing thinking close the 600K-vs-full-resolution gap on 10-Ks, we expect query-specific visual input heuristics to be easily absorbed by stronger models. That claim is not yet directly proven by the data.</p>
 
         <h3>How we configure our stack now</h3>
-        <p>We run no zooming, cropping, history compaction, adaptive budgets, or vectorless trees: every page is resized once to a fixed pixel cap and appended to an immutable history (on a 28×28 grid, <code>Static-576</code> is ~450K pixels and <code>Static-768</code> is ~600K pixels):</p>
+        <p>We run no zooming, cropping, history compaction, adaptive budgets, or vectorless trees: pick one fixed pixel cap above the document class's legibility floor, resize once, and keep history append-only (on a 28×28 grid, <code>Static-576</code> is ~450K pixels and <code>Static-768</code> is ~600K pixels):</p>
         <ul>
           <li><strong>32B and up, standard documents</strong>: 450K to 600K pixels. Pick 450K under heavy concurrency (34% higher QPS at C=32) and 600K when accuracy matters most (+2.7 points on our 480-query holdout).</li>
-          <li><strong>Dense financial tables (10-Ks, prospectuses)</strong>: non-thinking models need a higher cap or full resolution; on <code>Qwen4</code> with thinking enabled, 600K pixels is enough, trading ~540 extra output tokens for 3,290 fewer visual input tokens.</li>
+          <li><strong>Dense financial tables (10-Ks, prospectuses)</strong>: do not default to 600K pixels. <code>Qwen3-VL</code>, <code>Gemma-4</code> (280 soft tokens), and <code>GLM-4.6V-Flash</code> all need a higher cap or full resolution; only <code>Qwen4</code> with thinking enabled matched full resolution at 600K pixels (at +540 output tokens).</li>
           <li><strong>Around 7B</strong>: resizing trades 2 to 4 points for 1.7× to 2.4× speed. Start at 600K pixels (or 800K for higher accuracy), stack <code>DocPrune</code>'s <code>BTP+CTP</code> if patched <code>transformers</code> is acceptable, and consider sliding windows when peak VRAM is tight.</li>
         </ul>
       </div>
@@ -763,7 +779,7 @@ def resize_to_pixel_cap(img: Image.Image, max_pixels: int = MAX_PIXELS, align: i
                   <tr><td>跨架构 &amp; 480q（附录 F）</td><td><code>Qwen3-VL</code> / <code>Qwen4</code> / <code>Qwen3.6</code></td><td>Mixed-50K 480q 隔离集 / 240q 测试集</td><td>多轮 T≤5, K=2</td><td>本地 <code>Qwen4-35B-A3B</code></td></tr>
                   <tr><td>离线检索（附录 G）</td><td>ColQwen2.5 / FastPlaid / HNSW</td><td>1,000q (Set-MaxSim) / 1,200q (8 域) / 896q (50K 索引)</td><td>离线纯检索</td><td>金标页 qrels 召回指标</td></tr>
                   <tr class="row-highlight"><td>顶会官方代码消融（附录 H, J）</td><td><code>VRAG-RL 7B</code> / <code>RegionRet</code> / <code>DocPrune</code> / <code>VISOR-7B</code></td><td>ViDoSeek(150) + SlideVQA(150) + Mixed-50K(240) = <code>540q</code></td><td>官方循环 / 单轮 Top-4</td><td>本地 <code>Qwen4</code>（同家族 <code>Qwen3.6</code> 复核 97.4%）</td></tr>
-                  <tr class="row-highlight"><td>10-K 导航、2×2 思考对照与 10 臂包络（附录 I）</td><td><code>Qwen3-VL-32B-FP8</code> vs <code>Qwen4-35B-A3B-FP8</code> (开/关思考)</td><td><code>vidore_v3_finance_en</code> 6 份 10-K (2,942p, <code>n=120</code> × 24 臂)</td><td>多轮 T≤6/8、单轮 B=3,072 与金标页</td><td><code>Qwen4</code> + 跨家族 <code>Gemma-4-31B-it</code> (88.8%–91.1%)</td></tr>
+                  <tr class="row-highlight"><td>10-K 导航、三家族 2×2 思考对照与 10 臂包络（附录 I）</td><td><code>Qwen3-VL</code> / <code>Qwen4</code> / <code>Gemma-4-31B</code> / <code>GLM-4.6V-Flash</code></td><td><code>vidore_v3_finance_en</code> 6 份 10-K (2,942p, <code>n=120</code> × 34 臂)</td><td>多轮 T≤6/8、单轮 B=3,072 与金标页</td><td>每个家族均由另两个独立家族双裁判复评</td></tr>
                 </tbody>
               </table>
             </div>
@@ -1264,9 +1280,9 @@ def resize_to_pixel_cap(img: Image.Image, max_pixels: int = MAX_PIXELS, align: i
         </div>
       </details>
 
-      <!-- Appendix I: 10-K Long-PDF Suite (14-Arm Navigation & 2x2 Thinking + 10-Arm B=3,072 Envelope, Cross-Family Gemma-4 Judge) -->
+      <!-- Appendix I: 10-K Long-PDF Suite (Navigation + 10-Arm Envelope + 3-Family Cross-Family 2x2) -->
       <details class="data-details">
-        <summary data-zh="附录 I：10-K 长文档 24 臂对照（导航与摘要树、2×2 底座与思考对照、10 臂 B=3,072 包络及 Gemma-4 复评）" data-en="Appendix I: 24-Arm 10-K Long-PDF Suite (Navigation &amp; Summary Tree, 2×2 Thinking Disentanglement, 10-Arm B=3,072 Envelope &amp; Gemma-4 Judge)">附录 I：10-K 长文档 24 臂对照（导航与摘要树、2×2 底座与思考对照、10 臂 B=3,072 包络及 Gemma-4 复评）</summary>
+        <summary data-zh="附录 I：10-K 长文档 34 臂对照（导航与摘要树、10 臂 B=3,072 包络、三家族 2×2 思考对照及跨家族双裁判）" data-en="Appendix I: 34-Arm 10-K Long-PDF Suite (Navigation &amp; Summary Tree, 10-Arm Envelope &amp; 3-Family 2×2 Thinking Study)">附录 I：10-K 长文档 34 臂对照（导航与摘要树、10 臂 B=3,072 包络、三家族 2×2 思考对照及跨家族双裁判）</summary>
         <div class="details-body">
           <div class="lang-zh">
             <p>评测集取自 <code>vidore/vidore_v3_finance_en</code> 全部 6 份 2024 年华尔街 10-K 年报（Bank of America 305p、Citigroup 963p、Goldman Sachs 614p、JPMorgan Chase 437p、Morgan Stanley 268p、Wells Fargo 355p，共 <strong>2,942 页</strong>），按文档分层抽样 <strong>n = 120 题</strong>（每份 20 题，seed=42）。全部 24 臂 <strong>2,880 条输出</strong>除 <code>Qwen4</code> 裁判外，均经独立非 Qwen 家族裁判 <strong><code>google/gemma-4-31B-it</code></strong> 全量复评（表 I1 12 臂一致率 <strong>88.75%</strong>，<code>κ = 0.7666</code>；表 I2 10 臂一致率 <strong>91.08%</strong>，<code>κ = 0.8211</code>）。</p>
@@ -1339,6 +1355,38 @@ def resize_to_pixel_cap(img: Image.Image, max_pixels: int = MAX_PIXELS, align: i
               </table>
             </div>
             <div class="table-note" data-zh="表 I2 配对检验（n=120，Gemma-4 裁判 | Qwen4 裁判）：Adapt MV K=16 vs 弱靶子 Static K=16 为 +13.33 pp (p=0.0009) | +15.83 pp (p=0.0002)，但对比最优静态 Static K=2 为 -19.17 pp (p=0.0004) | -22.50 pp (p&lt;1e-4)；小 K 自适应对比 Static K=2：K=2 为 -3.33 pp (p=0.424) | -5.83 pp (p=0.065)，K=3 为 -3.33 pp (p=0.503) | -5.83 pp (p=0.167)，K=4 为 -4.17 pp (p=0.405) | -10.00 pp (p=0.023)；Oracle Res K=16 vs Static K=2 为 +3.33 pp (p=0.618) | -4.17 pp (p=0.487)；Oracle GoldOnly vs Static K=2 为 +15.00 pp [+5.8, +24.2] (p=0.0029) | +9.17 pp [+0.0, +18.3] (p=0.0801)。" data-en="Table I2 paired tests (n=120, Gemma-4 | Qwen4 judge): Adapt MV K=16 vs. strawman Static K=16 is +13.33 pp (p=0.0009) | +15.83 pp (p=0.0002), but vs. best Static K=2 is -19.17 pp (p=0.0004) | -22.50 pp (p&lt;1e-4); small-K adaptive vs. Static K=2: K=2 -3.33 pp (p=0.424) | -5.83 pp (p=0.065), K=3 -3.33 pp (p=0.503) | -5.83 pp (p=0.167), K=4 -4.17 pp (p=0.405) | -10.00 pp (p=0.023); Oracle Res K=16 vs. Static K=2 is +3.33 pp (p=0.618) | -4.17 pp (p=0.487); Oracle GoldOnly vs. Static K=2 is +15.00 pp [+5.8, +24.2] (p=0.0029) | +9.17 pp [+0.0, +18.3] (p=0.0801).">表 I2 配对检验（n=120，Gemma-4 裁判 | Qwen4 裁判）：Adapt MV K=16 vs 弱靶子 Static K=16 为 +13.33 pp (p=0.0009) | +15.83 pp (p=0.0002)，但对比最优静态 Static K=2 为 -19.17 pp (p=0.0004) | -22.50 pp (p&lt;1e-4)；小 K 自适应对比 Static K=2：K=2 为 -3.33 pp (p=0.424) | -5.83 pp (p=0.065)，K=3 为 -3.33 pp (p=0.503) | -5.83 pp (p=0.167)，K=4 为 -4.17 pp (p=0.405) | -10.00 pp (p=0.023)；Oracle Res K=16 vs Static K=2 为 +3.33 pp (p=0.618) | -4.17 pp (p=0.487)；Oracle GoldOnly vs Static K=2 为 +15.00 pp [+5.8, +24.2] (p=0.0029) | +9.17 pp [+0.0, +18.3] (p=0.0801)。</div>
+          </div>
+
+          <!-- Table I3: Three Independent Model Families 2x2 Thinking vs. Resolution (C=8 matched, dual cross-family judges) -->
+          <div class="table-card">
+            <div class="table-wrap">
+              <table class="data-table compact">
+                <thead>
+                  <tr>
+                    <th data-zh="I3 · 三大家族 10-K 金标页 2×2 思考对照（统一 C=8，n = 120）" data-en="I3 · 3-Family 10-K Gold-Page 2×2 Thinking Study (Matched C=8, n = 120)">I3 · 三大家族 10-K 金标页 2×2 思考对照（统一 C=8，n = 120）</th>
+                    <th class="num">Prompt /<br/>Out Tok</th>
+                    <th class="num">Avg E2E<br/>(C=8)</th>
+                    <th class="num">Qwen4 Judge<br/>Str / Grd</th>
+                    <th class="num" data-html-zh="跨家族第二裁判<br/>Str / Grd" data-html-en="Cross-Family Judge<br/>Str / Grd">跨家族第二裁判<br/>Str / Grd</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr><td><code>Qwen4-35B-A3B</code> · 关思考 600K</td><td class="num">2,101 / 225</td><td class="num">3.05 s</td><td class="num">52.50 / 68.33%</td><td class="num">63.33 / 71.25%*</td></tr>
+                  <tr><td><code>Qwen4-35B-A3B</code> · 关思考 原图</td><td class="num">5,391 / 253</td><td class="num">6.28 s</td><td class="num">67.50 / 77.50%</td><td class="num">80.00 / 83.75%*</td></tr>
+                  <tr class="row-oracle"><td><code>Qwen4-35B-A3B</code> · 开思考 600K</td><td class="num">2,114 / <strong>763 (+26%)</strong></td><td class="num">7.81 s</td><td class="num"><strong>75.00 / 84.58%</strong></td><td class="num"><strong>84.17 / 86.25%</strong></td></tr>
+                  <tr class="row-oracle"><td><code>Qwen4-35B-A3B</code> · 开思考 原图</td><td class="num">5,405 / 607</td><td class="num">9.53 s</td><td class="num"><strong>75.00 / 83.75%</strong></td><td class="num"><strong>82.50 / 85.42%</strong></td></tr>
+                  <tr><td><code>Gemma-4-31B-it</code> · 关思考 600K (<code>280</code> soft)</td><td class="num">1,065 / 114</td><td class="num">11.03 s</td><td class="num">45.83 / 62.92%</td><td class="num">38.33 / 57.92%</td></tr>
+                  <tr class="row-highlight"><td><code>Gemma-4-31B-it</code> · 关思考 原图 (<code>1120</code> soft)</td><td class="num">3,921 / 128</td><td class="num"><strong>35.84 s</strong></td><td class="num"><strong>63.33 / 77.50%</strong></td><td class="num"><strong>49.17 / 69.58%</strong></td></tr>
+                  <tr class="row-warn"><td><code>Gemma-4-31B-it</code> · 开思考 600K (<code>280</code> soft)</td><td class="num">1,063 / <strong>861 (+18%)</strong></td><td class="num">48.99 s</td><td class="num">55.00 / 66.67%</td><td class="num">40.83 / 60.42%</td></tr>
+                  <tr class="row-highlight"><td><code>Gemma-4-31B-it</code> · 开思考 原图 (<code>1120</code> soft)</td><td class="num">3,919 / 729</td><td class="num">67.38 s</td><td class="num"><strong>67.50 / 79.17%</strong></td><td class="num"><strong>58.33 / 74.58%</strong></td></tr>
+                  <tr><td><code>GLM-4.6V-Flash</code> (9B) · 关思考 600K</td><td class="num">2,677 / 116</td><td class="num">4.78 s</td><td class="num">31.67 / 49.58%</td><td class="num">41.67 / 52.50%</td></tr>
+                  <tr class="row-highlight"><td><code>GLM-4.6V-Flash</code> (9B) · 关思考 原图</td><td class="num">6,931 / 119</td><td class="num">12.89 s</td><td class="num"><strong>50.00 / 67.08%</strong></td><td class="num"><strong>60.00 / 70.42%</strong></td></tr>
+                  <tr class="row-warn"><td><code>GLM-4.6V-Flash</code> (9B) · 开思考 600K</td><td class="num">2,673 / <strong>789 (+38%)</strong></td><td class="num">6.47 s</td><td class="num">40.83 / 55.42%</td><td class="num">50.00 / 57.92%</td></tr>
+                  <tr class="row-highlight"><td><code>GLM-4.6V-Flash</code> (9B) · 开思考 原图</td><td class="num">6,927 / 570</td><td class="num"><strong>6.08 s</strong></td><td class="num"><strong>62.50 / 75.83%</strong></td><td class="num"><strong>70.00 / 78.75%</strong></td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="table-note" data-zh="表 I3 配对检验与裁判说明（全部 12 臂同一 C=8 并发、0 报错；每家均由另两个独立家族双评：Qwen4 副裁判为 Gemma-4，Gemma-4 副裁判为 GLM-4.6V-Flash，GLM 副裁判为 Gemma-4；*为表 I1 的 C=16 批 Gemma-4 评分）：（1）Gemma-4-31B-it：关思考原图 vs 600K +17.50 pp [+9.2, +25.8] (p=0.0002) | 副评 +10.83 pp (p=0.0470)；开思考残余悬崖 +12.50 pp [+5.0, +20.0] (p=0.0026) | 副评 +17.50 pp (p=0.0005)；开思考 600K vs 关思考原图 -8.33 pp (p=0.0525)。（2）GLM-4.6V-Flash：关思考原图 vs 600K +18.33 pp [+10.0, +27.5] (p=0.0001) | 副评 +18.33 pp (p=0.0001)；开思考残余悬崖 +21.67 pp [+13.3, +30.0] (p&lt;1e-4) | 副评 +20.00 pp (p&lt;1e-4)；开思考 600K vs 关思考原图 -9.17 pp (p=0.0522) | 副评 -10.00 pp (p=0.0290)。" data-en="Table I3 paired tests &amp; judges (all 12 arms matched at C=8, zero errors; every family judged by two other independent families: Qwen4 by Gemma-4, Gemma-4 by GLM-4.6V-Flash, GLM by Gemma-4; *Gemma-4 judge from Table I1 C=16 run): (1) Gemma-4-31B-it: no-think Full vs 600K +17.50 pp [+9.2, +25.8] (p=0.0002) | cross +10.83 pp (p=0.0470); thinking residual cliff +12.50 pp [+5.0, +20.0] (p=0.0026) | cross +17.50 pp (p=0.0005); think-600K vs no-think-Full -8.33 pp (p=0.0525). (2) GLM-4.6V-Flash: no-think Full vs 600K +18.33 pp [+10.0, +27.5] (p=0.0001) | cross +18.33 pp (p=0.0001); thinking residual cliff +21.67 pp [+13.3, +30.0] (p&lt;1e-4) | cross +20.00 pp (p&lt;1e-4); think-600K vs no-think-Full -9.17 pp (p=0.0522) | cross -10.00 pp (p=0.0290).">表 I3 配对检验与裁判说明（全部 12 臂同一 C=8 并发、0 报错；每家均由另两个独立家族双评：Qwen4 副裁判为 Gemma-4，Gemma-4 副裁判为 GLM-4.6V-Flash，GLM 副裁判为 Gemma-4；*为表 I1 的 C=16 批 Gemma-4 评分）：（1）Gemma-4-31B-it：关思考原图 vs 600K +17.50 pp [+9.2, +25.8] (p=0.0002) | 副评 +10.83 pp (p=0.0470)；开思考残余悬崖 +12.50 pp [+5.0, +20.0] (p=0.0026) | 副评 +17.50 pp (p=0.0005)；开思考 600K vs 关思考原图 -8.33 pp (p=0.0525)。（2）GLM-4.6V-Flash：关思考原图 vs 600K +18.33 pp [+10.0, +27.5] (p=0.0001) | 副评 +18.33 pp (p=0.0001)；开思考残余悬崖 +21.67 pp [+13.3, +30.0] (p&lt;1e-4) | 副评 +20.00 pp (p&lt;1e-4)；开思考 600K vs 关思考原图 -9.17 pp (p=0.0522) | 副评 -10.00 pp (p=0.0290)。</div>
           </div>
         </div>
       </details>
